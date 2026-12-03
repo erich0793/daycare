@@ -13,6 +13,8 @@
   const plain = s => String(s || '').replace(/（[^）]*）|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
   const districtOf = a => (/^.{2,3}?[市縣].{1,3}?[區鄉鎮市]/.exec(plain(a)) || [''])[0];
   const venueMap = v => MAPS + encodeURIComponent(plain(`${v.name} ${v.address || ''}`));
+  const eventVenueMap = x => (x.ven ? venueMap(x.ven)
+    : (x.venueName || x.address ? MAPS + encodeURIComponent(plain(`${x.venueName || ''} ${x.address || ''}`)) : ''));
   const linkCell = (text, href) => (href
     ? `<a href="${esc(href)}" target="_blank" rel="noopener" title="在 Google 地圖開啟">${esc(text)}</a>`
     : esc(text));
@@ -279,7 +281,7 @@
     const v = x.ven;
     if (!v) {
       const text = x.venueName || x.address;
-      return text ? [text, MAPS + encodeURIComponent(plain(`${x.venueName || ''} ${x.address || ''}`))] : null;
+      return text ? [text, eventVenueMap(x)] : null;
     }
     const offsite = x.place && OFFSITE.test(x.place);
     return [x.place || v.name, offsite ? MAPS + encodeURIComponent(plain(`${x.place} ${districtOf(v.address)}`)) : venueMap(v)];
@@ -313,7 +315,7 @@
     return `<article class="ev g-${x.g}${past ? ' past' : ''}${x.status === 'cancelled' ? ' cx' : ''}">` +
       `<p class="tm"><b>${esc(x.start || '全天')}</b>${x.end ? `<span>至 ${esc(x.end)}</span>` : ''}</p>` +
       `<div class="bd"><h4>${esc(x.title)}</h4>` +
-      `<p class="wh"><span>${esc(where)}</span>${dist ? `<span class="km">${esc(dist)}</span>` : ''}</p>` +
+      `<p class="wh"><span>${linkCell(where, where ? eventVenueMap(x) : '')}</span>${dist ? `<span class="km">${esc(dist)}</span>` : ''}</p>` +
       `<p class="tg">${tags.map(t => `<span>${esc(t)}</span>`).join('')}${x.stale ? '<span class="stale">上次資料</span>' : ''}</p>` +
       `${detail(x)}</div>` +
       `<div class="st"><span class="pill p-${x.g}${pillAlt}">${esc(statusText(x))}</span>` +

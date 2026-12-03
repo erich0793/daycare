@@ -170,6 +170,7 @@ def run(args) -> int:
     # --- assemble -------------------------------------------------------------
     venues = []
     for v in tp_venues + nt_venues:
+        v["distances"] = all_distances(locations, v["lat"], v["lng"])
         v["near"] = nearby(locations, v["lat"], v["lng"])
         venues.append(v)
     venues.extend(paid_venue(p, locations) for p in cfg["paidVenues"])
