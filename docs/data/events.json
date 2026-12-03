@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T04:22:27+08:00",
+  "generatedAt": "2026-12-04T04:44:31+08:00",
   "today": "2026-12-04",
   "horizon": "2027-02-02",
   "sources": {
@@ -8,28 +8,28 @@
       "ok": true,
       "error": null,
       "count": 24,
-      "updatedAt": "2026-12-04T04:22:27+08:00"
+      "updatedAt": "2026-12-04T04:44:31+08:00"
     },
     "ntpc": {
       "label": "新北育兒資訊網（新北市親子館）",
       "ok": true,
       "error": null,
       "count": 2141,
-      "updatedAt": "2026-12-04T04:22:27+08:00"
+      "updatedAt": "2026-12-04T04:44:31+08:00"
     },
     "hsinyi": {
       "label": "信誼好好生活廣場（信誼小太陽親子館）",
       "ok": true,
       "error": null,
       "count": 23,
-      "updatedAt": "2026-12-04T04:22:27+08:00"
+      "updatedAt": "2026-12-04T04:44:31+08:00"
     },
     "culture": {
       "label": "文化部藝文活動開放資料（親子展演）",
       "ok": true,
       "error": null,
       "count": 1,
-      "updatedAt": "2026-12-04T04:22:27+08:00"
+      "updatedAt": "2026-12-04T04:44:31+08:00"
     }
   },
   "events": [
