@@ -54,7 +54,7 @@ class CommonTests(unittest.TestCase):
         km = common.distance_km(banqiao["lat"], banqiao["lng"], 24.9917854, 121.4526816)
         self.assertAlmostEqual(km, 0.95, delta=0.05)
         near = common.nearby(LOCATIONS, 24.9917854, 121.4526816)
-        self.assertEqual([n["loc"] for n in near], ["banqiao", "haishan"])
+        self.assertEqual([n["loc"] for n in near], ["banqiao", "tucheng"])
 
     def test_locations_are_coarse(self):
         """地點刻意只保留約 1 公里精度（大安森林公園為公共地標除外）。"""

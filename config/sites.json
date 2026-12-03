@@ -16,9 +16,9 @@
       "radiusKm": 1.8
     },
     {
-      "id": "haishan",
-      "name": "海山",
-      "fullName": "海山一帶（概略位置）",
+      "id": "tucheng",
+      "name": "土城",
+      "fullName": "土城一帶（概略位置）",
       "city": "新北市",
       "address": "新北市土城區",
       "lat": 24.98,
@@ -290,7 +290,7 @@
       "lng": 121.4468,
       "approx": true,
       "locations": [
-        "haishan",
+        "tucheng",
         "banqiao"
       ],
       "hours": "每日 11:00–21:00",
@@ -312,7 +312,7 @@
       "approx": true,
       "locations": [
         "banqiao",
-        "haishan"
+        "tucheng"
       ],
       "hours": "每日 11:00–21:00；8K ZONE 攀岩探索區：週三、週五 14:00–17:00（寒暑假平日及週末 13:00–17:00）",
       "fee": "參考價：兒童優惠票約 NT$199 起、家長陪同票約 NT$99 起（經銷優惠價，現場價格請以店家公告為準）；需穿止滑襪",

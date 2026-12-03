@@ -58,7 +58,7 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("tp-1008", by_id, "北投 is not near any location")
         self.assertEqual(by_id["tp-1020"]["calendars"][0]["month"], "2026-12")
         self.assertEqual(by_id["paid-hsinyi-sun"]["type"], "paid")
-        self.assertEqual([n["loc"] for n in by_id["paid-papark-tucheng"]["near"]], ["haishan", "banqiao"])
+        self.assertEqual([n["loc"] for n in by_id["paid-papark-tucheng"]["near"]], ["tucheng", "banqiao"])
         self.assertTrue(all(v.get("near") for v in venues["venues"]), "every venue is near some location")
 
     def test_compact_records(self):
