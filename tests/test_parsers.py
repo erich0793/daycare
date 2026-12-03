@@ -125,6 +125,7 @@ class TaipeiTests(unittest.TestCase):
     def test_venue_schedule(self):
         cfg = CONFIG["taipei"]
         v = taipei.build_venue(next(x for x in cfg["venues"] if x["pfid"] == "1020"), cfg, LOCATIONS)
+        self.assertEqual(v["booking"], "https://welfare.gov.taipei/Kids/ParentChild/ParentChildActivity?pfid=1020")
         self.assertEqual(v["id"], "tp-1020")
         self.assertEqual(v["regSchedule"][1]["days"], [10, 21])
         self.assertEqual(v["regSchedule"][1]["time"], "12:30")
@@ -143,7 +144,7 @@ class NewTaipeiTests(unittest.TestCase):
         v = self.venue
         self.assertEqual(v["name"], "板橋信義親子館")
         self.assertEqual(v["address"], "新北市板橋區四川路二段245巷60號")
-        self.assertEqual(v["booking"], "https://lovebaby.sw.ntpc.gov.tw/course-signupcourse/01/Z0035")
+        self.assertEqual(v["booking"], "https://lovebaby.sw.ntpc.gov.tw/#/course-signupcourse/01/Z0035")
         self.assertTrue(v["hours"].startswith("週二至週日09:00"))
         self.assertNotIn("托嬰", v["hours"])
 
@@ -197,13 +198,31 @@ class NewTaipeiTests(unittest.TestCase):
         self.assertEqual(e["remaining"], 0)
         self.assertEqual(e["status"], "full")
 
+    def test_waitlist_full_is_not_offered(self):
+        # 正取 15、備取 5：已報名 19 人仍可候補，20 人以上備取也滿（與官網 numbk_left 計算相同）
+        self.assertEqual(self._map(dict(self.events[3], enrollnum=19))["statusText"], "額滿（可候補）")
+        self.assertEqual(self._map(dict(self.events[3], enrollnum=20))["statusText"], "額滿")
+        self.assertEqual(self._map(dict(self.events[3], numbk=0))["statusText"], "額滿")
+
+    def test_external_registration(self):
+        e = self._map(dict(self.events[2], registonsite="3", extra_link=" https://example.org/signup "))
+        self.assertEqual((e["status"], e["statusText"], e["url"]), ("info", "外部報名", "https://example.org/signup"))
+        self.assertIsNone(self._map(self.events[2])["url"], "其他活動沿用場館報名頁")
+
+    def test_male_flag_means_encouraged_not_restricted(self):
+        e = self._map(dict(self.events[2], malewith="1"))
+        self.assertEqual(e["condition"], "男性幸福陪伴場（鼓勵男性家長陪同）")
+        self.assertNotIn("限", e["condition"])
+        self.assertIsNone(self._map(dict(self.events[2], malewith="0"))["condition"])
+        same = self._map(dict(self.events[2], malewith="1", subtypedesc="鼓勵男性家長幸福陪伴場"))
+        self.assertIsNone(same["condition"], "類別名稱已說明時不重複顯示")
+
     def test_other_statuses(self):
         base = dict(self.events[2])
         self.assertEqual(self._map(dict(base, actstatus="2"))["status"], "cancelled")
         self.assertEqual(self._map(dict(base, actstatus="4"))["status"], "closed")
         self.assertEqual(self._map(dict(base, registonsite="1"))["status"], "onsite")
         self.assertEqual(self._map(dict(base, registonsite="2"))["status"], "phone")
-        self.assertEqual(self._map(dict(base, malewith="1"))["condition"], "限男性家長陪同")
         self.assertIsNone(self._map(dict(base, speaker="無"))["speaker"])
 
     def test_scrape_filters_and_closures(self):

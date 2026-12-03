@@ -6,6 +6,16 @@
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC[c]);
   const safeUrl = u => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');
+  /* Google 地圖：「地點」多半是館內空間（教室、遊戲屋），所以預設搜尋場館名稱＋地址；
+     看得出是館外地點（學校、公園、警察局…）時改搜尋該地點＋行政區 */
+  const MAPS = 'https://www.google.com/maps/search/?api=1&query=';
+  const OFFSITE = /國小|國中|高中|大學|幼兒園|公園|警察|分局|消防|醫院|衛生所|區公所|市政府|活動中心|運動中心|博物館|美術館|動物園|車站/;
+  const plain = s => String(s || '').replace(/（[^）]*）|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  const districtOf = a => (/^.{2,3}?[市縣].{1,3}?[區鄉鎮市]/.exec(plain(a)) || [''])[0];
+  const venueMap = v => MAPS + encodeURIComponent(plain(`${v.name} ${v.address || ''}`));
+  const linkCell = (text, href) => (href
+    ? `<a href="${esc(href)}" target="_blank" rel="noopener" title="在 Google 地圖開啟">${esc(text)}</a>`
+    : esc(text));
   const num = n => Number(n).toLocaleString('zh-TW');
   const WD = ['日', '一', '二', '三', '四', '五', '六'];
   const PAGE = 120;
@@ -265,9 +275,20 @@
     return '官網';
   }
 
+  function mapLink(x) {
+    const v = x.ven;
+    if (!v) {
+      const text = x.venueName || x.address;
+      return text ? [text, MAPS + encodeURIComponent(plain(`${x.venueName || ''} ${x.address || ''}`))] : null;
+    }
+    const offsite = x.place && OFFSITE.test(x.place);
+    return [x.place || v.name, offsite ? MAPS + encodeURIComponent(plain(`${x.place} ${districtOf(v.address)}`)) : venueMap(v)];
+  }
+
   function detail(x) {
     const rows = [];
-    if (x.place) rows.push(['地點', x.place]);
+    const map = mapLink(x);
+    if (map) rows.push(['地點', map[0], map[1]]);
     if (x.address) rows.push(['地址', x.address]);
     if (x.regStart || x.regEnd) rows.push(['報名期間', `${fmtDT(x.regStart) || '—'} ～ ${fmtDT(x.regEnd) || '—'}`]);
     if (x.speaker) rows.push(['講師', x.speaker]);
@@ -275,7 +296,7 @@
     if (x.status === 'phone' && x.ven && x.ven.phone) rows.push(['電話', x.ven.phone]);
     if (x.stale) rows.push(['提醒', '此來源本次更新失敗，以下為上次成功取得的資料']);
     if (!rows.length && !x.desc) return '';
-    return `<details><summary>詳情</summary><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</details>`;
+    return `<details><summary>詳情</summary><dl>${rows.map(([k, v, href]) => `<dt>${esc(k)}</dt><dd>${linkCell(v, href)}</dd>`).join('')}</dl>${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</details>`;
   }
 
   function row(x) {
@@ -400,7 +421,7 @@
     const week = addDays(NOW.date, 6);
     const slots = D.events.filter(x => x.venueId === v.id && x.k === 'space' && x.status === 'open' && x.date >= NOW.date && x.date <= week).length;
     const closures = v.closures.filter(c => c.date >= NOW.date).slice(0, 3).map(c => `${md(c.date)} ${c.text}`).join('、');
-    const rows = [['地址', v.address], ['電話', v.phone], ['開放', v.hours], ['費用', v.fee], ['報名', v.regRule], ['休館', closures], ['特色', v.notes]].filter(r => r[1]);
+    const rows = [['地址', v.address, v.address ? venueMap(v) : ''], ['電話', v.phone], ['開放', v.hours], ['費用', v.fee], ['報名', v.regRule], ['休館', closures], ['特色', v.notes]].filter(r => r[1]);
     const type = v.type === 'paid' ? '自費場館' : `${v.city || ''}公共親子館`;
     const links = [];
     const book = safeUrl(v.booking);
@@ -419,7 +440,7 @@
       : `<span><b>${num(evs.length)}</b> 場活動</span><span><b>${num(open)}</b> 場可報名</span>${slots ? `<span><b>${num(slots)}</b> 個入館時段可預約（7 天內）</span>` : ''}`;
     return `<article class="vc"><header><h3>${esc(v.name)}</h3><span class="tag${v.type === 'paid' ? ' paid' : ''}">${esc(type)}</span></header>` +
       `${dist ? `<p class="vd">距 ${esc(dist)}</p>` : ''}<p class="vn">${counts}</p>` +
-      `<dl>${rows.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join('')}</dl>` +
+      `<dl>${rows.map(([k, val, href]) => `<dt>${esc(k)}</dt><dd>${linkCell(val, href)}</dd>`).join('')}</dl>` +
       `${v.checked ? `<p class="hint">票價與時間為參考資訊，查核日期 ${esc(v.checked)}。</p>` : ''}` +
       `<p class="vb">${links.join('')}</p></article>`;
   }

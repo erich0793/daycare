@@ -12,11 +12,15 @@ from .common import Fetcher, age_text, all_distances, nearby, squash
 
 BASE = "https://lovebaby.sw.ntpc.gov.tw"
 API = BASE + "/webapi"
-SPACE_SUBTYPES = {"08"}
+SPACE_SUBTYPES = {"08"}  # 官網分類「親子自由探索活動」；其他 subtype 為「主題活動」
+# malewith = "1" 是官網圖例的「男性幸福陪伴場（鼓勵男性家長陪同）」：鼓勵爸爸參加，不是只限男性家長
+MALE_TAG = "男性幸福陪伴場（鼓勵男性家長陪同）"
 
 
 def course_page(distno: str, orgid: str) -> str:
-    return f"{BASE}/course-signupcourse/{distno}/{orgid}"
+    # 官網是 hash 路由（/#/…）；少了 # 只會開到首頁。活動詳情是頁內彈窗，沒有個別網址，
+    # 所以這是能連到最細的一層：該館的課程報名頁
+    return f"{BASE}/#/course-signupcourse/{distno}/{orgid}"
 
 
 def fetch_directory(fx: Fetcher) -> list[dict]:
@@ -112,6 +116,7 @@ def map_event(e: dict, venue: dict, cfg: dict) -> dict:
     remaining = max(cap - enrolled, 0) if (cap and isinstance(enrolled, int)) else None  # 候補者會讓報名數超過名額
     act, onsite, signup = str(e.get("actstatus")), str(e.get("registonsite")), str(e.get("signup"))
     reg_start = None
+    url = None  # 前端改用場館的報名頁（venue.booking），省下每筆重複的網址
     if act == "2":
         status, text = "cancelled", "活動取消"
     elif act == "4":
@@ -122,9 +127,14 @@ def map_event(e: dict, venue: dict, cfg: dict) -> dict:
         status, text = "onsite", "現場報名"
     elif onsite == "2":
         status, text = "phone", "電話預約"
+    elif onsite == "3":  # 官網顯示「前往活動報名」，連到館方另外提供的報名網址
+        status, text = "info", "外部報名"
+        url = squash(e.get("extra_link")) or None
     elif signup == "1":
         if remaining is not None and remaining <= 0:
-            status, text = "full", "額滿（可候補）" if (e.get("numbk") or 0) > 0 else "額滿"
+            # 與官網相同：正取額滿後，備取剩餘 = 正取 + 備取 − 已報名；備取也滿才是真正額滿
+            waitlist_left = max(cap + (e.get("numbk") or 0) - enrolled, 0)
+            status, text = "full", "額滿（可候補）" if waitlist_left > 0 else "額滿"
         else:
             status, text = "open", "報名中"
     else:
@@ -160,9 +170,9 @@ def map_event(e: dict, venue: dict, cfg: dict) -> dict:
         "regEnd": None,
         "place": place if place != venue["name"] else None,
         "speaker": None if speaker in ("", "無") else speaker,
-        "condition": "限男性家長陪同" if str(e.get("malewith")) == "1" else None,
+        "condition": MALE_TAG if str(e.get("malewith")) == "1" and "男性" not in sub_desc else None,
         "desc": None,
-        "url": None,  # 前端改用場館的報名頁（venue.booking），省下每筆重複的網址
+        "url": url,
     }
 
 
