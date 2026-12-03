@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T01:47:02+08:00",
+  "generatedAt": "2026-12-04T02:48:15+08:00",
   "today": "2026-12-04",
   "horizon": "2027-02-02",
   "sources": {
@@ -8,28 +8,28 @@
       "ok": true,
       "error": null,
       "count": 24,
-      "updatedAt": "2026-12-04T01:47:02+08:00"
+      "updatedAt": "2026-12-04T02:48:15+08:00"
     },
     "ntpc": {
       "label": "新北育兒資訊網（新北市親子館）",
       "ok": true,
       "error": null,
       "count": 2141,
-      "updatedAt": "2026-12-04T01:47:02+08:00"
+      "updatedAt": "2026-12-04T02:48:15+08:00"
     },
     "hsinyi": {
       "label": "信誼好好生活廣場（信誼小太陽親子館）",
       "ok": true,
       "error": null,
       "count": 23,
-      "updatedAt": "2026-12-04T01:47:02+08:00"
+      "updatedAt": "2026-12-04T02:48:15+08:00"
     },
     "culture": {
       "label": "文化部藝文活動開放資料（親子展演）",
       "ok": true,
       "error": null,
       "count": 1,
-      "updatedAt": "2026-12-04T01:47:02+08:00"
+      "updatedAt": "2026-12-04T02:48:15+08:00"
     }
   },
   "events": [
@@ -229,7 +229,7 @@
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 15, "category": "體適能遊戲", "condition": "限男性家長陪同", "date": "2026-12-06", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-2ad51dcc-f0fb-49ec-83dd-ceb12894a9e4-2026-12-06-1100", "kind": "activity", "place": "五股興珍公共托育中心-親子館", "remaining": 13, "source": "ntpc", "speaker": "青蛙活力工作室團隊老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "親子體能-小小運動家", "venueId": "nt-Z0027"},
     {"ageMax": 54, "ageMin": 18, "ageText": "1歲6個月～未滿4歲7個月", "capacity": 12, "category": "體能律動", "condition": "限男性家長陪同", "date": "2026-12-06", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-f1ec0945-dc55-46d1-b141-19536a002323-2026-12-06-1100", "kind": "activity", "place": "土城樂利公共托育中心2樓親子館", "remaining": 6, "source": "ntpc", "speaker": "可可老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "感覺統合", "venueId": "nt-Z0056"},
     {"ageMax": 83, "ageMin": 13, "ageText": "1歲1個月～學齡前", "capacity": 16, "category": "體能律動", "condition": "限男性家長陪同", "date": "2026-12-06", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-32aaadf5-f30d-4d2a-9145-358b75e60628-2026-12-06-1100", "kind": "activity", "remaining": 15, "source": "ntpc", "speaker": "吐司老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "體能遊戲王-打倒細菌", "venueId": "nt-Z0058"},
-    {"ageMax": 60, "ageMin": 24, "ageText": "2歲～未滿5歲1個月", "capacity": 15, "category": "幼兒活力體操【假日場】", "condition": "限男性家長陪同", "date": "2026-12-06", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-d41db65b-2ba8-4be8-9fb1-4d4c0abc0df0-2026-12-06-1100", "kind": "activity", "place": "親子館大教室", "remaining": 12, "source": "ntpc", "speaker": "鬆餅老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "活力體操《假日場》", "venueId": "nt-Z0045"},
+    {"ageMax": 60, "ageMin": 24, "ageText": "2歲～未滿5歲1個月", "capacity": 15, "category": "幼兒活力體操【假日場】", "condition": "限男性家長陪同", "date": "2026-12-06", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-d41db65b-2ba8-4be8-9fb1-4d4c0abc0df0-2026-12-06-1100", "kind": "activity", "place": "親子館大教室", "remaining": 11, "source": "ntpc", "speaker": "鬆餅老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "活力體操《假日場》", "venueId": "nt-Z0045"},
     {"ageMax": 60, "ageMin": 24, "ageText": "2歲～未滿5歲1個月", "capacity": 15, "category": "體能律動", "date": "2026-12-06", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-b9de8c3c-daa6-4360-bb04-e321ae13bf4e-2026-12-06-1100", "kind": "activity", "place": "3F創意樂園", "remaining": 11, "source": "ntpc", "speaker": "胡迪老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "幼兒體適能", "venueId": "nt-Z0062"},
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 15, "category": "體能律動", "condition": "限男性家長陪同", "date": "2026-12-06", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-6eb42248-3ec4-4a89-99a6-db3c85acdf7e-2026-12-06-1100", "kind": "activity", "place": "親子館", "remaining": 7, "source": "ntpc", "speaker": "肉肉老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "觸覺球", "venueId": "nt-Z0008"},
     {"ageMax": 83, "ageMin": 22, "ageText": "1歲10個月～學齡前", "capacity": 8, "category": "藝術創作", "date": "2026-12-06", "end": "12:00", "fee": 150, "feeText": "NT$150", "id": "nt-f33f8550-6251-4424-80f1-8b0cc8a6ef2a-2026-12-06-1100", "kind": "activity", "place": "陽光活力屋", "remaining": 6, "source": "ntpc", "speaker": "Lemon老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "彩塑土派對 主題 :七彩串燈", "venueId": "nt-Z0035"},
