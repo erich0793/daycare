@@ -659,7 +659,8 @@
     $('#x-q').addEventListener('input', e => { clearTimeout(xt); xt = setTimeout(() => { S.xq = e.target.value; render(); }, 200); });
   }
   function readHash() {
-    const h = decodeURIComponent(location.hash.slice(1));
+    let h = location.hash.slice(1);
+    try { h = decodeURIComponent(h); } catch (e) { /* 網址片段格式錯誤時當成沒有指定 */ }
     const isLoc = id => id === 'all' || D.locs.some(l => l.id === id);
     if (h === 'expo' || h === 'art') S.view = h;
     else if (isLoc(h)) { S.view = 'events'; S.loc = h; }
