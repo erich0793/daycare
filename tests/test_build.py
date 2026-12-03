@@ -88,6 +88,22 @@ class BuildTests(unittest.TestCase):
         venues = self.load("venues.json")["venues"]
         self.assertIn("nt-Z0035", {v["id"] for v in venues}, "venues of the failed source are kept")
 
+    def test_partial_run_leaves_other_sources_untouched(self):
+        self.assertEqual(run_build(self.out), 0)
+        first = self.load("events.json")
+        self.assertEqual(run_build(self.out, "--sources", "ntpc"), 0)
+        doc = self.load("events.json")
+        for src in ("taipei", "hsinyi", "culture"):
+            self.assertEqual(doc["sources"][src], first["sources"][src], f"{src} status is carried over")
+            before = [e for e in first["events"] if e["source"] == src]
+            after = [e for e in doc["events"] if e["source"] == src]
+            self.assertTrue(before)
+            self.assertEqual(after, before, f"{src} records are carried over unchanged, not marked stale")
+        self.assertTrue(doc["sources"]["ntpc"]["ok"])
+        by_id = {v["id"]: v for v in self.load("venues.json")["venues"]}
+        self.assertEqual(by_id["tp-1020"]["calendars"][0]["month"], "2026-12",
+                         "Taipei calendars survive a partial run")
+
     def test_strict_and_total_failure_exit_codes(self):
         self.assertEqual(run_build(self.out, "--strict", fail=("store.kimy.com.tw",)), 1)
         everything = ("welfare.gov.taipei", "lovebaby.sw.ntpc.gov.tw", "store.kimy.com.tw", "cloud.culture.tw")

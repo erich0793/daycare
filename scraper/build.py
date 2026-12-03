@@ -88,6 +88,16 @@ def run(args) -> int:
                         "count": len(kept), "updatedAt": prev.get("updatedAt")}
         return kept
 
+    def carry_over(src: str):
+        """--sources 沒選到的來源：原樣沿用上次的資料與狀態，不當成失敗。"""
+        kept = [e for e in prev_events.get("events") or []
+                if e.get("source") == src and e.get("date", "") >= today.isoformat()]
+        events.extend(kept)
+        prev = prev_sources.get(src)
+        sources[src] = (dict(prev, label=SOURCE_LABELS[src], count=len(kept)) if prev else
+                        {"label": SOURCE_LABELS[src], "ok": False, "error": "skipped",
+                         "count": 0, "updatedAt": None})
+
     def succeeded(src: str, items: list[dict]):
         events.extend(items)
         sources[src] = {"label": SOURCE_LABELS[src], "ok": True, "error": None,
@@ -111,7 +121,9 @@ def run(args) -> int:
             for v in tp_venues:
                 v["calendars"] = (prev_by_id.get(v["id"]) or {}).get("calendars", [])
     else:
-        keep_previous("taipei", "skipped")
+        carry_over("taipei")
+        for v in tp_venues:
+            v["calendars"] = (prev_by_id.get(v["id"]) or {}).get("calendars", [])
 
     # --- 新北市親子館 -------------------------------------------------------
     nt_venues: list[dict] = []
@@ -128,7 +140,7 @@ def run(args) -> int:
             keep_previous("ntpc", str(exc))
             nt_venues = [v for v in prev_venues.get("venues") or [] if v.get("source") == "ntpc"]
     else:
-        keep_previous("ntpc", "skipped")
+        carry_over("ntpc")
         nt_venues = [v for v in prev_venues.get("venues") or [] if v.get("source") == "ntpc"]
 
     # --- 信誼 ---------------------------------------------------------------
@@ -141,7 +153,7 @@ def run(args) -> int:
             failed.append("hsinyi")
             keep_previous("hsinyi", str(exc))
     else:
-        keep_previous("hsinyi", "skipped")
+        carry_over("hsinyi")
 
     # --- 文化部親子展演 -----------------------------------------------------
     if "culture" in selected:
@@ -153,7 +165,7 @@ def run(args) -> int:
             failed.append("culture")
             keep_previous("culture", str(exc))
     else:
-        keep_previous("culture", "skipped")
+        carry_over("culture")
 
     # --- assemble -------------------------------------------------------------
     venues = []
