@@ -51,6 +51,14 @@ jobs:
           git commit -m "更新親子館活動資料（$(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')）"
           git push || (git pull --rebase origin "${GITHUB_REF_NAME}" && git push)
 
+      - name: 加上程式版本號
+        # 瀏覽器會暫存 app.js 與 style.css；網址帶上內容雜湊，程式更新後重新整理就會載入新版
+        # （只改這次要部署的檔案，不提交回 repo）
+        run: |
+          v=$(cat docs/assets/app.js docs/assets/style.css | sha256sum | cut -c1-10)
+          sed -i -E "s#(assets/(app\.js|style\.css))\"#\1?v=${v}\"#g" docs/index.html
+          grep -nE 'assets/(app\.js|style\.css)' docs/index.html
+
       - name: 打包網站
         uses: actions/upload-pages-artifact@v4
         with:

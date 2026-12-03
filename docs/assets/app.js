@@ -6,12 +6,9 @@
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC[c]);
   const safeUrl = u => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');
-  /* Google 地圖：「地點」多半是館內空間（教室、遊戲屋），所以預設搜尋場館名稱＋地址；
-     看得出是館外地點（學校、公園、警察局…）時改搜尋該地點＋行政區 */
+  /* Google 地圖連結：只放在活動列的場館名稱與場館卡片的地址，以「場館名稱＋地址」搜尋 */
   const MAPS = 'https://www.google.com/maps/search/?api=1&query=';
-  const OFFSITE = /國小|國中|高中|大學|幼兒園|公園|警察|分局|消防|醫院|衛生所|區公所|市政府|活動中心|運動中心|博物館|美術館|動物園|車站/;
   const plain = s => String(s || '').replace(/（[^）]*）|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-  const districtOf = a => (/^.{2,3}?[市縣].{1,3}?[區鄉鎮市]/.exec(plain(a)) || [''])[0];
   const venueMap = v => MAPS + encodeURIComponent(plain(`${v.name} ${v.address || ''}`));
   const eventVenueMap = x => (x.ven ? venueMap(x.ven)
     : (x.venueName || x.address ? MAPS + encodeURIComponent(plain(`${x.venueName || ''} ${x.address || ''}`)) : ''));
@@ -277,20 +274,11 @@
     return '官網';
   }
 
-  function mapLink(x) {
-    const v = x.ven;
-    if (!v) {
-      const text = x.venueName || x.address;
-      return text ? [text, eventVenueMap(x)] : null;
-    }
-    const offsite = x.place && OFFSITE.test(x.place);
-    return [x.place || v.name, offsite ? MAPS + encodeURIComponent(plain(`${x.place} ${districtOf(v.address)}`)) : venueMap(v)];
-  }
-
   function detail(x) {
     const rows = [];
-    const map = mapLink(x);
-    if (map) rows.push(['地點', map[0], map[1]]);
+    // 場館名稱已顯示在活動列（並連到 Google 地圖）；這裡只補充館內空間或館外地點，名稱重複就不再列出
+    const where = x.ven ? x.ven.name : (x.venueName || '');
+    if (x.place && !where.includes(x.place)) rows.push(['地點', x.place]);
     if (x.address) rows.push(['地址', x.address]);
     if (x.regStart || x.regEnd) rows.push(['報名期間', `${fmtDT(x.regStart) || '—'} ～ ${fmtDT(x.regEnd) || '—'}`]);
     if (x.speaker) rows.push(['講師', x.speaker]);
@@ -298,7 +286,7 @@
     if (x.status === 'phone' && x.ven && x.ven.phone) rows.push(['電話', x.ven.phone]);
     if (x.stale) rows.push(['提醒', '此來源本次更新失敗，以下為上次成功取得的資料']);
     if (!rows.length && !x.desc) return '';
-    return `<details><summary>詳情</summary><dl>${rows.map(([k, v, href]) => `<dt>${esc(k)}</dt><dd>${linkCell(v, href)}</dd>`).join('')}</dl>${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</details>`;
+    return `<details><summary>詳情</summary><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</details>`;
   }
 
   function row(x) {
