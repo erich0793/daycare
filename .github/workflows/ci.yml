@@ -1,0 +1,29 @@
+name: 測試
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: 單元測試（離線）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m unittest discover -s tests -t . -v
+
+  live:
+    name: 連線測試（GitHub 主機能否連到各官方網站）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # 官方網站偶爾維護或限制海外連線；失敗只作提醒，不擋合併。
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m scraper --dry-run --strict

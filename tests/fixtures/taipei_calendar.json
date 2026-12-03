@@ -1,0 +1,19 @@
+{
+ "GetSettingResultModel": null,
+ "GetBannerResultModels": [
+  {
+   "image_name": "\\Images\\img\\M12\\poster\\2f29e9a1-faa6-4b45-85d0-e24779813544.jpg",
+   "image_description": "臺北市大安親子館12月活動行事曆",
+   "link": "2f29e9a1-faa6-4b45-85d0-e24779813544.jpg",
+   "link_description": "<p>臺北市大安親子館致力於為 0-6 歲學齡前的孩子與家長打造一個兼具安全與高品質的探索空間。我們依據季節主題規劃情境",
+   "docName": ""
+  },
+  {
+   "image_name": "1bf91ab6-7675-47fb-b0cf-da49bed5b6fd.jpg",
+   "image_description": "無",
+   "link": "1bf91ab6-7675-47fb-b0cf-da49bed5b6fd.jpg",
+   "link_description": "<p>共學：數位互動體驗 運用多種數位媒材，帶領親子進入數位世界遨遊，讓親子體驗數位科技為生活、學習帶來的便利與樂趣。本",
+   "docName": ""
+  }
+ ]
+}

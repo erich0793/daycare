@@ -1,0 +1,282 @@
+"""Parser tests against trimmed copies of the real pages (tests/fixtures)."""
+from __future__ import annotations
+
+import json
+import unittest
+from datetime import date
+from pathlib import Path
+
+from scraper import common, culture, hsinyi, newtaipei, taipei
+from tests.fakes import FakeFetcher, fixture
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG = json.loads((ROOT / "config" / "sites.json").read_text(encoding="utf-8"))
+LOCATIONS = CONFIG["locations"]
+TODAY = date(2026, 12, 3)
+HORIZON = date(2027, 2, 1)
+
+
+def _log(_msg: str) -> None:
+    pass
+
+
+class CommonTests(unittest.TestCase):
+    def test_chinese_numbers(self):
+        self.assertEqual(common.cn_to_int("兩"), 2)
+        self.assertEqual(common.cn_to_int("十一"), 11)
+        self.assertEqual(common.cn_to_int("二十"), 20)
+        self.assertEqual(common.cn_to_int("12"), 12)
+
+    def test_taipei_age_ranges(self):
+        self.assertEqual(common.parse_taipei_age("滿 一歲 ~  未滿 兩歲六個月"),
+                         {"min": 12, "max": 29, "adult": False})
+        self.assertEqual(common.parse_taipei_age("滿 四個月 ~ 未滿 一歲"),
+                         {"min": 4, "max": 11, "adult": False})
+        self.assertEqual(common.parse_taipei_age("滿 兩歲 ~ 學齡前"),
+                         {"min": 24, "max": common.PRESCHOOL_MAX, "adult": False})
+        self.assertTrue(common.parse_taipei_age("純大人 ~ 純大人")["adult"])
+
+    def test_age_text(self):
+        self.assertEqual(common.age_text(12, 29), "1歲～未滿2歲6個月")
+        self.assertEqual(common.age_text(30, 83), "2歲6個月～學齡前")
+        self.assertEqual(common.age_text(0, 83), "0個月～學齡前")
+        self.assertEqual(common.age_text(None, None, adult=True), "限成人（親職）")
+        self.assertIsNone(common.age_text(None, None))
+
+    def test_dates_and_times(self):
+        self.assertEqual(common.norm_time("24:00"), "23:59")
+        self.assertEqual(common.norm_time("9：05"), "09:05")
+        self.assertEqual(common.infer_year(1, 5, TODAY), date(2027, 1, 5))
+        self.assertEqual(common.infer_year(11, 28, TODAY), date(2026, 11, 28))
+
+    def test_distance(self):
+        banqiao = next(l for l in LOCATIONS if l["id"] == "banqiao")
+        km = common.distance_km(banqiao["lat"], banqiao["lng"], 24.9917854, 121.4526816)
+        self.assertAlmostEqual(km, 0.95, delta=0.05)
+        near = common.nearby(LOCATIONS, 24.9917854, 121.4526816)
+        self.assertEqual([n["loc"] for n in near], ["banqiao", "haishan"])
+
+    def test_locations_are_coarse(self):
+        """地點刻意只保留約 1 公里精度（大安森林公園為公共地標除外）。"""
+        for loc in LOCATIONS:
+            if loc["id"] == "daan":
+                continue
+            self.assertEqual(round(loc["lat"], 2), loc["lat"], loc["id"])
+            self.assertEqual(round(loc["lng"], 2), loc["lng"], loc["id"])
+
+    def test_strip_tags(self):
+        self.assertEqual(common.strip_tags("<p>a&nbsp;b</p><p>c<br>d</p>"), "a b\nc\nd")
+
+
+class TaipeiTests(unittest.TestCase):
+    def setUp(self):
+        self.items = taipei.parse_list(fixture("taipei_list.html"), "1022")
+
+    def test_list_statuses(self):
+        self.assertEqual(len(self.items), 5)
+        self.assertEqual({i["status"] for i in self.items}, {"open", "full", "closed", "upcoming"})
+
+    def test_list_fields(self):
+        first = self.items[0]
+        self.assertEqual(first["id"], "tp-47683")
+        self.assertEqual(first["date"], "2026-12-10")
+        self.assertEqual((first["start"], first["end"]), ("15:25", "15:55"))
+        self.assertEqual(first["regStart"], "2026-11-24T12:30")
+        self.assertEqual(first["regEnd"], "2026-12-09T23:59")
+        self.assertEqual(first["capacity"], 8)
+        self.assertEqual(first["ageText"], "1歲～未滿2歲")
+        self.assertTrue(first["url"].startswith("https://welfare.gov.taipei/Kids/ParentChild/ParentChildActivityDetail/47683?"))
+        self.assertNotIn("&amp;", first["url"])
+
+    def test_adults_only(self):
+        consult = next(i for i in self.items if i["title"] == "親職教養諮詢")
+        self.assertTrue(consult["adultOnly"])
+        self.assertEqual(consult["ageText"], "限成人（親職）")
+
+    def test_detail(self):
+        d = taipei.parse_detail(fixture("taipei_detail.html"))
+        self.assertEqual(d["place"], "中正親子館－太空樂園")
+        self.assertEqual(d["remaining"], 0)
+        self.assertEqual(d["condition"], "最多二位大人二位小孩")
+        self.assertTrue(d["desc"].startswith("1.活動特色"))
+        self.assertLessEqual(len(d["desc"]), 700)
+
+    def test_calendar_urls(self):
+        banners = json.loads(fixture("taipei_calendar.json"))["GetBannerResultModels"]
+        urls = [taipei.calendar_image_url(b) for b in banners]
+        self.assertEqual(urls[0], "https://welfare.gov.taipei/Images/img/M12/poster/"
+                                  "2f29e9a1-faa6-4b45-85d0-e24779813544.jpg")
+        self.assertIsNone(urls[1], "a bare file name has no usable path")
+
+    def test_scrape_with_fake_fetcher(self):
+        cfg = CONFIG["taipei"]
+        venues = [taipei.build_venue(v, cfg, LOCATIONS) for v in cfg["venues"] if v["pfid"] in ("1020", "1022")]
+        events, calendars = taipei.scrape(FakeFetcher(), venues, TODAY, HORIZON, _log)
+        self.assertEqual(len(events), 5, "every fixture activity falls inside the horizon")
+        ids = {e["id"] for e in events}
+        self.assertIn("tp-47709", ids)
+        open_event = next(e for e in events if e["status"] == "open")
+        self.assertEqual(open_event["place"], "中正親子館－太空樂園", "details are fetched for open items")
+        closed = next(e for e in events if e["status"] == "closed")
+        self.assertIsNone(closed["place"], "no detail request for closed items")
+        self.assertEqual(calendars["tp-1020"][0]["month"], "2026-12")
+        self.assertEqual(calendars["tp-1022"], [])
+
+    def test_venue_schedule(self):
+        cfg = CONFIG["taipei"]
+        v = taipei.build_venue(next(x for x in cfg["venues"] if x["pfid"] == "1020"), cfg, LOCATIONS)
+        self.assertEqual(v["id"], "tp-1020")
+        self.assertEqual(v["regSchedule"][1]["days"], [10, 21])
+        self.assertEqual(v["regSchedule"][1]["time"], "12:30")
+        self.assertEqual(v["distances"][0]["loc"], "east")
+
+
+class NewTaipeiTests(unittest.TestCase):
+    def setUp(self):
+        self.cfg = CONFIG["newTaipei"]
+        self.directory = json.loads(fixture("ntpc_directory.json"))["data"]
+        self.venue = newtaipei.build_venue(next(o for o in self.directory if o["orgid"] == "Z0035"),
+                                           self.cfg, LOCATIONS)
+        self.events = json.loads(fixture("ntpc_acts.json"))["data"]["eventlist"]
+
+    def test_venue(self):
+        v = self.venue
+        self.assertEqual(v["name"], "板橋信義親子館")
+        self.assertEqual(v["address"], "新北市板橋區四川路二段245巷60號")
+        self.assertEqual(v["booking"], "https://lovebaby.sw.ntpc.gov.tw/course-signupcourse/01/Z0035")
+        self.assertTrue(v["hours"].startswith("週二至週日09:00"))
+        self.assertNotIn("托嬰", v["hours"])
+
+    def test_hours_fall_back_when_only_nursery_hours(self):
+        self.assertEqual(newtaipei.venue_hours("托育時間：星期一~星期五 AM08:00-PM17:00", "預設"), "預設")
+        self.assertEqual(newtaipei.venue_hours(None, "預設"), "預設")
+
+    def test_select_venues(self):
+        selected = newtaipei.select_venues(self.directory, self.cfg, LOCATIONS)
+        ids = [v["orgid"] for v in selected]
+        self.assertEqual(set(ids), {"Z0035", "Z0056", "Z0011", "Z0062"})
+        self.assertNotIn("Z0048", ids, "林口 is far from every location")
+        kms = [v["distances"][0]["km"] for v in selected]
+        self.assertEqual(kms, sorted(kms))
+
+    def test_registration_rule(self):
+        self.assertEqual(newtaipei.registration_open(date(2027, 1, 2), 15, "12:00"), "2026-12-15T12:00")
+        self.assertEqual(newtaipei.registration_open(date(2027, 3, 31), 15, "12:00"), "2027-02-15T12:00")
+
+    def _map(self, event):
+        return newtaipei.map_event(event, self.venue, self.cfg)
+
+    def test_space_slot(self):
+        e = self._map(self.events[0])
+        self.assertEqual(e["kind"], "space")
+        self.assertEqual((e["status"], e["feeText"], e["remaining"]), ("open", "免費", 15))
+
+    def test_not_yet_open(self):
+        e = self._map(self.events[1])
+        self.assertEqual(e["status"], "upcoming")
+        self.assertEqual(e["regStart"], "2026-12-15T12:00")
+
+    def test_open_activity(self):
+        e = self._map(self.events[2])
+        self.assertEqual((e["kind"], e["status"], e["remaining"]), ("activity", "open", 7))
+        self.assertEqual(e["feeText"], "NT$100")
+        self.assertEqual(e["speaker"], "金剛老師")
+        self.assertEqual((e["ageMin"], e["ageMax"]), (18, 83))
+        self.assertEqual(e["ageText"], "1歲6個月～學齡前")
+
+    def test_full_with_waitlist(self):
+        e = self._map(self.events[3])
+        self.assertEqual((e["status"], e["statusText"]), ("full", "額滿（可候補）"))
+
+    def test_deadline_passed(self):
+        e = self._map(self.events[5])
+        self.assertEqual((e["status"], e["statusText"]), ("closed", "報名截止"))
+
+    def test_waitlist_never_gives_negative_seats(self):
+        e = self._map(dict(self.events[3], enrollnum=20))
+        self.assertEqual(e["remaining"], 0)
+        self.assertEqual(e["status"], "full")
+
+    def test_other_statuses(self):
+        base = dict(self.events[2])
+        self.assertEqual(self._map(dict(base, actstatus="2"))["status"], "cancelled")
+        self.assertEqual(self._map(dict(base, actstatus="4"))["status"], "closed")
+        self.assertEqual(self._map(dict(base, registonsite="1"))["status"], "onsite")
+        self.assertEqual(self._map(dict(base, registonsite="2"))["status"], "phone")
+        self.assertEqual(self._map(dict(base, malewith="1"))["condition"], "限男性家長陪同")
+        self.assertIsNone(self._map(dict(base, speaker="無"))["speaker"])
+
+    def test_scrape_filters_and_closures(self):
+        venues = newtaipei.select_venues(self.directory, self.cfg, LOCATIONS)
+        events = newtaipei.scrape(FakeFetcher(), venues, self.cfg, TODAY, HORIZON,
+                                  date(2026, 12, 24), _log)
+        dates = {e["date"] for e in events if e["kind"] == "space"}
+        self.assertNotIn("2027-01-21", dates, "space slots beyond spaceHorizon are dropped")
+        self.assertNotIn("2027-01-02", dates)
+        self.assertIn("2027-01-02", {e["date"] for e in events if e["kind"] == "activity"})
+        z35 = next(v for v in venues if v["orgid"] == "Z0035")
+        self.assertEqual([c["date"] for c in z35["closures"]], ["2026-12-25", "2027-01-01"])
+        self.assertEqual(len({e["id"] for e in events}), len(events), "ids are unique")
+
+
+class HsinyiTests(unittest.TestCase):
+    def test_list(self):
+        items, pages = hsinyi.parse_list(fixture("hsinyi_list.html"))
+        self.assertEqual(pages, 2)
+        self.assertEqual([i["courseId"] for i in items], ["2292", "2291", "2290"])
+        self.assertEqual(items[1]["url"], "https://store.kimy.com.tw/Familysquare/course/2291")
+
+    def test_age(self):
+        self.assertEqual(hsinyi.parse_age("1歲 ~ 6歲"), (12, 83, False))
+        self.assertEqual(hsinyi.parse_age("2歲 ~ 8歲"), (24, 107, False))
+        self.assertEqual(hsinyi.parse_age("成人"), (None, None, True))
+
+    def test_plan_label(self):
+        self.assertEqual(hsinyi.plan_label("12/24(四)10:30入場券＋豆豆坐偶組"), "入場券＋豆豆坐偶組")
+        self.assertEqual(hsinyi.plan_label("12/06(日)10:30"), "一般")
+
+    def test_open_sessions(self):
+        d = hsinyi.parse_detail(fixture("hsinyi_detail_open.html"), TODAY)
+        self.assertEqual(d["place"], "1樓親子館館內")
+        self.assertEqual([s["remaining"] for s in d["sessions"]], [5, 2, 3])
+        self.assertTrue(all(s["code"] and s["code"].startswith("H") for s in d["sessions"]))
+        self.assertEqual({s["date"] for s in d["sessions"]}, {"2026-12-24"})
+
+    def test_sold_out_sessions(self):
+        d = hsinyi.parse_detail(fixture("hsinyi_detail_soldout.html"), TODAY)
+        self.assertEqual([s["remaining"] for s in d["sessions"]], [0, 0])
+        self.assertEqual(d["ageMin"], 24)
+
+    def test_scrape(self):
+        events = hsinyi.scrape(FakeFetcher(), CONFIG["hsinyi"], TODAY, HORIZON, _log)
+        self.assertFalse(any("台中" in e["title"] for e in events), "台中 courses are excluded")
+        by_course = {e["id"].split("-")[1]: e for e in events}
+        open_ev = by_course["2291"]
+        self.assertEqual((open_ev["status"], open_ev["remaining"]), ("open", 10))
+        self.assertEqual(open_ev["feeText"], "NT$500–800")
+        self.assertTrue(open_ev["condition"].startswith("方案：入場券＋豆豆做到了"))
+        sold = by_course["2292"]
+        self.assertEqual((sold["status"], sold["statusText"]), ("full", "額滿"))
+
+
+class CultureTests(unittest.TestCase):
+    def test_parse_keeps_only_nearby(self):
+        items = json.loads(fixture("culture.json"))
+        events = culture.parse(items, LOCATIONS, 3.0, TODAY, HORIZON)
+        venues = {e["venueName"] for e in events}
+        self.assertEqual(venues, {"國家音樂廳", "1980室內樂集"})
+        concert = next(e for e in events if e["venueName"] == "國家音樂廳")
+        self.assertEqual((concert["date"], concert["start"], concert["end"]), ("2026-12-20", "11:20", "11:50"))
+        self.assertEqual(concert["near"][0]["loc"], "zhongzheng")
+        self.assertTrue(concert["id"].startswith("cu-6a76106e26b32427d0604380-20261220"))
+        self.assertTrue(all(TODAY.isoformat() <= e["date"] <= HORIZON.isoformat() for e in events))
+
+    def test_horizon(self):
+        items = json.loads(fixture("culture.json"))
+        events = culture.parse(items, LOCATIONS, 3.0, TODAY, date(2026, 12, 10))
+        self.assertTrue(events)
+        self.assertTrue(all(e["date"] <= "2026-12-10" for e in events))
+
+
+if __name__ == "__main__":
+    unittest.main()
