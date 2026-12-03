@@ -1,4 +1,5 @@
-/* 親子館活動追蹤：讀取 data/venues.json 與 data/events.json，依地點、日期、狀態、年齡篩選並排程顯示。 */
+/* 親子館活動追蹤：讀取 data/venues.json 與 data/events.json，依地點、日期、狀態、年齡篩選並排程顯示；
+   「雙北展覽」「雙北藝術館」分頁另外讀取 data/exhibitions.json。 */
 {
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -20,7 +21,14 @@
   const PAGE = 120;
   const STORE = 'daycare-filters-v1';
   const GROUP = { open: 'avail', onsite: 'avail', phone: 'avail', info: 'avail', upcoming: 'upcoming', full: 'full', closed: 'ended', cancelled: 'ended' };
-  const DEFAULTS = { loc: 'all', range: '30', groups: ['avail', 'upcoming', 'full'], kinds: ['activity', 'course', 'show', 'adult'], birth: '', dist: '', q: '', free: false, day: '', venue: '' };
+  const DEFAULTS = { view: 'events', loc: 'all', range: '30', groups: ['avail', 'upcoming', 'full'], kinds: ['activity', 'course', 'show', 'adult'], birth: '', dist: '', q: '', free: false, day: '', venue: '', xcity: '', xall: false, xq: '' };
+  const VIEWS = [{ id: 'events', name: '親子館活動' }, { id: 'expo', name: '雙北展覽' }, { id: 'art', name: '雙北藝術館' }];
+  const XTAB = {
+    expo: { name: '雙北展覽', lead: '臺北市、新北市的博物館、文創園區、紀念館與科教館中，與親子相關的展覽。' },
+    art: { name: '雙北藝術館', lead: '臺北市、新北市的美術館與藝文空間中，與親子相關的藝術展（包含館方的兒童展區）。' },
+  };
+  const CITIES = ['', '臺北市', '新北市'];
+  const TITLE = document.title;
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- dates (always Taiwan time; date-only strings are handled as plain parts) ---------- */
@@ -60,6 +68,10 @@
     const st = { ...DEFAULTS, ...saved, day: '', venue: '' };
     for (const k of ['groups', 'kinds']) if (!Array.isArray(st[k])) st[k] = DEFAULTS[k].slice();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(st.birth || '')) st.birth = '';
+    if (!VIEWS.some(v => v.id === st.view)) st.view = 'events';
+    if (!CITIES.includes(st.xcity)) st.xcity = '';
+    if (typeof st.xq !== 'string') st.xq = '';
+    st.xall = !!st.xall;
     return st;
   }
   function saveState() {
@@ -72,6 +84,7 @@
   let NOW = twNow();
   let END = '';
   let Q = [];
+  let XQ = [];
   let shown = PAGE;
   let current = [];
   let showAllReminders = false;
@@ -109,6 +122,14 @@
     });
     return { locs, locById: Object.fromEntries(locs.map(l => [l.id, l])), venues, venueById, events, sources: e.sources || {}, generatedAt: e.generatedAt || v.generatedAt || '' };
   }
+  /* 展覽資料載入失敗時只影響兩個展覽分頁 */
+  function prepareExpo(doc) {
+    if (!doc || doc.error) return { list: [], sources: {}, generatedAt: '', error: (doc && doc.error) || '沒有資料' };
+    const list = (doc.exhibitions || []).filter(x => x && x.title && (x.tab === 'expo' || x.tab === 'art')).map(x => ({
+      ...x, hay: [x.title, x.venue, x.place, x.city, x.kidWhy, x.desc].filter(Boolean).join(' ').toLowerCase(),
+    }));
+    return { list, sources: doc.sources || {}, generatedAt: doc.generatedAt || '', error: '' };
+  }
 
   /* ---------- filtering ---------- */
   const locName = id => (D.locById[id] ? D.locById[id].name : '');
@@ -144,29 +165,55 @@
   function render() {
     END = S.range === 'all' ? '9999-12-31' : addDays(NOW.date, Number(S.range) - 1);
     Q = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    XQ = S.xq.trim().toLowerCase().split(/\s+/).filter(Boolean);
     current = D.events.filter(x => matches(x));
+    const events = S.view === 'events';
+    for (const el of $$('.ev-only')) el.hidden = !events;
+    $('#xview').hidden = events;
+    document.title = events ? TITLE : `${XTAB[S.view].name}｜${TITLE}`;
     renderMeta();
-    renderFilterSummary();
-    renderLocs();
-    renderStrip();
-    renderActive();
-    renderList();
-    renderReminders();
-    renderClosures();
-    renderVenues();
+    renderViews();
+    if (events) {
+      renderFilterSummary();
+      renderLocs();
+      renderStrip();
+      renderActive();
+      renderList();
+      renderReminders();
+      renderClosures();
+      renderVenues();
+    } else {
+      renderExpo();
+    }
     saveState();
+  }
+
+  function renderViews() {
+    const unit = S.xall ? '檔展覽' : '檔親子展覽';
+    const sub = {
+      events: `${num(current.length)} 場活動`,
+      expo: D.expo.error ? '暫時無法載入' : `${num(expoCount('expo'))} ${unit}`,
+      art: D.expo.error ? '暫時無法載入' : `${num(expoCount('art'))} ${unit}`,
+    };
+    $('#views').innerHTML = VIEWS.map(v => {
+      const on = S.view === v.id;
+      const href = v.id === 'events' ? `#${S.loc}` : `#${v.id}`;
+      return `<a class="view${on ? ' on' : ''}" href="${esc(href)}"${on ? ' aria-current="page"' : ''}><b>${esc(v.name)}</b><small>${esc(sub[v.id])}</small></a>`;
+    }).join('');
   }
 
   function renderMeta() {
     const g = D.generatedAt ? new Date(D.generatedAt) : null;
     const stamp = g && !isNaN(g) ? fmtStamp(D.generatedAt) : '未知';
-    $('#meta').innerHTML = `<span>資料更新：<b>${esc(stamp)}</b></span><span>${num(D.events.length)} 筆活動、${num(D.venues.length)} 個場館</span>`;
+    const expoN = D.expo.error ? '' : `、${num(D.expo.list.filter(x => !x.end || x.end >= NOW.date).length)} 檔展覽`;
+    $('#meta').innerHTML = `<span>資料更新：<b>${esc(stamp)}</b></span><span>${num(D.events.length)} 筆活動、${num(D.venues.length)} 個場館${expoN}</span>`;
     const alerts = [];
     if (g && !isNaN(g)) {
       const hours = (Date.now() - g.getTime()) / 36e5;
       if (hours > 36) alerts.push(`資料已 ${Math.floor(hours / 24)} 天未更新，可能是自動更新暫停。名額與狀態請以官方網站為準。`);
     }
-    const bad = Object.values(D.sources).filter(s => !s.ok && s.error !== 'skipped');
+    // 只提醒目前分頁用到的來源
+    const bad = Object.values(S.view === 'events' ? D.sources : D.expo.sources).filter(s => !s.ok && s.error !== 'skipped');
     if (bad.length) alerts.push(`以下來源本次更新失敗，暫時顯示上次成功取得的資料：${bad.map(s => s.label).join('、')}。`);
     $('#alerts').innerHTML = alerts.map(a => `<p class="alert" role="status">${esc(a)}</p>`).join('');
   }
@@ -447,10 +494,103 @@
     $('#venues').innerHTML = list.map(venueCard).join('') || '<p class="empty">這個範圍內沒有場館。</p>';
   }
 
+  /* ---------- 雙北展覽、雙北藝術館 ---------- */
+  function expoMatches(x, tab) {
+    if (x.tab !== tab) return false;
+    if (x.end && x.end < NOW.date) return false; // 上次更新後才結束的展覽
+    if (!S.xall && !x.kid) return false;
+    if (S.xcity && x.city !== S.xcity) return false;
+    if (XQ.length && !XQ.every(t => x.hay.includes(t))) return false;
+    return true;
+  }
+  const expoCount = tab => D.expo.list.filter(x => expoMatches(x, tab)).length;
+
+  /* 分組（展出中／即將開展）與標籤：只在有額外資訊時顯示標籤（快結束、開展日） */
+  function expoStatus(x) {
+    if (x.start && x.start > NOW.date) {
+      const n = diffDays(NOW.date, x.start);
+      return { soon: true, cls: 'p-upcoming', text: n === 1 ? '明天開展' : n <= 14 ? `${n} 天後開展` : `${md(x.start)} 開展` };
+    }
+    const left = x.end ? diffDays(NOW.date, x.end) : 99;
+    if (left === 0) return { soon: false, cls: 'p-avail', text: '今天最後一天' };
+    if (left < 14) return { soon: false, cls: 'p-avail', text: `剩 ${left + 1} 天` };
+    return { soon: false, cls: '', text: '' };
+  }
+  function periodText(x) {
+    if (!x.start && !x.end) return '常設展／長期展出';
+    const year = NOW.date.slice(0, 4);
+    const full = [x.start, x.end].some(d => d && d.slice(0, 4) !== year);
+    // 30 天內的日期加上星期，方便安排週末
+    const one = s => { const [y, m, d] = ymd(s); return `${full ? `${y}/` : ''}${m}/${d}${Math.abs(diffDays(NOW.date, s)) <= 30 ? `（${wd(s)}）` : ''}`; };
+    return `${x.start ? one(x.start) : '即日起'} ～ ${x.end ? one(x.end) : '長期展出'}`;
+  }
+
+  function expoCard(x) {
+    const st = expoStatus(x);
+    const map = x.venue || x.address ? MAPS + encodeURIComponent(plain(`${x.venue || ''} ${x.address || ''}`)) : '';
+    const tags = [];
+    if (x.kid && x.kidWhy) tags.push(`<span class="kid">${esc(x.kidWhy)}</span>`);
+    if (x.fee) tags.push(`<span>${esc(x.fee)}</span>`);
+    if (x.city) tags.push(`<span>${esc(x.city)}</span>`);
+    if (x.stale) tags.push('<span class="stale">上次資料</span>');
+    const src = D.expo.sources[x.source];
+    const rows = [['開放時間', x.hours], ['地址', x.address], ['資料來源', src && src.label],
+      ['提醒', x.stale ? '此來源本次更新失敗，以下為上次成功取得的資料' : '']].filter(r => r[1]);
+    const url = safeUrl(x.url);
+    return `<article class="xc">` +
+      `<p class="xs">${st.text ? `<span class="pill ${st.cls}">${esc(st.text)}</span>` : ''}<span class="xd">${esc(periodText(x))}</span></p>` +
+      `<h4>${esc(x.title)}</h4>` +
+      `<p class="wh"><span>${linkCell(x.venue || '', map)}</span>${x.place ? `<span class="km">${esc(x.place)}</span>` : ''}</p>` +
+      `${tags.length ? `<p class="tg">${tags.join('')}</p>` : ''}` +
+      `<details><summary>${x.desc ? '展覽介紹' : '詳情'}</summary><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` +
+      `${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</details>` +
+      `${url ? `<p class="vb"><a class="btn go" href="${esc(url)}" target="_blank" rel="noopener">展覽頁面</a></p>` : ''}</article>`;
+  }
+
+  function renderExpo() {
+    const tab = S.view;
+    $('#x-h').textContent = XTAB[tab].name;
+    $('#x-lead').textContent = XTAB[tab].lead;
+    if (D.expo.error) {
+      $('#x-sum').textContent = '';
+      $('#xlist').innerHTML = `<p class="empty">展覽資料暫時無法載入（${esc(D.expo.error)}）。請稍後重新整理。</p>`;
+      return;
+    }
+    const list = D.expo.list.filter(x => expoMatches(x, tab));
+    const now = [], soon = [];
+    for (const x of list) (expoStatus(x).soon ? soon : now).push(x);
+    // 也顯示一般展覽時，親子相關的排在前面；其餘依快結束、快開展排序
+    const kidFirst = (a, b) => (S.xall ? (b.kid ? 1 : 0) - (a.kid ? 1 : 0) : 0);
+    const byTitle = (a, b) => a.title.localeCompare(b.title, 'zh-Hant');
+    now.sort((a, b) => kidFirst(a, b) || (a.end || '9999-12-31').localeCompare(b.end || '9999-12-31') || byTitle(a, b));
+    soon.sort((a, b) => kidFirst(a, b) || a.start.localeCompare(b.start) || byTitle(a, b));
+    const kids = list.filter(x => x.kid).length;
+    $('#x-sum').textContent = list.length
+      ? `共 ${num(list.length)} 檔${S.xall ? `（親子相關 ${num(kids)} 檔）` : ''}：展出中 ${num(now.length)}、即將開展 ${num(soon.length)}`
+      : '';
+    const group = (name, items) => (items.length
+      ? `<section class="xg"><h3 class="dayh">${name}<small>${num(items.length)} 檔</small></h3><div class="xcards">${items.map(expoCard).join('')}</div></section>`
+      : '');
+    if (list.length) {
+      $('#xlist').innerHTML = group('展出中', now) + group('即將開展', soon);
+      return;
+    }
+    const hints = [!S.xall && '勾選「也顯示一般展覽」', S.xcity && '改選「全部」縣市', XQ.length && '清除關鍵字'].filter(Boolean);
+    $('#xlist').innerHTML = `<p class="empty">目前沒有符合條件的${S.xall ? '' : '親子相關'}展覽。${hints.length ? `可以${hints.join('、')}。` : ''}</p>`;
+  }
+
+  function sourceItems(sources, unit) {
+    return Object.values(sources).map(s => {
+      const [cls, text] = s.ok ? ['ok', '更新正常'] : s.error === 'skipped' ? ['bad', '尚未更新'] : ['bad', '本次更新失敗，沿用上次資料'];
+      return `<li><b>${esc(s.label)}</b><span class="${cls}">${text}</span>` +
+        `<span>${num(s.count || 0)} ${unit}，最後成功更新 ${esc(fmtStamp(s.updatedAt))}</span></li>`;
+    }).join('');
+  }
   function renderSources() {
-    $('#sources').innerHTML = Object.values(D.sources).map(s =>
-      `<li><b>${esc(s.label)}</b><span class="${s.ok ? 'ok' : 'bad'}">${s.ok ? '更新正常' : '本次更新失敗，沿用上次資料'}</span>` +
-      `<span>${num(s.count || 0)} 筆，最後成功更新 ${esc(fmtStamp(s.updatedAt))}</span></li>`).join('');
+    $('#sources').innerHTML = sourceItems(D.sources, '筆');
+    $('#x-sources').innerHTML = D.expo.error
+      ? `<li><b>展覽資料</b><span class="bad">暫時無法載入</span><span>${esc(D.expo.error)}</span></li>`
+      : sourceItems(D.expo.sources, '檔');
   }
 
   /* ---------- controls ---------- */
@@ -463,6 +603,9 @@
     for (const el of $$('input[name=g]')) el.checked = S.groups.includes(el.value);
     for (const el of $$('input[name=k]')) el.checked = S.kinds.includes(el.value);
     $('#f-birth').max = NOW.date;
+    for (const el of $$('input[name=xc]')) el.checked = el.value === S.xcity;
+    $('#x-all').checked = !!S.xall;
+    $('#x-q').value = S.xq;
   }
   function changed() { shown = PAGE; render(); }
   function scrollToResults() {
@@ -480,7 +623,7 @@
     for (const el of $$('input[name=g]')) el.addEventListener('change', () => { S.groups = $$('input[name=g]:checked').map(i => i.value); changed(); });
     for (const el of $$('input[name=k]')) el.addEventListener('change', () => { S.kinds = $$('input[name=k]:checked').map(i => i.value); changed(); });
     $('#f-reset').addEventListener('click', () => {
-      S = { ...DEFAULTS, groups: DEFAULTS.groups.slice(), kinds: DEFAULTS.kinds.slice(), loc: S.loc, birth: S.birth };
+      S = { ...DEFAULTS, groups: DEFAULTS.groups.slice(), kinds: DEFAULTS.kinds.slice(), loc: S.loc, birth: S.birth, view: S.view, xcity: S.xcity, xall: S.xall, xq: S.xq };
       syncControls();
       changed();
     });
@@ -508,24 +651,34 @@
     });
     $('#more').addEventListener('click', () => { shown += PAGE; renderList(); });
     $('#rm-more').addEventListener('click', () => { showAllReminders = !showAllReminders; renderReminders(); });
+    // 展覽分頁
+    $('#x-filters').addEventListener('submit', e => e.preventDefault());
+    for (const el of $$('input[name=xc]')) el.addEventListener('change', () => { S.xcity = el.value; render(); });
+    $('#x-all').addEventListener('change', e => { S.xall = e.target.checked; render(); });
+    let xt = 0;
+    $('#x-q').addEventListener('input', e => { clearTimeout(xt); xt = setTimeout(() => { S.xq = e.target.value; render(); }, 200); });
   }
   function readHash() {
     const h = decodeURIComponent(location.hash.slice(1));
-    if (h === 'all' || D.locById[h]) S.loc = h;
-    if (S.loc !== 'all' && !D.locById[S.loc]) S.loc = 'all';
+    const isLoc = id => id === 'all' || D.locs.some(l => l.id === id);
+    if (h === 'expo' || h === 'art') S.view = h;
+    else if (isLoc(h)) { S.view = 'events'; S.loc = h; }
+    if (!isLoc(S.loc)) S.loc = 'all';
     if (S.venue && !(D.venueById[S.venue] && nearHit(D.venueById[S.venue].near))) S.venue = '';
   }
 
   async function boot() {
     const meta = $('#meta');
-    const got = { v: 0, e: 0 };
-    const progress = () => { meta.textContent = `載入資料中… ${num(Math.round((got.v + got.e) / 1024))} KB`; };
+    const got = { v: 0, e: 0, x: 0 };
+    const progress = () => { meta.textContent = `載入資料中… ${num(Math.round((got.v + got.e + got.x) / 1024))} KB`; };
     try {
-      const [v, e] = await Promise.all([
+      const [v, e, x] = await Promise.all([
         getJSON('data/venues.json', n => { got.v = n; progress(); }),
         getJSON('data/events.json', n => { got.e = n; progress(); }),
+        getJSON('data/exhibitions.json', n => { got.x = n; progress(); }).catch(err => ({ error: err.message })),
       ]);
       D = prepare(v, e);
+      D.expo = prepareExpo(x);
     } catch (err) {
       meta.textContent = '資料載入失敗';
       $('#list').innerHTML = `<p class="empty">無法載入活動資料（${esc(err.message)}）。請以網站網址開啟本頁；若是直接開啟電腦上的檔案，請改用本機伺服器，例如在 docs 資料夾執行 python3 -m http.server。</p>`;

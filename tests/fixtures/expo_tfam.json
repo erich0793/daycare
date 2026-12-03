@@ -1,0 +1,54 @@
+{
+ "Method": "GetEx",
+ "Status": "1",
+ "Data": [
+  {
+   "ExID": 817,
+   "ExName": "坂本龍一︱觀音．聽時 ",
+   "Content": "<p>本展回顧坂本龍一（1952&ndash;2023）自2000年代以來開創性的藝術實踐，呈現他如何透過聲音、影像、數位技術與真實世界的結合，突破媒介界線，形塑當代感知經驗的新語彙。</p>\n\n<p>展覽集結七組大型裝置作品，並精選相關文獻資料，包括1999年歌劇《LIFE》的",
+   "BeginDate": "2026/10/31",
+   "EndDate": "2027/03/14",
+   "Area": "一樓1A~1B",
+   "ExType": "國際展",
+   "NowPlayImg": "Exhibition\\Main\\817\\2026100114410025820060.jpg",
+   "PlayImg": "Exhibition\\Main\\817\\2026100114410028950255.jpg",
+   "Sequence": 2,
+   "IsIssueDate": true,
+   "IsSpecial": 1,
+   "ShowStyle": 1,
+   "ExternalLink": "https://"
+  },
+  {
+   "ExID": 816,
+   "ExName": "I Spy Love，發現愛",
+   "Content": "<p>愛，看不見、摸不到，卻一直存在我們的生活裡。《I Spy Love，發現愛》從心跳、引力、記憶、距離、身體與時間出發，透過四位藝術家的創作，邀請觀眾重新觀看關係如何形成、延續與被感知。</p>\n\n<p><br />\n展覽結合聲音、攝影、雕塑、錄像與互動體驗，孩子與大人將一起",
+   "BeginDate": "2026/10/03",
+   "EndDate": "2027/02/21",
+   "Area": "兒童藝術教育中心",
+   "ExType": "策劃展",
+   "NowPlayImg": "Exhibition\\Main\\816\\2026101509374361660109.jpg",
+   "PlayImg": "Exhibition\\Main\\816\\2026101509393724760044.jpg",
+   "Sequence": 9,
+   "IsIssueDate": true,
+   "IsSpecial": 1,
+   "ShowStyle": 1,
+   "ExternalLink": "https://"
+  },
+  {
+   "ExID": 800,
+   "ExName": "北美館開放網絡計畫 TFAM Net.Open│消失的反動",
+   "Content": "<p>數位時代曾允諾的無限存取、公平透明與去階級化等特質，如今正迅速地在我們眼前消逝。那些曾被視為無害的數位科技（包括網路、社群媒體、智慧型手機、智慧穿戴裝置與物聯網）已逐層顯現其真正的面貌&mdash;&mdash;它們從未如科技解決主義者所力圖聲稱的那樣：非物質、無重量、萬無",
+   "BeginDate": "2025/09/19",
+   "EndDate": "2026/12/31",
+   "Area": "",
+   "ExType": "策劃展",
+   "NowPlayImg": "Exhibition\\Main\\800\\2026080409335836690939.png",
+   "PlayImg": "Exhibition\\Main\\800\\2026080409335844500190.png",
+   "Sequence": 32,
+   "IsIssueDate": true,
+   "IsSpecial": 1,
+   "ShowStyle": 1,
+   "ExternalLink": "https://"
+  }
+ ]
+}

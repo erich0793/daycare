@@ -1,4 +1,4 @@
-"""Orchestrates all sources and writes docs/data/{venues,events}.json.
+"""Orchestrates all sources and writes docs/data/{venues,events,exhibitions}.json.
 
 Each source runs independently. If one fails, its previous (still upcoming)
 records are kept and flagged as stale, so a temporary outage never empties
@@ -12,7 +12,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from . import culture, hsinyi, newtaipei, taipei
+from . import culture, exhibitions, hsinyi, newtaipei, taipei
 from .common import Fetcher, all_distances, nearby, now_tw, today_tw
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,6 +45,59 @@ def dump_lines(obj: dict, list_key: str) -> str:
     return text[:-2] + f',\n  "{list_key}": [\n{body}\n  ]\n}}\n'
 
 
+class Sources:
+    """One output file's records, collected source by source, plus each source's status."""
+
+    def __init__(self, prev_doc: dict, list_key: str, labels: dict, alive, stamp: str):
+        self.prev = prev_doc.get(list_key) or []
+        self.prev_status = prev_doc.get("sources") or {}
+        self.labels = labels
+        self.alive = alive  # 上次的資料是否仍值得沿用（活動未過期、展覽未結束）
+        self.stamp = stamp
+        self.records: list[dict] = []
+        self.status: dict[str, dict] = {}
+
+    def _previous(self, src: str) -> list[dict]:
+        return [r for r in self.prev if r.get("source") == src and self.alive(r)]
+
+    def succeeded(self, src: str, items: list[dict]) -> None:
+        self.records.extend(items)
+        self.status[src] = {"label": self.labels[src], "ok": True, "error": None,
+                            "count": len(items), "updatedAt": self.stamp}
+
+    def failed(self, src: str, error: str) -> None:
+        """抓取失敗：沿用上次仍有效的資料，並標示 stale。"""
+        kept = [dict(r, stale=True) for r in self._previous(src)]
+        self.records.extend(kept)
+        prev = self.prev_status.get(src) or {}
+        self.status[src] = {"label": self.labels[src], "ok": False, "error": error,
+                            "count": len(kept), "updatedAt": prev.get("updatedAt")}
+
+    def skipped(self, src: str) -> None:
+        """--sources 沒選到的來源：原樣沿用上次的資料與狀態，不當成失敗。"""
+        kept = self._previous(src)
+        self.records.extend(kept)
+        prev = self.prev_status.get(src)
+        self.status[src] = (dict(prev, label=self.labels[src], count=len(kept)) if prev else
+                            {"label": self.labels[src], "ok": False, "error": "skipped",
+                             "count": 0, "updatedAt": None})
+
+
+def pick_sources(arg: str, event_ids, expo_ids) -> set[str]:
+    """--sources：逗號分隔的來源 id；events、exhibitions 代表整組。"""
+    if not arg:
+        return set(event_ids) | set(expo_ids)
+    picked: set[str] = set()
+    for s in (x.strip() for x in arg.split(",")):
+        if s == "events":
+            picked |= set(event_ids)
+        elif s == "exhibitions":
+            picked |= set(expo_ids)
+        elif s:
+            picked.add(s)
+    return picked
+
+
 def paid_venue(cfg_v: dict, locations: list[dict]) -> dict:
     dist = all_distances(locations, cfg_v["lat"], cfg_v["lng"])
     wanted = set(cfg_v.get("locations") or [])
@@ -68,40 +121,19 @@ def run(args) -> int:
     horizon = today + timedelta(days=cfg["horizonDays"])
     space_horizon = today + timedelta(days=cfg["spaceHorizonDays"])
     stamp = now_tw().isoformat()
-    selected = set(args.sources.split(",")) if args.sources else set(SOURCE_LABELS)
+    xcfg = cfg.get("exhibitions") or {}
+    expo_labels = exhibitions.labels(xcfg) if xcfg else {}
+    known = list(SOURCE_LABELS) + list(expo_labels)
+    selected = pick_sources(args.sources, SOURCE_LABELS, expo_labels)
+    unknown = sorted(selected - set(known))
+    if unknown:
+        log(f"未知的來源（略過）：{', '.join(unknown)}；可用：{', '.join(known)}")
 
-    prev_events = load_json(out_dir / "events.json")
     prev_venues = load_json(out_dir / "venues.json")
-    prev_sources = prev_events.get("sources") or {}
     fx = Fetcher(min_interval=args.delay)
-
-    events: list[dict] = []
-    sources: dict[str, dict] = {}
+    ev = Sources(load_json(out_dir / "events.json"), "events", SOURCE_LABELS,
+                 lambda e: e.get("date", "") >= today.isoformat(), stamp)
     failed: list[str] = []
-
-    def keep_previous(src: str, error: str | None):
-        kept = [dict(e, stale=True) for e in prev_events.get("events") or []
-                if e.get("source") == src and e.get("date", "") >= today.isoformat()]
-        events.extend(kept)
-        prev = prev_sources.get(src) or {}
-        sources[src] = {"label": SOURCE_LABELS[src], "ok": False, "error": error,
-                        "count": len(kept), "updatedAt": prev.get("updatedAt")}
-        return kept
-
-    def carry_over(src: str):
-        """--sources 沒選到的來源：原樣沿用上次的資料與狀態，不當成失敗。"""
-        kept = [e for e in prev_events.get("events") or []
-                if e.get("source") == src and e.get("date", "") >= today.isoformat()]
-        events.extend(kept)
-        prev = prev_sources.get(src)
-        sources[src] = (dict(prev, label=SOURCE_LABELS[src], count=len(kept)) if prev else
-                        {"label": SOURCE_LABELS[src], "ok": False, "error": "skipped",
-                         "count": 0, "updatedAt": None})
-
-    def succeeded(src: str, items: list[dict]):
-        events.extend(items)
-        sources[src] = {"label": SOURCE_LABELS[src], "ok": True, "error": None,
-                        "count": len(items), "updatedAt": stamp}
 
     # --- 臺北市親子館 -------------------------------------------------------
     tp_all = [taipei.build_venue(v, cfg["taipei"], locations) for v in cfg["taipei"]["venues"]]
@@ -113,15 +145,15 @@ def run(args) -> int:
             items, calendars = taipei.scrape(fx, tp_venues, today, horizon, log)
             for v in tp_venues:
                 v["calendars"] = calendars.get(v["id"]) or (prev_by_id.get(v["id"]) or {}).get("calendars", [])
-            succeeded("taipei", items)
+            ev.succeeded("taipei", items)
         except Exception as exc:  # noqa: BLE001 - keep site alive
             log(f"  ! 臺北來源失敗：{exc}")
             failed.append("taipei")
-            keep_previous("taipei", str(exc))
+            ev.failed("taipei", str(exc))
             for v in tp_venues:
                 v["calendars"] = (prev_by_id.get(v["id"]) or {}).get("calendars", [])
     else:
-        carry_over("taipei")
+        ev.skipped("taipei")
         for v in tp_venues:
             v["calendars"] = (prev_by_id.get(v["id"]) or {}).get("calendars", [])
 
@@ -133,39 +165,58 @@ def run(args) -> int:
             directory = newtaipei.fetch_directory(fx)
             nt_venues = newtaipei.select_venues(directory, cfg["newTaipei"], locations)
             items = newtaipei.scrape(fx, nt_venues, cfg["newTaipei"], today, horizon, space_horizon, log)
-            succeeded("ntpc", items)
+            ev.succeeded("ntpc", items)
         except Exception as exc:  # noqa: BLE001
             log(f"  ! 新北來源失敗：{exc}")
             failed.append("ntpc")
-            keep_previous("ntpc", str(exc))
+            ev.failed("ntpc", str(exc))
             nt_venues = [v for v in prev_venues.get("venues") or [] if v.get("source") == "ntpc"]
     else:
-        carry_over("ntpc")
+        ev.skipped("ntpc")
         nt_venues = [v for v in prev_venues.get("venues") or [] if v.get("source") == "ntpc"]
 
     # --- 信誼 ---------------------------------------------------------------
     if "hsinyi" in selected:
         log("信誼小太陽親子館…")
         try:
-            succeeded("hsinyi", hsinyi.scrape(fx, cfg["hsinyi"], today, horizon, log))
+            ev.succeeded("hsinyi", hsinyi.scrape(fx, cfg["hsinyi"], today, horizon, log))
         except Exception as exc:  # noqa: BLE001
             log(f"  ! 信誼來源失敗：{exc}")
             failed.append("hsinyi")
-            keep_previous("hsinyi", str(exc))
+            ev.failed("hsinyi", str(exc))
     else:
-        carry_over("hsinyi")
+        ev.skipped("hsinyi")
 
     # --- 文化部親子展演 -----------------------------------------------------
     if "culture" in selected:
         log("文化部親子展演…")
         try:
-            succeeded("culture", culture.scrape(fx, cfg["culture"], locations, today, horizon, log))
+            ev.succeeded("culture", culture.scrape(fx, cfg["culture"], locations, today, horizon, log))
         except Exception as exc:  # noqa: BLE001
             log(f"  ! 文化部來源失敗：{exc}")
             failed.append("culture")
-            keep_previous("culture", str(exc))
+            ev.failed("culture", str(exc))
     else:
-        carry_over("culture")
+        ev.skipped("culture")
+
+    # --- 雙北展覽、雙北藝術館 -----------------------------------------------------
+    expo_horizon = today + timedelta(days=xcfg.get("horizonDays", 180))
+    ex = Sources(load_json(out_dir / "exhibitions.json"), "exhibitions", expo_labels,
+                 lambda e: (e.get("end") or "9999-12-31") >= today.isoformat(), stamp)
+    for src, label in expo_labels.items():
+        if src not in selected:
+            ex.skipped(src)
+            continue
+        log(f"{label}（展覽）…")
+        try:
+            ex.succeeded(src, exhibitions.scrape(src, fx, xcfg, today, expo_horizon, log))
+        except Exception as exc:  # noqa: BLE001 - 單一展館失敗不影響其他來源
+            log(f"  ! {label}失敗：{exc}")
+            failed.append(src)
+            ex.failed(src, str(exc))
+    expo_list = exhibitions.finalize(ex.records, today, expo_horizon)
+    for src, st in ex.status.items():  # 去除重複、合併後實際收錄的檔數
+        st["count"] = sum(1 for e in expo_list if e["source"] == src)
 
     # --- assemble -------------------------------------------------------------
     venues = []
@@ -176,7 +227,7 @@ def run(args) -> int:
     venues.extend(paid_venue(p, locations) for p in cfg["paidVenues"])
 
     unique: dict[str, dict] = {}
-    for e in events:
+    for e in ev.records:
         unique.setdefault(e["id"], e)
     names = {v["id"]: v["name"] for v in venues}
     ordered = sorted(unique.values(), key=lambda e: (
@@ -186,21 +237,32 @@ def run(args) -> int:
         "generatedAt": stamp,
         "today": today.isoformat(),
         "horizon": horizon.isoformat(),
-        "sources": sources,
+        "sources": ev.status,
         "events": ordered,
     }
     venues_doc = {"generatedAt": stamp, "locations": locations, "venues": venues}
+    expo_doc = {
+        "generatedAt": stamp,
+        "today": today.isoformat(),
+        "horizon": expo_horizon.isoformat(),
+        "sources": ex.status,
+        "exhibitions": expo_list,
+    }
 
-    summary = ", ".join(f"{k}={'ok' if s['ok'] else 'FAIL'}({s['count']})" for k, s in sources.items())
-    log(f"完成：{len(ordered)} 筆活動、{len(venues)} 個場館；{summary}；HTTP 請求 {fx.count} 次")
+    status = {**ev.status, **ex.status}
+    summary = ", ".join(f"{k}={'ok' if s['ok'] else 'FAIL'}({s['count']})" for k, s in status.items())
+    kids = sum(1 for e in expo_list if e.get("kid"))
+    log(f"完成：{len(ordered)} 筆活動、{len(venues)} 個場館、{len(expo_list)} 檔展覽（親子相關 {kids} 檔）；"
+        f"{summary}；HTTP 請求 {fx.count} 次")
 
     if not args.dry_run:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "events.json").write_text(dump_lines(events_doc, "events"), encoding="utf-8")
         (out_dir / "venues.json").write_text(dump_lines(venues_doc, "venues"), encoding="utf-8")
-        log(f"已寫入 {out_dir}/events.json、venues.json")
+        (out_dir / "exhibitions.json").write_text(dump_lines(expo_doc, "exhibitions"), encoding="utf-8")
+        log(f"已寫入 {out_dir}/events.json、venues.json、exhibitions.json")
 
-    attempted = [s for s in SOURCE_LABELS if s in selected]
+    attempted = [s for s in known if s in selected]
     if attempted and len(failed) == len(attempted):
         return 2
     if args.strict and failed:
@@ -212,7 +274,9 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="更新親子館活動資料")
     p.add_argument("--config", default=str(ROOT / "config" / "sites.json"))
     p.add_argument("--out", default=str(ROOT / "docs" / "data"))
-    p.add_argument("--sources", default="", help="逗號分隔：taipei,ntpc,hsinyi,culture（預設全部）")
+    p.add_argument("--sources", default="",
+                   help="逗號分隔的來源：taipei,ntpc,hsinyi,culture 與展覽 ex-culture,ex-tfam,ex-ntcam,ex-juming,"
+                        "ex-huashan,ex-songshan,ex-cksmh,ex-ntsec；events、exhibitions 代表整組（預設全部）")
     p.add_argument("--delay", type=float, default=0.6, help="同一主機兩次請求的最小間隔秒數")
     p.add_argument("--dry-run", action="store_true", help="只抓取與統計，不寫檔")
     p.add_argument("--strict", action="store_true", help="任一來源失敗即以非零狀態結束")

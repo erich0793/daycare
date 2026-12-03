@@ -242,6 +242,141 @@
     "url": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=4",
     "radiusKm": 3.0
   },
+  "exhibitions": {
+    "_comment": "「雙北展覽」「雙北藝術館」分頁。文化部開放資料取 categories 各類（6 展覽類全收；其他類只收展名像展覽的），只留臺北市、新北市的展覽（文化部「親子」類常混入一般藝術展，不直接視為親子相關）；addressVenues 為只寫展覽廳名稱的場地補上機構名稱。venues 為另外直接讀取官網的展館：每館一個來源（ex-<id>），tab 決定分頁（expo = 雙北展覽、art = 雙北藝術館），kidAreas 是館內兒童展區名稱（展區符合即視為親子相關），allKid 表示全館展覽皆以親子為對象，aliases 用來辨認文化部資料中的同一場館並去除重複。horizonDays：只收錄這段期間內開展的展覽。",
+    "horizonDays": 180,
+    "culture": {
+      "label": "文化部藝文活動開放資料（雙北展覽）",
+      "url": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category={category}",
+      "categories": [
+        "6",
+        "4",
+        "15"
+      ],
+      "exhibitionCategories": [
+        "6"
+      ],
+      "addressVenues": [
+        {
+          "pattern": "南海路\\s*(?:47|四十七)\\s*號",
+          "name": "國立臺灣藝術教育館"
+        }
+      ]
+    },
+    "venues": [
+      {
+        "id": "tfam",
+        "name": "臺北市立美術館",
+        "aliases": [
+          "臺北市立美術館",
+          "台北市立美術館",
+          "北美館"
+        ],
+        "tab": "art",
+        "city": "臺北市",
+        "address": "臺北市中山區中山北路三段181號",
+        "url": "https://www.tfam.museum/ashx/Exhibition.ashx?ddlLang=zh-tw",
+        "types": [
+          "1",
+          "2"
+        ],
+        "kidAreas": [
+          "兒童藝術教育中心"
+        ]
+      },
+      {
+        "id": "ntcam",
+        "name": "新北市美術館",
+        "aliases": [
+          "新北市美術館"
+        ],
+        "tab": "art",
+        "city": "新北市",
+        "address": "新北市鶯歌區館前路300號",
+        "url": "https://ntcart.museum/exhibition.aspx",
+        "kidAreas": [
+          "探索基地"
+        ]
+      },
+      {
+        "id": "juming",
+        "name": "朱銘美術館",
+        "aliases": [
+          "朱銘美術館"
+        ],
+        "tab": "art",
+        "city": "新北市",
+        "address": "新北市金山區西勢湖2號",
+        "url": "https://www.juming.org.tw/mainssl/modules/MySpace/BlogList.php?sn=ec&pn=1&cn=ZC543803",
+        "kidAreas": [
+          "兒童藝術中心"
+        ]
+      },
+      {
+        "id": "huashan",
+        "name": "華山1914文化創意產業園區",
+        "aliases": [
+          "華山1914文化創意產業園區",
+          "華山1914文創園區",
+          "華山文創園區",
+          "華山1914",
+          "華山文創",
+          "華山園區"
+        ],
+        "tab": "expo",
+        "city": "臺北市",
+        "address": "臺北市中正區八德路一段1號",
+        "url": "https://www.huashan1914.com/exhibition?category=%E5%B1%95%E8%A6%BD",
+        "maxPages": 3,
+        "maxDetails": 20
+      },
+      {
+        "id": "songshan",
+        "name": "松山文創園區",
+        "aliases": [
+          "松山文創園區",
+          "松山文化創意園區",
+          "松菸文創園區",
+          "松山文創",
+          "松菸"
+        ],
+        "tab": "expo",
+        "city": "臺北市",
+        "address": "臺北市信義區光復南路133號",
+        "url": "https://www.songshanculturalpark.org/exhibition",
+        "maxPages": 4,
+        "maxDetails": 20
+      },
+      {
+        "id": "cksmh",
+        "name": "國立中正紀念堂",
+        "aliases": [
+          "國立中正紀念堂",
+          "中正紀念堂"
+        ],
+        "tab": "expo",
+        "city": "臺北市",
+        "address": "臺北市中正區中山南路21號",
+        "url": "https://www.cksmh.gov.tw/News_Actives_photo.aspx?n=6067&sms=14954"
+      },
+      {
+        "id": "ntsec",
+        "name": "國立臺灣科學教育館",
+        "aliases": [
+          "國立臺灣科學教育館",
+          "國立台灣科學教育館",
+          "科學教育館",
+          "科教館"
+        ],
+        "tab": "expo",
+        "city": "臺北市",
+        "address": "臺北市士林區士商路189號",
+        "url": "https://www.ntsec.gov.tw/article/list.aspx?a=25",
+        "allKid": true,
+        "kidNote": "科教館特展（以兒童與親子為主要對象）"
+      }
+    ]
+  },
   "paidVenues": [
     {
       "id": "paid-hsinyi-sun",
