@@ -125,6 +125,7 @@ class TaipeiTests(unittest.TestCase):
     def test_venue_schedule(self):
         cfg = CONFIG["taipei"]
         v = taipei.build_venue(next(x for x in cfg["venues"] if x["pfid"] == "1020"), cfg, LOCATIONS)
+        self.assertEqual(v["booking"], "https://welfare.gov.taipei/Kids/ParentChild/ParentChildActivity?pfid=1020")
         self.assertEqual(v["id"], "tp-1020")
         self.assertEqual(v["regSchedule"][1]["days"], [10, 21])
         self.assertEqual(v["regSchedule"][1]["time"], "12:30")
@@ -143,7 +144,7 @@ class NewTaipeiTests(unittest.TestCase):
         v = self.venue
         self.assertEqual(v["name"], "板橋信義親子館")
         self.assertEqual(v["address"], "新北市板橋區四川路二段245巷60號")
-        self.assertEqual(v["booking"], "https://lovebaby.sw.ntpc.gov.tw/course-signupcourse/01/Z0035")
+        self.assertEqual(v["booking"], "https://lovebaby.sw.ntpc.gov.tw/#/course-signupcourse/01/Z0035")
         self.assertTrue(v["hours"].startswith("週二至週日09:00"))
         self.assertNotIn("托嬰", v["hours"])
 

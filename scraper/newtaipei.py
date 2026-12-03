@@ -18,7 +18,9 @@ MALE_TAG = "男性幸福陪伴場（鼓勵男性家長陪同）"
 
 
 def course_page(distno: str, orgid: str) -> str:
-    return f"{BASE}/course-signupcourse/{distno}/{orgid}"
+    # 官網是 hash 路由（/#/…）；少了 # 只會開到首頁。活動詳情是頁內彈窗，沒有個別網址，
+    # 所以這是能連到最細的一層：該館的課程報名頁
+    return f"{BASE}/#/course-signupcourse/{distno}/{orgid}"
 
 
 def fetch_directory(fx: Fetcher) -> list[dict]:

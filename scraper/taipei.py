@@ -86,7 +86,7 @@ def parse_list(page: str, pfid: str) -> list[dict]:
             "ageText": age_text(age["min"], age["max"], age["adult"]),
             "status": STATUS.get(status_text, "info"),
             "statusText": status_text or None,
-            "url": BASE + html.unescape(href_m.group(1)) if href_m else PAGE_URL,
+            "url": BASE + html.unescape(href_m.group(1)) if href_m else f"{PAGE_URL}?pfid={pfid}",
             "pfid": pfid,
         })
     return items
@@ -169,7 +169,7 @@ def build_venue(cfg_venue: dict, cfg: dict, locations: list[dict]) -> dict:
             {"days": [15], "time": "", "label": "公告下月活動行事曆"},
             {"days": cfg_venue["regDays"], "time": cfg["regTime"], "label": "活動報名開放"},
         ],
-        "booking": cfg["booking"],
+        "booking": f"{PAGE_URL}?pfid={pfid}",  # 直接選好該館的活動報名列表
         "links": [],
         "calendars": [],
         "closures": [],
