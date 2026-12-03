@@ -1,0 +1,72 @@
+{
+ "state": 1,
+ "code": "",
+ "msg": "",
+ "data": [
+  {
+   "orgid": "Z0048",
+   "orgname": "新北市政府委託中華民國文教產業發展暨補習服務品保協會辦理林口麗林公共托育中心(托嬰中心)",
+   "orgshort": "林口麗林",
+   "distno": "15",
+   "distdesc": "林口區",
+   "addr": "公園路59號2樓",
+   "cmethod": "02-26083659",
+   "latitude": "25.068953",
+   "longitude": "121.367608",
+   "openhour": "週一至週五07:30-18:30",
+   "fblink": "https://www.facebook.com/%E6%96%B0%E5%8C%97%E5%B8%82%E6%9E%97%E5%8F%A3%E9%BA%97%E6%9E%97%E5%85%AC%E5%85%B1%E6%89%98%E8%82%B2%E4%B8%AD%E5%BF%83-1755413754768763/"
+  },
+  {
+   "orgid": "Z0035",
+   "orgname": "新北市政府委託社團法人台灣幼兒早期教育協會辦理板橋信義公共托育中心(托嬰中心)",
+   "orgshort": "板橋信義",
+   "distno": "01",
+   "distdesc": "板橋區",
+   "addr": "四川路二段245巷60號",
+   "cmethod": "02-89664066",
+   "latitude": "24.9917854",
+   "longitude": "121.4526816",
+   "openhour": "托嬰中心7:30-18:30   親子館週二至週日09:00~12:00   13:30~17:00  周日親子館下午公休",
+   "fblink": "https://www.facebook.com/pages/category/Education/%E6%9D%BF%E6%A9%8B%E4%BF%A1%E7%BE%A9%E5%85%AC%E5%85%B1%E6%89%98%E8%82%B2%E4%B8%AD%E5%BF%83-678221788975259/"
+  },
+  {
+   "orgid": "Z0056",
+   "orgname": "新北市政府委託中華民國青少年兒童福利學會辦理土城樂利公共托育中心(托嬰中心)",
+   "orgshort": "土城樂利",
+   "distno": "27",
+   "distdesc": "土城區",
+   "addr": "裕生路65號",
+   "cmethod": "02-22640666",
+   "latitude": "24.9848186",
+   "longitude": "121.44709510000007",
+   "openhour": "托育時間：星期一~星期五 AM08:00-PM17:00",
+   "fblink": "https://www.facebook.com/Tucheng.lovely56011"
+  },
+  {
+   "orgid": "Z0011",
+   "orgname": "新北市政府委託社團法人台灣幼兒早期教育協會辦理板橋大觀公共托育中心(托嬰中心)",
+   "orgshort": "板橋大觀",
+   "distno": "01",
+   "distdesc": "板橋區",
+   "addr": "大觀路一段30號2樓",
+   "cmethod": "02-29659922分機11",
+   "latitude": "25.008400",
+   "longitude": "121.448596",
+   "openhour": "托嬰：週一至週五08：00：00-17：00。親子館：週二至週六09:00-12:00/13:30-17:０0、周日09:00-12:00",
+   "fblink": "https://www.facebook.com/profile.php?id=61555155244174&mibextid=LQQJ4d"
+  },
+  {
+   "orgid": "Z0062",
+   "orgname": "新北市政府委託社團法人中華兆陽文教發展協會辦理新莊思賢公共托育中心(托嬰中心)",
+   "orgshort": "新莊思賢",
+   "distno": "05",
+   "distdesc": "新莊區",
+   "addr": "自立街229號2、3樓",
+   "cmethod": "02-29918718",
+   "latitude": "25.046791",
+   "longitude": "121.457082",
+   "openhour": "08:00~17:00",
+   "fblink": "https://www.facebook.com/szuhsien2019/"
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+name: 更新活動資料並部署網站
+
+# 每天自動擷取三次（GitHub 排程以 UTC 計，實際執行常延遲數分鐘到數十分鐘）：
+#   22:47 UTC = 台北 06:47（早上看最新狀態）
+#   04:47 UTC = 台北 12:47（新北 12:00、臺北 12:30 開放報名之後）
+#   12:47 UTC = 台北 20:47（晚上補一次）
+on:
+  schedule:
+    - cron: "47 22 * * *"
+    - cron: "47 4 * * *"
+    - cron: "47 12 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "scraper/**"
+      - "config/**"
+      - ".github/workflows/update-data.yml"
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 單元測試
+        run: python3 -m unittest discover -s tests -t .
+
+      - name: 擷取最新活動
+        # 全部來源都失敗時結束碼為 2（不提交、不部署，GitHub 會寄失敗通知）；
+        # 部分來源失敗時沿用上次資料並標示，仍繼續。
+        run: python3 -m scraper
+
+      - name: 提交資料
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          if git diff --cached --quiet; then
+            echo "資料沒有變動"
+            exit 0
+          fi
+          git commit -m "更新親子館活動資料（$(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')）"
+          git push || (git pull --rebase origin "${GITHUB_REF_NAME}" && git push)
+
+      - name: 打包網站
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,368 @@
+{
+  "_comment": "地點分頁、各來源設定與自費場館清單。座標為 WGS84；標示 approx 的場館座標為人工估計（誤差約數百公尺）。",
+  "timezone": "Asia/Taipei",
+  "horizonDays": 60,
+  "spaceHorizonDays": 21,
+  "_locationsNote": "地點中心點為約 1 公里格點的區域代表點（大安森林公園為公園中心點）；radiusKm 為搜尋半徑，決定涵蓋哪些親子館與展演。",
+  "locations": [
+    {
+      "id": "banqiao",
+      "name": "板橋",
+      "fullName": "板橋一帶（概略位置）",
+      "city": "新北市",
+      "address": "新北市板橋區",
+      "lat": 25.0,
+      "lng": 121.45,
+      "radiusKm": 1.8
+    },
+    {
+      "id": "haishan",
+      "name": "海山",
+      "fullName": "海山一帶（概略位置）",
+      "city": "新北市",
+      "address": "新北市土城區",
+      "lat": 24.98,
+      "lng": 121.45,
+      "radiusKm": 2.0
+    },
+    {
+      "id": "xinzhuang",
+      "name": "新莊",
+      "fullName": "新莊一帶（概略位置）",
+      "city": "新北市",
+      "address": "新北市新莊區",
+      "lat": 25.05,
+      "lng": 121.46,
+      "radiusKm": 2.0
+    },
+    {
+      "id": "east",
+      "name": "東區",
+      "fullName": "臺北東區一帶（概略位置）",
+      "city": "臺北市",
+      "address": "臺北市大安區",
+      "lat": 25.04,
+      "lng": 121.54,
+      "radiusKm": 3.0
+    },
+    {
+      "id": "zhongzheng",
+      "name": "中正",
+      "fullName": "中正區一帶（概略位置）",
+      "city": "臺北市",
+      "address": "臺北市中正區",
+      "lat": 25.03,
+      "lng": 121.51,
+      "radiusKm": 3.0
+    },
+    {
+      "id": "daan",
+      "name": "大安森林公園",
+      "fullName": "大安森林公園",
+      "city": "臺北市",
+      "address": "臺北市大安區新生南路二段1號",
+      "lat": 25.0297,
+      "lng": 121.5353,
+      "radiusKm": 3.0
+    }
+  ],
+  "taipei": {
+    "_comment": "臺北市 13 間親子館（台北育兒網 pfid）。地址、電話取自臺北市資料大平臺；報名日依台北育兒網「活動開放報名時間」，於當日 12:30 開放。",
+    "regTime": "12:30",
+    "venues": [
+      {
+        "pfid": "1007",
+        "name": "大同親子館",
+        "address": "臺北市大同區涼州街2-16號",
+        "phone": "(02)2557-1403",
+        "lat": 25.0645,
+        "lng": 121.5118,
+        "regDays": [
+          22
+        ]
+      },
+      {
+        "pfid": "1008",
+        "name": "北投親子館",
+        "address": "臺北市北投區光明路22號1、2樓",
+        "phone": "(02)2898-3217",
+        "lat": 25.1327,
+        "lng": 121.5005,
+        "regDays": [
+          9,
+          25
+        ]
+      },
+      {
+        "pfid": "1009",
+        "name": "中山親子館",
+        "address": "臺北市中山區玉門街1號",
+        "phone": "(02)2598-0657",
+        "lat": 25.07,
+        "lng": 121.5203,
+        "regDays": [
+          22
+        ]
+      },
+      {
+        "pfid": "1010",
+        "name": "松山親子館",
+        "address": "臺北市松山區民生東路五段163-1號3樓",
+        "phone": "(02)2766-1266",
+        "lat": 25.0588,
+        "lng": 121.5636,
+        "regDays": [
+          26
+        ]
+      },
+      {
+        "pfid": "1012",
+        "name": "文山親子館",
+        "address": "臺北市文山區興隆路二段88號2樓之1",
+        "phone": "(02)2236-5186",
+        "lat": 25.0006,
+        "lng": 121.5468,
+        "regDays": [
+          7,
+          23
+        ]
+      },
+      {
+        "pfid": "1013",
+        "name": "士林親子館",
+        "address": "臺北市士林區基河路130號1樓",
+        "phone": "(02)2883-0262",
+        "lat": 25.089,
+        "lng": 121.5233,
+        "regDays": [
+          23
+        ]
+      },
+      {
+        "pfid": "1015",
+        "name": "萬華親子館",
+        "address": "臺北市萬華區水源路199號2樓",
+        "phone": "(02)2304-7468",
+        "lat": 25.0236,
+        "lng": 121.5047,
+        "regDays": [
+          10,
+          26
+        ]
+      },
+      {
+        "pfid": "1017",
+        "name": "內湖親子館",
+        "address": "臺北市內湖區內湖路一段659號2樓",
+        "phone": "(02)7709-7990",
+        "lat": 25.0836,
+        "lng": 121.5785,
+        "regDays": [
+          19
+        ]
+      },
+      {
+        "pfid": "1018",
+        "name": "南港親子館",
+        "address": "臺北市南港區南港路一段287巷2弄15號1樓",
+        "phone": "(02)2651-0558",
+        "lat": 25.0405,
+        "lng": 121.594,
+        "regDays": [
+          20
+        ]
+      },
+      {
+        "pfid": "1020",
+        "name": "大安親子館",
+        "address": "臺北市大安區延吉街246巷10號1至3樓",
+        "phone": "(02)2325-4399",
+        "lat": 25.0352,
+        "lng": 121.5548,
+        "regDays": [
+          10,
+          21
+        ]
+      },
+      {
+        "pfid": "1021",
+        "name": "信義親子館",
+        "address": "臺北市信義區松勤街50號（四四南村）",
+        "phone": "(02)2720-2555",
+        "lat": 25.0312,
+        "lng": 121.5619,
+        "regDays": [
+          24
+        ]
+      },
+      {
+        "pfid": "1022",
+        "name": "中正親子館",
+        "address": "臺北市中正區仁愛路一段17號3樓",
+        "phone": "(02)2351-6730",
+        "lat": 25.0404,
+        "lng": 121.5205,
+        "regDays": [
+          24
+        ]
+      },
+      {
+        "pfid": "1054",
+        "name": "廣慈親子館",
+        "address": "臺北市信義區大道路116-3號1樓",
+        "phone": "(02)2759-9796",
+        "lat": 25.0368,
+        "lng": 121.5795,
+        "regDays": [
+          25
+        ]
+      }
+    ],
+    "hours": "週二至週五 09:30–12:00、14:00–17:00；週六、週日 09:30–11:00、13:00–14:30、15:30–17:00；週一及國定假日休館（閉館前30分鐘停止入場）",
+    "fee": "免費（0–6歲學齡前幼兒＋成人陪同；需出示幼兒證件）",
+    "booking": "https://welfare.gov.taipei/Kids/ParentChild/ParentChildActivity",
+    "calendarRule": "每月15日公告下個月活動行事曆；活動於各館報名日 12:30 開放線上報名"
+  },
+  "newTaipei": {
+    "_comment": "新北市親子館由新北育兒資訊網 API 動態取得，選取距離各新北地點 radiusKm 內者。",
+    "hours": "多數週二至週六 09:00–12:00、13:30–16:30/17:00，週日上午；週一休館（各館略有不同，以下方各館公告為準）",
+    "fee": "入館免費；部分主題課程酌收材料費",
+    "calendarRule": "每月1日 12:00 公告下個月活動行事曆；每月15日 12:00 開放下個月活動報名",
+    "regDay": 15,
+    "regTime": "12:00"
+  },
+  "hsinyi": {
+    "courseListUrl": "https://store.kimy.com.tw/Familysquare/course/list",
+    "maxPages": 4,
+    "excludeKeywords": [
+      "台中"
+    ]
+  },
+  "culture": {
+    "_comment": "文化部藝文活動開放資料（親子類 category=4），篩選距任一地點 radiusKm 內的場次。",
+    "url": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=4",
+    "radiusKm": 3.0
+  },
+  "paidVenues": [
+    {
+      "id": "paid-hsinyi-sun",
+      "name": "信誼小太陽親子館",
+      "city": "臺北市",
+      "address": "臺北市中正區重慶南路二段51號1樓（信誼好好生活廣場，近捷運中正紀念堂站2號出口）",
+      "phone": "(02)2395-1345 分機1588",
+      "lat": 25.0298,
+      "lng": 121.5137,
+      "approx": true,
+      "locations": [
+        "zhongzheng",
+        "daan",
+        "east"
+      ],
+      "hours": "週二至週日 3 場：10:00–12:00、12:30–14:30、15:00–17:00（最晚入館為各場結束前40分鐘）；週一休館",
+      "fee": "親子票 NT$250（1大1小）；成人陪同票 NT$100；優待票 NT$125（1歲以下、身障）",
+      "regRule": "需線上預約；每月1日、15日開放一個月內時段（例：12/1 開放 12/1–12/31，12/15 開放 12/15–1/15）",
+      "booking": "https://store.kimy.com.tw/familysquare/reservation",
+      "links": [
+        {
+          "label": "課程與活動",
+          "url": "https://store.kimy.com.tw/Familysquare/course/list"
+        }
+      ],
+      "notes": "1–6歲；五大主題遊戲區（森林體能、扮家家、小寶寶探索、創意玩具、小車趴趴走）",
+      "checked": "2026-12-03",
+      "regSchedule": [
+        {
+          "days": [
+            1,
+            15
+          ],
+          "time": "",
+          "label": "入館預約開放（一個月內時段）"
+        }
+      ]
+    },
+    {
+      "id": "paid-papark-tucheng",
+      "name": "PaPark 爬爬客親子樂園（土城日月光店）",
+      "city": "新北市",
+      "address": "新北市土城區學府路二段210號B2（日月光廣場）",
+      "phone": "(02)8262-5898",
+      "lat": 24.9775,
+      "lng": 121.4468,
+      "approx": true,
+      "locations": [
+        "haishan",
+        "banqiao"
+      ],
+      "hours": "每日 11:00–21:00",
+      "fee": "參考價（各來源不一）：兒童全日票約 NT$480–580、未滿3歲約 NT$250、陪同票約 NT$150–199；平日常含1位家長；線上購票通常較便宜",
+      "regRule": "免預約，現場或線上購票",
+      "booking": "https://www.klook.com/zh-TW/activity/80140-newtaipei-papark-playland-ticket-taiwan/",
+      "links": [],
+      "notes": "大型攀爬冒險樂園，不限時；0–2歲幼幼區",
+      "checked": "2026-12-03"
+    },
+    {
+      "id": "paid-qihuandao-banqiao",
+      "name": "追風奇幻島「花語森林」（板橋遠百中山店 8F）",
+      "city": "新北市",
+      "address": "新北市板橋區中山路一段152號8樓（遠東百貨板橋中山店）",
+      "phone": "(02)2956-5386",
+      "lat": 25.0115,
+      "lng": 121.4614,
+      "approx": true,
+      "locations": [
+        "banqiao",
+        "haishan"
+      ],
+      "hours": "每日 11:00–21:00；8K ZONE 攀岩探索區：週三、週五 14:00–17:00（寒暑假平日及週末 13:00–17:00）",
+      "fee": "參考價：兒童優惠票約 NT$199 起、家長陪同票約 NT$99 起（經銷優惠價，現場價格請以店家公告為準）；需穿止滑襪",
+      "regRule": "免預約，現場購票",
+      "booking": "https://qihuandao1.webnode.page/",
+      "links": [],
+      "notes": "2026年5月開幕旗艦店：百萬球池、陶粒沙池、氣墊滑道",
+      "checked": "2026-12-03"
+    },
+    {
+      "id": "paid-enjoyinjoy-honhui",
+      "name": "享樂園 ENJOY in JOY（新莊宏匯廣場 4–5F）",
+      "city": "新北市",
+      "address": "新北市新莊區新北大道四段3號5樓（宏匯廣場，機場捷運新莊副都心站步行約5分鐘）",
+      "phone": "(02)8521-8166",
+      "lat": 25.0601,
+      "lng": 121.4508,
+      "approx": true,
+      "locations": [
+        "xinzhuang"
+      ],
+      "hours": "平日 11:00–20:30；週末及國定假日 11:00–21:00",
+      "fee": "參考價（2026年報導）：非會員 NT$599、會員 NT$450 起，一票玩整天；另有會員訂閱方案",
+      "regRule": "免預約，現場購票",
+      "booking": "",
+      "links": [],
+      "notes": "2026年5月開幕：球池、沙池、海盜船、水科學實驗室、牧場體驗、Switch 2 區、家長休息區",
+      "checked": "2026-12-03"
+    },
+    {
+      "id": "paid-yukids-a8",
+      "name": "遊戲愛樂園 YUKIDS（新光三越台北信義 A8 5F）",
+      "city": "臺北市",
+      "address": "臺北市信義區松高路12號5樓（新光三越台北信義新天地 A8）",
+      "phone": "",
+      "lat": 25.0396,
+      "lng": 121.5663,
+      "approx": true,
+      "locations": [
+        "east",
+        "daan"
+      ],
+      "hours": "依百貨營業時間（約 11:00–21:30，週五、週六至 22:00），以現場公告為準",
+      "fee": "票價請以官方公告為準（常有 1大1小 方案）",
+      "regRule": "免預約，現場購票",
+      "booking": "",
+      "links": [],
+      "notes": "約 850㎡、13 個主題遊戲區（球池、滑梯、仿真超市）",
+      "checked": "2026-12-03"
+    }
+  ]
+}
