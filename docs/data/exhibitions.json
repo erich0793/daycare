@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T19:16:23+08:00",
+  "generatedAt": "2026-12-04T21:48:07+08:00",
   "today": "2026-12-04",
   "horizon": "2027-06-02",
   "sources": {
@@ -8,56 +8,56 @@
       "ok": true,
       "error": null,
       "count": 35,
-      "updatedAt": "2026-12-04T19:16:23+08:00"
+      "updatedAt": "2026-12-04T21:48:07+08:00"
     },
     "ex-tfam": {
       "label": "臺北市立美術館",
       "ok": true,
       "error": null,
       "count": 6,
-      "updatedAt": "2026-12-04T19:16:23+08:00"
+      "updatedAt": "2026-12-04T21:48:07+08:00"
     },
     "ex-ntcam": {
       "label": "新北市美術館",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-04T19:16:23+08:00"
+      "updatedAt": "2026-12-04T21:48:07+08:00"
     },
     "ex-juming": {
       "label": "朱銘美術館",
       "ok": true,
       "error": null,
       "count": 2,
-      "updatedAt": "2026-12-04T19:16:23+08:00"
+      "updatedAt": "2026-12-04T21:48:07+08:00"
     },
     "ex-huashan": {
       "label": "華山1914文化創意產業園區",
       "ok": true,
       "error": null,
       "count": 6,
-      "updatedAt": "2026-12-04T19:16:23+08:00"
+      "updatedAt": "2026-12-04T21:48:07+08:00"
     },
     "ex-songshan": {
       "label": "松山文創園區",
       "ok": true,
       "error": null,
       "count": 11,
-      "updatedAt": "2026-12-04T19:16:23+08:00"
+      "updatedAt": "2026-12-04T21:48:07+08:00"
     },
     "ex-cksmh": {
       "label": "國立中正紀念堂",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-04T19:16:23+08:00"
+      "updatedAt": "2026-12-04T21:48:07+08:00"
     },
     "ex-ntsec": {
       "label": "國立臺灣科學教育館",
       "ok": true,
       "error": null,
       "count": 7,
-      "updatedAt": "2026-12-04T19:16:23+08:00"
+      "updatedAt": "2026-12-04T21:48:07+08:00"
     }
   },
   "exhibitions": [
