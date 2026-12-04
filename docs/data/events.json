@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T21:48:07+08:00",
+  "generatedAt": "2026-12-04T21:57:47+08:00",
   "today": "2026-12-04",
   "horizon": "2027-02-02",
   "sources": {
@@ -8,42 +8,42 @@
       "ok": true,
       "error": null,
       "count": 24,
-      "updatedAt": "2026-12-04T21:48:07+08:00"
+      "updatedAt": "2026-12-04T21:57:47+08:00"
     },
     "ntpc": {
       "label": "新北育兒資訊網（新北市親子館）",
       "ok": true,
       "error": null,
       "count": 2138,
-      "updatedAt": "2026-12-04T21:48:07+08:00"
+      "updatedAt": "2026-12-04T21:57:47+08:00"
     },
     "hsinyi": {
       "label": "信誼好好生活廣場（信誼小太陽親子館）",
       "ok": true,
       "error": null,
       "count": 21,
-      "updatedAt": "2026-12-04T21:48:07+08:00"
+      "updatedAt": "2026-12-04T21:57:47+08:00"
     },
     "culture": {
       "label": "文化部藝文活動開放資料（親子展演）",
       "ok": true,
       "error": null,
       "count": 44,
-      "updatedAt": "2026-12-04T21:48:07+08:00"
+      "updatedAt": "2026-12-04T21:57:47+08:00"
     },
     "lib-ntpc": {
       "label": "新北市立圖書館（活動報名網、說故事公告）",
       "ok": true,
       "error": null,
       "count": 42,
-      "updatedAt": "2026-12-04T21:48:07+08:00"
+      "updatedAt": "2026-12-04T21:57:47+08:00"
     },
     "lib-tpml": {
       "label": "臺北市立圖書館（每月藝文活動表）",
       "ok": true,
       "error": null,
       "count": 39,
-      "updatedAt": "2026-12-04T21:48:07+08:00"
+      "updatedAt": "2026-12-04T21:57:47+08:00"
     }
   },
   "events": [
