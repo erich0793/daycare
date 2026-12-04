@@ -46,7 +46,8 @@ class BuildTests(unittest.TestCase):
         venues = self.load("venues.json")
         self.assertEqual(events["today"], "2026-12-03")
         self.assertTrue(all(s["ok"] for s in events["sources"].values()))
-        self.assertEqual({e["source"] for e in events["events"]}, {"taipei", "ntpc", "hsinyi", "culture"})
+        self.assertEqual({e["source"] for e in events["events"]},
+                         {"taipei", "ntpc", "hsinyi", "culture", "lib-ntpc", "lib-tpml"})
         keys = [(e["date"], e.get("start") or "99:99") for e in events["events"]]
         self.assertEqual(keys, sorted(keys), "events are sorted by date and time")
         ids = [e["id"] for e in events["events"]]
@@ -60,6 +61,58 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(by_id["paid-hsinyi-sun"]["type"], "paid")
         self.assertEqual([n["loc"] for n in by_id["paid-papark-tucheng"]["near"]], ["tucheng", "banqiao"])
         self.assertTrue(all(v.get("near") for v in venues["venues"]), "every venue is near some location")
+
+    def test_library_venues(self):
+        self.assertEqual(run_build(self.out), 0)
+        venues = self.load("venues.json")["venues"]
+        events = self.load("events.json")
+        libs = {v["name"]: v for v in venues if v["type"] == "library"}
+        self.assertIn("新北市立圖書館總館", libs)
+        self.assertIn("臺北市立圖書館總館", libs)
+        main = libs["新北市立圖書館總館"]
+        self.assertEqual([n["loc"] for n in main["near"]], ["banqiao"], "the 板橋 tab lists 新北市立圖書館總館")
+        self.assertEqual(len(main["distances"]), 6)
+        used = {e.get("venueId") for e in events["events"]}
+        self.assertTrue(all(v["id"] in used for v in libs.values()), "only branches with activities are listed")
+        self.assertEqual(events["sources"]["lib-ntpc"]["label"], "新北市立圖書館（活動報名網、說故事公告）")
+        kinds = {e["kind"] for e in events["events"] if e["source"].startswith("lib-")}
+        self.assertEqual(kinds, {"library"})
+
+    def test_failed_library_keeps_previous_branches(self):
+        self.assertEqual(run_build(self.out), 0)
+        before = [e for e in self.load("events.json")["events"] if e["source"] == "lib-ntpc"]
+        self.assertTrue(before)
+        self.assertEqual(run_build(self.out, fail=("atpass.ntpclib.gov.tw",)), 0)
+        doc = self.load("events.json")
+        after = [e for e in doc["events"] if e["source"] == "lib-ntpc"]
+        self.assertEqual(after, [dict(e, stale=True) for e in before])
+        self.assertFalse(doc["sources"]["lib-ntpc"]["ok"])
+        self.assertTrue(doc["sources"]["lib-tpml"]["ok"], "the Taipei library is unaffected")
+        names = {v["name"] for v in self.load("venues.json")["venues"]}
+        self.assertIn("新北市立圖書館總館", names, "branches of the failed source are kept with their activities")
+
+    def test_exhibitions(self):
+        self.assertEqual(run_build(self.out), 0)
+        doc = self.load("exhibitions.json")
+        self.assertEqual((doc["today"], doc["horizon"]), ("2026-12-03", "2027-06-01"))
+        self.assertEqual(list(doc["sources"])[0], "ex-culture")
+        self.assertTrue(all(s["ok"] for s in doc["sources"].values()))
+        items = doc["exhibitions"]
+        ids = [e["id"] for e in items]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual({e["tab"] for e in items}, {"expo", "art"})
+        self.assertTrue(all(e["city"] in ("臺北市", "新北市") for e in items))
+        self.assertTrue(all(e.get("end", "9999") >= "2026-12-03" for e in items), "finished exhibitions are dropped")
+        self.assertEqual(len(items), 30)
+        kid = {e["title"]: (e["tab"], e["kidWhy"]) for e in items if e.get("kid")}
+        self.assertEqual(len(kid), 12)
+        self.assertEqual(kid["I Spy Love，發現愛"], ("art", "兒童展區：兒童藝術教育中心"))
+        self.assertEqual(kid["TOMICA & PLARAIL交通慶典 in TAIPEI"], ("expo", "兒童向主題「TOMICA」"))
+        self.assertTrue(all("kidWhy" not in e for e in items if not e.get("kid")))
+        democracy = [e["source"] for e in items if "她的民主路" in e["title"]]
+        self.assertEqual(democracy, ["ex-cksmh"], "the culture.tw copy of an official record is dropped")
+        stamps = [e for e in items if "郵票特展" in e["title"]]
+        self.assertEqual([(e["start"], e["end"]) for e in stamps], [("2026-07-11", "2027-01-03")])
 
     def test_compact_records(self):
         run_build(self.out)
@@ -88,6 +141,21 @@ class BuildTests(unittest.TestCase):
         venues = self.load("venues.json")["venues"]
         self.assertIn("nt-Z0035", {v["id"] for v in venues}, "venues of the failed source are kept")
 
+    def test_failed_museum_keeps_previous_exhibitions(self):
+        self.assertEqual(run_build(self.out), 0)
+        before = [e for e in self.load("exhibitions.json")["exhibitions"] if e["source"] == "ex-tfam"]
+        self.assertEqual(len(before), 3)
+
+        self.assertEqual(run_build(self.out, fail=("www.tfam.museum",)), 0)
+        doc = self.load("exhibitions.json")
+        after = [e for e in doc["exhibitions"] if e["source"] == "ex-tfam"]
+        self.assertEqual([dict(e, stale=True) for e in before], after)
+        status = doc["sources"]["ex-tfam"]
+        self.assertEqual((status["ok"], status["count"], status["updatedAt"]), (False, 3, FROZEN_NOW.isoformat()))
+        self.assertIn("simulated outage", status["error"])
+        self.assertTrue(doc["sources"]["ex-ntcam"]["ok"], "other museums are unaffected")
+        self.assertTrue(self.load("events.json")["sources"]["taipei"]["ok"])
+
     def test_partial_run_leaves_other_sources_untouched(self):
         self.assertEqual(run_build(self.out), 0)
         first = self.load("events.json")
@@ -104,14 +172,40 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(by_id["tp-1020"]["calendars"][0]["month"], "2026-12",
                          "Taipei calendars survive a partial run")
 
+    def test_partial_runs_of_events_and_exhibitions(self):
+        self.assertEqual(run_build(self.out), 0)
+        first_events, first_expo = self.load("events.json"), self.load("exhibitions.json")
+
+        self.assertEqual(run_build(self.out, "--sources", "events"), 0)
+        self.assertEqual(self.load("exhibitions.json")["exhibitions"], first_expo["exhibitions"],
+                         "an events-only run carries every exhibition over")
+        self.assertEqual(self.load("exhibitions.json")["sources"], first_expo["sources"])
+
+        self.assertEqual(run_build(self.out, "--sources", "ex-tfam,ex-juming"), 0)
+        self.assertEqual(self.load("events.json")["events"], first_events["events"])
+        self.assertEqual(self.load("exhibitions.json")["exhibitions"], first_expo["exhibitions"])
+
+    def test_pick_sources(self):
+        events, expo = ["taipei", "ntpc"], ["ex-culture", "ex-tfam"]
+        self.assertEqual(build.pick_sources("", events, expo), {"taipei", "ntpc", "ex-culture", "ex-tfam"})
+        self.assertEqual(build.pick_sources("exhibitions", events, expo), {"ex-culture", "ex-tfam"})
+        self.assertEqual(build.pick_sources("events, ex-tfam", events, expo), {"taipei", "ntpc", "ex-tfam"})
+
     def test_strict_and_total_failure_exit_codes(self):
         self.assertEqual(run_build(self.out, "--strict", fail=("store.kimy.com.tw",)), 1)
-        everything = ("welfare.gov.taipei", "lovebaby.sw.ntpc.gov.tw", "store.kimy.com.tw", "cloud.culture.tw")
+        everything = ("welfare.gov.taipei", "lovebaby.sw.ntpc.gov.tw", "store.kimy.com.tw", "cloud.culture.tw",
+                      "www.tfam.museum", "ntcart.museum", "juming.org.tw", "huashan1914.com",
+                      "songshanculturalpark.org", "cksmh.gov.tw", "ntsec.gov.tw", "library.ntpc.gov.tw",
+                      "data.taipei")
         self.assertEqual(run_build(self.out, fail=everything), 2)
+        self.assertEqual(run_build(self.out, "--sources", "ex-tfam", fail=("www.tfam.museum",)), 2,
+                         "every selected source failed")
+        self.assertEqual(run_build(self.out, fail=("www.tfam.museum",)), 0, "one museum failing is not fatal")
 
     def test_dry_run_writes_nothing(self):
         self.assertEqual(run_build(self.out, "--dry-run"), 0)
         self.assertFalse((self.out / "events.json").exists())
+        self.assertFalse((self.out / "exhibitions.json").exists())
 
 
 if __name__ == "__main__":

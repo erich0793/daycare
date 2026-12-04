@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>親子館活動追蹤</title>
-<meta name="description" content="自動彙整板橋、土城、新莊、臺北東區、中正、大安森林公園一帶的公共親子館與自費親子場館活動、報名時間與剩餘名額。">
+<meta name="description" content="自動彙整板橋、土城、新莊、臺北東區、中正、大安森林公園一帶的公共親子館、公共圖書館與自費親子場館活動、報名時間與剩餘名額，以及雙北的親子展覽與藝術館展覽。">
 <meta name="theme-color" content="#FFC93C">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -21,9 +21,10 @@
       <h1>親子館活動追蹤</h1>
       <p class="meta" id="meta" aria-live="polite">載入資料中…</p>
     </div>
-    <nav class="locs" id="locs" aria-label="選擇地點"></nav>
-    <div class="strip" id="strip" aria-label="未來兩週每日活動，點選日期可只看當天"></div>
-    <p class="legend">
+    <nav class="views" id="views" aria-label="切換內容"></nav>
+    <nav class="locs ev-only" id="locs" aria-label="選擇地點"></nav>
+    <div class="strip ev-only" id="strip" aria-label="未來兩週每日活動，點選日期可只看當天"></div>
+    <p class="legend ev-only">
       <span><i class="dot d-a"></i>可報名／參加</span>
       <span><i class="dot d-u"></i>尚未開放報名</span>
       <span><i class="dot d-f"></i>額滿</span>
@@ -35,7 +36,7 @@
 
 <div class="wrap alerts" id="alerts"></div>
 
-<main class="band main">
+<main class="band main ev-only" id="evview">
   <div class="wrap grid">
     <section class="col" aria-labelledby="results">
       <details class="fbox" id="fbox" open>
@@ -62,7 +63,7 @@
             </select>
           </label>
           <label class="f grow" for="f-q"><span>關鍵字</span>
-            <input id="f-q" type="search" placeholder="例如：律動、繪本、體能、聖誕">
+            <input id="f-q" type="search" placeholder="例如：律動、繪本、說故事、聖誕">
           </label>
         </div>
         <fieldset class="chips">
@@ -77,6 +78,7 @@
           <label class="chip"><input type="checkbox" name="k" value="activity"> 親子館活動</label>
           <label class="chip"><input type="checkbox" name="k" value="course"> 信誼課程</label>
           <label class="chip"><input type="checkbox" name="k" value="show"> 親子展演</label>
+          <label class="chip"><input type="checkbox" name="k" value="library"> 圖書館活動</label>
           <label class="chip"><input type="checkbox" name="k" value="adult"> 親職講座</label>
           <label class="chip"><input type="checkbox" name="k" value="space"> 新北入館時段</label>
           <label class="chip"><input type="checkbox" id="f-free"> 只看免費</label>
@@ -103,13 +105,37 @@
       <section class="panel cl-panel" aria-labelledby="cl-h">
         <h2 id="cl-h">近期休館</h2>
         <ul id="closures" class="closures"></ul>
-        <p class="hint">臺北市、新北市親子館每週一固定休館，國定假日多休館；臺北市親子館另依月行事曆公告。</p>
+        <p class="hint">臺北市、新北市親子館每週一固定休館，國定假日多休館；臺北市親子館另依月行事曆公告。臺北市立圖書館的休館日取自每月藝文活動表。</p>
       </section>
     </aside>
   </div>
 </main>
 
-<section class="band venues-band" aria-labelledby="ven-h">
+<main class="band main" id="xview" aria-labelledby="x-h" hidden>
+  <div class="wrap">
+    <div class="x-head">
+      <h2 id="x-h">雙北展覽</h2>
+      <p id="x-sum" class="summary"></p>
+    </div>
+    <p id="x-lead" class="x-lead"></p>
+    <form class="xbar" id="x-filters" autocomplete="off">
+      <fieldset class="chips">
+        <legend>縣市</legend>
+        <label class="chip"><input type="radio" name="xc" value=""> 全部</label>
+        <label class="chip"><input type="radio" name="xc" value="臺北市"> 臺北市</label>
+        <label class="chip"><input type="radio" name="xc" value="新北市"> 新北市</label>
+      </fieldset>
+      <label class="chip"><input type="checkbox" id="x-all"> 也顯示一般展覽</label>
+      <label class="f grow" for="x-q"><span>關鍵字</span>
+        <input id="x-q" type="search" placeholder="例如：恐龍、繪本、科學、兒童展區">
+      </label>
+    </form>
+    <div id="xlist" class="xlist"><p class="empty">載入中…</p></div>
+    <p class="hint x-note">資料每天自動更新，取自文化部藝文活動開放資料，以及北美館、新北市美術館、朱銘美術館、華山、松菸、中正紀念堂、科教館的官方網站。「親子相關」由程式依展名、館方兒童展區與介紹文字自動判斷，僅供參考，不代表主辦單位建議的年齡；展期、票價、開放時間與是否需預約，請以各館官方網站為準。</p>
+  </div>
+</main>
+
+<section class="band venues-band ev-only" aria-labelledby="ven-h">
   <div class="wrap">
     <div class="results-head">
       <h2 id="ven-h">周邊場館</h2>
@@ -124,12 +150,27 @@
     <section aria-labelledby="src-h">
       <h2 id="src-h">資料來源與更新</h2>
       <ul id="sources" class="sources"></ul>
+      <h3 class="src-sub">雙北展覽、雙北藝術館</h3>
+      <ul id="x-sources" class="sources"></ul>
       <p>每天自動更新三次（約 06:50、12:50、20:50；中午那次排在新北 12:00、臺北 12:30 開放報名之後，GitHub 排程偶有數十分鐘延遲），資料直接取自下列官方網站：</p>
       <ul class="links">
         <li><a href="https://welfare.gov.taipei/Kids/ParentChild/ParentChildActivity" target="_blank" rel="noopener">台北育兒網：親子館活動報名</a></li>
         <li><a href="https://lovebaby.sw.ntpc.gov.tw/" target="_blank" rel="noopener">新北育兒資訊網：親子館課程報名</a></li>
         <li><a href="https://store.kimy.com.tw/Familysquare/course/list" target="_blank" rel="noopener">信誼好好生活廣場：課程與活動</a></li>
-        <li><a href="https://cloud.culture.tw/" target="_blank" rel="noopener">文化部藝文活動開放資料（親子類）</a></li>
+        <li><a href="https://cloud.culture.tw/" target="_blank" rel="noopener">文化部藝文活動開放資料（親子類、展覽類）</a></li>
+        <li><a href="https://atpass.ntpclib.gov.tw/activities/8e109e8bb57a4b44b21e31c34db87dba" target="_blank" rel="noopener">新北市立圖書館：活動報名網</a></li>
+        <li><a href="https://www.library.ntpc.gov.tw/multiplehtml/ActvInfo?categoryCode=006" target="_blank" rel="noopener">新北市立圖書館：說故事公告</a></li>
+        <li><a href="https://tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721" target="_blank" rel="noopener">臺北市立圖書館：每月藝文活動表</a></li>
+      </ul>
+      <p>展覽另外直接取自各館官方網站：</p>
+      <ul class="links">
+        <li><a href="https://www.tfam.museum/Exhibition/Exhibition.aspx?ddlLang=zh-tw" target="_blank" rel="noopener">臺北市立美術館：展覽</a></li>
+        <li><a href="https://ntcart.museum/exhibition.aspx" target="_blank" rel="noopener">新北市美術館：展覽</a></li>
+        <li><a href="https://www.juming.org.tw/" target="_blank" rel="noopener">朱銘美術館</a></li>
+        <li><a href="https://www.huashan1914.com/exhibition" target="_blank" rel="noopener">華山1914文化創意產業園區：展覽</a></li>
+        <li><a href="https://www.songshanculturalpark.org/exhibition" target="_blank" rel="noopener">松山文創園區：展覽</a></li>
+        <li><a href="https://www.cksmh.gov.tw/" target="_blank" rel="noopener">國立中正紀念堂</a></li>
+        <li><a href="https://www.ntsec.gov.tw/" target="_blank" rel="noopener">國立臺灣科學教育館</a></li>
       </ul>
     </section>
     <section aria-labelledby="note-h">
@@ -139,8 +180,10 @@
         <li>名額與狀態只在每次更新時擷取，開放報名當下變動很快，顯示的剩餘名額可能已不正確。</li>
         <li>臺北市親子館列表只收錄需線上報名的活動；免報名的館內活動（如團體律動、說故事）請看各館「月行事曆」。</li>
         <li>新北市親子館入館多需預約「免費親子空間」時段，預設不顯示；可在「類型」勾選「新北入館時段」。</li>
-        <li>距離為直線距離。新北市親子館使用官方座標；臺北市親子館與自費場館座標為估計值，標示「約」。</li>
+        <li>「圖書館活動」收錄各地點搜尋半徑內的新北市立、臺北市立圖書館分館中，以兒童或親子為對象的活動（說故事、繪本、親子讀書會、兒童影片等）；親職講座歸在「親職講座」。說故事公告為文字公告，只收錄寫明日期與時間的場次，報名方式不明時顯示「詳見公告」；臺北市立圖書館「各分館」皆有的活動不逐館列出。周邊場館只列出近期有親子活動的分館。</li>
+        <li>距離為直線距離。新北市親子館與兩市圖書館使用官方座標；臺北市親子館與自費場館座標為估計值，標示「約」。</li>
         <li>自費場館的票價、營業時間為參考資訊（卡片上註明查核日期），常有平假日、會員與線上購票差異。</li>
+        <li>「雙北展覽」「雙北藝術館」收錄臺北市、新北市尚未結束、半年內開展的展覽；「親子相關」為程式自動判斷，僅供參考。</li>
         <li>孩子生日只存在您這台裝置的瀏覽器中，不會上傳。</li>
       </ul>
     </section>

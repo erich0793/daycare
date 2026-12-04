@@ -2,9 +2,14 @@
 from __future__ import annotations
 
 import json
+import re
+import urllib.parse
 from pathlib import Path
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+# 有介紹頁樣本的展覽（其餘展覽的介紹頁模擬為讀不到內容）
+HUASHAN_DETAIL = urllib.parse.quote("家扶基金會家庭寄養安置服務45週年特展", safe="")
+SONGSHAN_DETAIL = "0615ab13-a65d-4c72-974b-5b378a184a8d"
 
 
 def fixture(name: str) -> str:
@@ -53,9 +58,58 @@ class FakeFetcher:
             return fixture("hsinyi_detail_open.html")
         if "/Familysquare/course/" in url:
             return fixture("hsinyi_detail_soldout.html")
-        # 文化部
+        # 文化部：親子類（4）供活動與展覽共用；展覽類（6）、其他類（15）只供展覽
         if "cloud.culture.tw" in url:
-            return fixture("culture.json")
+            category = (re.search(r"[?&]category=(\w+)", url) or [None, None])[1]
+            return {"4": lambda: fixture("culture.json"),
+                    "6": lambda: fixture("expo_culture.json"),
+                    "15": lambda: fixture("expo_culture_other.json")}.get(category, lambda: "[]")()
+        # 展館官網
+        if "www.tfam.museum/ashx/Exhibition.ashx" in url:
+            if (json_body or {}).get("Type") == "1":
+                return fixture("expo_tfam.json")
+            return json.dumps({"Method": "GetEx", "Status": "1", "Data": []})
+        if "ntcart.museum/exhibition.aspx" in url:
+            return fixture("expo_ntcam.json")
+        if "juming.org.tw" in url:
+            return fixture("expo_juming.html")
+        if "www.huashan1914.com/exhibition?" in url:
+            return fixture("expo_huashan_list.html")
+        if "www.huashan1914.com/exhibition/" in url:
+            if HUASHAN_DETAIL in url:
+                return fixture("expo_huashan_detail.html")
+            return "<html><body>改版中</body></html>"  # 介紹頁讀不到：只影響該檔展覽的介紹
+        if "www.songshanculturalpark.org/exhibition/activity/" in url:
+            if SONGSHAN_DETAIL in url:
+                return fixture("expo_songshan_detail.html")
+            return "<html><body></body></html>"
+        if "www.songshanculturalpark.org/exhibition" in url:
+            return fixture("expo_songshan_list.html")
+        if "www.cksmh.gov.tw" in url:
+            return fixture("expo_cksmh.html")
+        if "www.ntsec.gov.tw" in url:
+            return fixture("expo_ntsec.html")
+        # 新北市立圖書館
+        if "www.library.ntpc.gov.tw/branch/libraryBranch/gmap/" in url:
+            return fixture("lib_ntpc_branches.html")
+        if url.endswith("atpass.ntpclib.gov.tw/activities/8e109e8bb57a4b44b21e31c34db87dba"):
+            name = f"lib_atpass_{(form or {}).get('searchTownshipdist', '').lower()}_{(form or {}).get('page')}.html"
+            if (FIXTURES / name).exists():
+                return fixture(name)
+            return "<html><body><div class=\"paging\"><p>總共 1 頁，0 筆資料</p></div></body></html>"
+        if "atpass.ntpclib.gov.tw/activities/detail" in url:
+            if "cntId=b3e84d95c14d4653867c851ecd7bf6e4" in url:
+                return fixture("lib_atpass_detail.html")
+            return "<html><body><p>本活動資料維護中</p></body></html>"  # 讀不到詳情：只用列表上的資訊
+        if url.endswith("www.library.ntpc.gov.tw/multiplehtml/ActvInfo"):
+            return fixture("lib_ntpc_posts.html") if (form or {}).get("categoryCode") == "006" else ""
+        if "www.library.ntpc.gov.tw/singlehtml/ActvInfo?cntId=" in url:
+            return fixture(f"lib_post_{url.rsplit('=', 1)[1]}.html")  # 沒有樣本的公告不應被讀取
+        # 臺北市立圖書館
+        if "data.taipei/api/dataset/43772803-6504-469c-894d-35904342a53b/" in url:
+            return fixture("lib_tpml_branches.csv")
+        if "tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721" in url:
+            return fixture("lib_tpml_monthly.html")
         raise AssertionError(f"unexpected URL in test: {url}")
 
     def get_json(self, url: str, **kw):

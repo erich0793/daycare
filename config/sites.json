@@ -242,6 +242,210 @@
     "url": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=4",
     "radiusKm": 3.0
   },
+  "libraries": {
+    "_comment": "公共圖書館的兒童、親子活動與親職講座：只收錄距離各地點 radiusKm 內的分館（與親子館相同的半徑）。",
+    "ntpc": {
+      "branchesUrl": "https://www.library.ntpc.gov.tw/branch/libraryBranch/gmap/8aa9646575074db0a99c641a5f029ddb",
+      "activitiesUrl": "https://atpass.ntpclib.gov.tw/activities/8e109e8bb57a4b44b21e31c34db87dba",
+      "detailUrl": "https://atpass.ntpclib.gov.tw/activities/detail?svcId=8e109e8bb57a4b44b21e31c34db87dba&cntId={id}",
+      "postsUrl": "https://www.library.ntpc.gov.tw/multiplehtml/ActvInfo",
+      "postUrl": "https://www.library.ntpc.gov.tw/singlehtml/ActvInfo?cntId={id}",
+      "postsCategory": "006",
+      "maxPages": 8,
+      "exclude": "借還書站|閱讀小棧|小書房|停止開放|已閉館|文史館",
+      "booking": "https://atpass.ntpclib.gov.tw/activities/8e109e8bb57a4b44b21e31c34db87dba",
+      "regRule": "需報名的活動在「新北市立圖書館活動報名網」以借閱證登入報名，各活動開放時間不同；說故事等多為免報名、自由參加。",
+      "links": [
+        {
+          "label": "活動報名網",
+          "url": "https://atpass.ntpclib.gov.tw/activities/8e109e8bb57a4b44b21e31c34db87dba"
+        },
+        {
+          "label": "說故事公告",
+          "url": "https://www.library.ntpc.gov.tw/multiplehtml/ActvInfo?categoryCode=006"
+        }
+      ],
+      "towns": {
+        "八里區": "Bali",
+        "三芝區": "Sanjhih",
+        "三重區": "Sanchong",
+        "三峽區": "Sansia",
+        "土城區": "Tucheng",
+        "中和區": "Jhonghe",
+        "五股區": "Wugu",
+        "平溪區": "Pingsi",
+        "永和區": "Yonghe",
+        "石門區": "Shihmen",
+        "石碇區": "Shihding",
+        "汐止區": "Sijhih",
+        "坪林區": "Pinglin",
+        "林口區": "Linkou",
+        "板橋區": "Banciao",
+        "金山區": "Jinshan",
+        "泰山區": "Taishan",
+        "烏來區": "Wulai",
+        "貢寮區": "Gongliao",
+        "淡水區": "Danshuei",
+        "深坑區": "Shenkeng",
+        "新店區": "Sindian",
+        "新莊區": "Sinjhuang",
+        "瑞芳區": "Rueifang",
+        "萬里區": "Wanli",
+        "樹林區": "Shulin",
+        "雙溪區": "Shuangsi",
+        "蘆洲區": "Lujhou",
+        "鶯歌區": "Yingge"
+      }
+    },
+    "tpml": {
+      "branchesUrl": "https://data.taipei/api/dataset/43772803-6504-469c-894d-35904342a53b/resource/fb6cc268-e2b8-43a7-86f2-e79702291a2b/download",
+      "monthlyUrl": "https://tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721",
+      "exclude": "借還書站|借還書工作站|智慧館|智慧圖書館|已閉館|替代服務處",
+      "booking": "https://tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721",
+      "regRule": "說故事多為免報名、自由參加；活動表標示「★」者須事先報名（洽各館或依各館公告）。",
+      "links": [
+        {
+          "label": "每月藝文活動表",
+          "url": "https://tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721"
+        }
+      ]
+    }
+  },
+  "exhibitions": {
+    "_comment": "「雙北展覽」「雙北藝術館」分頁。文化部開放資料取 categories 各類（6 展覽類全收；其他類只收展名像展覽的），只留臺北市、新北市的展覽（文化部「親子」類常混入一般藝術展，不直接視為親子相關）；addressVenues 為只寫展覽廳名稱的場地補上機構名稱。venues 為另外直接讀取官網的展館：每館一個來源（ex-<id>），tab 決定分頁（expo = 雙北展覽、art = 雙北藝術館），kidAreas 是館內兒童展區名稱（展區符合即視為親子相關），allKid 表示全館展覽皆以親子為對象，aliases 用來辨認文化部資料中的同一場館並去除重複。horizonDays：只收錄這段期間內開展的展覽。",
+    "horizonDays": 180,
+    "culture": {
+      "label": "文化部藝文活動開放資料（雙北展覽）",
+      "url": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category={category}",
+      "categories": [
+        "6",
+        "4",
+        "15"
+      ],
+      "exhibitionCategories": [
+        "6"
+      ],
+      "addressVenues": [
+        {
+          "pattern": "南海路\\s*(?:47|四十七)\\s*號",
+          "name": "國立臺灣藝術教育館"
+        }
+      ]
+    },
+    "venues": [
+      {
+        "id": "tfam",
+        "name": "臺北市立美術館",
+        "aliases": [
+          "臺北市立美術館",
+          "台北市立美術館",
+          "北美館"
+        ],
+        "tab": "art",
+        "city": "臺北市",
+        "address": "臺北市中山區中山北路三段181號",
+        "url": "https://www.tfam.museum/ashx/Exhibition.ashx?ddlLang=zh-tw",
+        "types": [
+          "1",
+          "2"
+        ],
+        "kidAreas": [
+          "兒童藝術教育中心"
+        ]
+      },
+      {
+        "id": "ntcam",
+        "name": "新北市美術館",
+        "aliases": [
+          "新北市美術館"
+        ],
+        "tab": "art",
+        "city": "新北市",
+        "address": "新北市鶯歌區館前路300號",
+        "url": "https://ntcart.museum/exhibition.aspx",
+        "kidAreas": [
+          "探索基地"
+        ]
+      },
+      {
+        "id": "juming",
+        "name": "朱銘美術館",
+        "aliases": [
+          "朱銘美術館"
+        ],
+        "tab": "art",
+        "city": "新北市",
+        "address": "新北市金山區西勢湖2號",
+        "url": "https://www.juming.org.tw/mainssl/modules/MySpace/BlogList.php?sn=ec&pn=1&cn=ZC543803",
+        "kidAreas": [
+          "兒童藝術中心"
+        ]
+      },
+      {
+        "id": "huashan",
+        "name": "華山1914文化創意產業園區",
+        "aliases": [
+          "華山1914文化創意產業園區",
+          "華山1914文創園區",
+          "華山文創園區",
+          "華山1914",
+          "華山文創",
+          "華山園區"
+        ],
+        "tab": "expo",
+        "city": "臺北市",
+        "address": "臺北市中正區八德路一段1號",
+        "url": "https://www.huashan1914.com/exhibition?category=%E5%B1%95%E8%A6%BD",
+        "maxPages": 3,
+        "maxDetails": 20
+      },
+      {
+        "id": "songshan",
+        "name": "松山文創園區",
+        "aliases": [
+          "松山文創園區",
+          "松山文化創意園區",
+          "松菸文創園區",
+          "松山文創",
+          "松菸"
+        ],
+        "tab": "expo",
+        "city": "臺北市",
+        "address": "臺北市信義區光復南路133號",
+        "url": "https://www.songshanculturalpark.org/exhibition",
+        "maxPages": 4,
+        "maxDetails": 20
+      },
+      {
+        "id": "cksmh",
+        "name": "國立中正紀念堂",
+        "aliases": [
+          "國立中正紀念堂",
+          "中正紀念堂"
+        ],
+        "tab": "expo",
+        "city": "臺北市",
+        "address": "臺北市中正區中山南路21號",
+        "url": "https://www.cksmh.gov.tw/News_Actives_photo.aspx?n=6067&sms=14954"
+      },
+      {
+        "id": "ntsec",
+        "name": "國立臺灣科學教育館",
+        "aliases": [
+          "國立臺灣科學教育館",
+          "國立台灣科學教育館",
+          "科學教育館",
+          "科教館"
+        ],
+        "tab": "expo",
+        "city": "臺北市",
+        "address": "臺北市士林區士商路189號",
+        "url": "https://www.ntsec.gov.tw/article/list.aspx?a=25",
+        "allKid": true,
+        "kidNote": "科教館特展（以兒童與親子為主要對象）"
+      }
+    ]
+  },
   "paidVenues": [
     {
       "id": "paid-hsinyi-sun",

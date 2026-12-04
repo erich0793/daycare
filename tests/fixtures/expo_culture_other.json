@@ -1,0 +1,78 @@
+[
+ {
+  "UID": "6b0e5f8f647a94570fc7aef0",
+  "title": "目聶仔影展 3 - 今天不拍片 !",
+  "category": "15",
+  "descriptionFilterHtml": "不靠攝影機，也能拍電影？\r\n\r\n今年的目聶仔影展「今天不拍片！」以「無攝影機電影」為題，探索在鏡頭與演算法之外，影像觸及真實的另一種可能。\r\n影展集結手工製作、檔案影像再利用、電腦繪圖、電玩引擎及 AI 生成等非傳統拍攝作品，透過三場精選短片放映、現場表演與實作工作坊，將影像本質從「鏡頭捕捉」導向「物質碰撞」、「系統生",
+  "startDate": "2026/12/12",
+  "endDate": "2026/12/12",
+  "sourceWebPromote": "https://app.notion.com/p/vol-3-4235e040357b80d5ad0dd8188a8cc00c",
+  "webSales": "https://www.accupass.com/organizer/detail/2611161354361295120410",
+  "showInfo": [
+   {
+    "location": "中正區羅斯福路四段136巷3號",
+    "locationName": "CLASSROOM",
+    "latitude": null,
+    "longitude": null,
+    "price": "親子單元放映場票價：NT$ 200\n放映加工作坊：NT$ 700",
+    "time": "2026/12/12 13:00:00",
+    "endTime": "2026/12/12 14:00:00",
+    "onSales": "Y"
+   },
+   {
+    "location": "中正區羅斯福路四段136巷3號",
+    "locationName": "CLASSROOM",
+    "latitude": null,
+    "longitude": null,
+    "price": "票價：700 元 （1組）\n預計招生：10 組親子 （1 組以 1 大 1 小為主，若 2 位大人陪同，請多購買一張親子電影放映票 200 元） \n適合對象：對實驗電影、類比影像、跨媒材創作有興趣的親子家庭（無需相關經驗）\n",
+    "time": "2026/12/12 13:50:00",
+    "endTime": "2026/12/12 15:20:00",
+    "onSales": "Y"
+   }
+  ]
+ },
+ {
+  "UID": "6b03e5d9eb43b0845c061f81",
+  "title": "【廟語心聲】松山霞海文化小旅行｜河港記憶 × 庶民生活 × 多元信仰",
+  "category": "15",
+  "descriptionFilterHtml": "活動理念：\r\n松山霞海城隍廟長年作為松山地區重要的信仰中心，不僅守護地方信眾的心靈安定，也在城市發展、社區凝聚與文化傳承中，扮演關鍵角色。\r\n在高度發展、生活節奏加快的今日，松山霞海城隍廟不再僅止於成為信仰的中心，而是進一步思考：信仰，如何成為社會的安定力量與城市的公共價值？\r\n《松山霞海文化小旅行》，以城隍廟為精神核",
+  "startDate": "2026/12/20",
+  "endDate": "2026/12/20",
+  "sourceWebPromote": "https://nicetrip.tw/activity-detail.html?event=temple-songshan-xiahai-20261220",
+  "webSales": "https://nicetrip.tw/activity-detail.html?event=temple-songshan-xiahai-20261220",
+  "showInfo": [
+   {
+    "location": "松山區八德路四段439號 ",
+    "locationName": "松山霞海城隍廟",
+    "latitude": null,
+    "longitude": null,
+    "price": "活動費用 | 免費參加 (限額)",
+    "time": "2026/12/20 14:30:00",
+    "endTime": "2026/12/20 16:00:00",
+    "onSales": "N"
+   }
+  ]
+ },
+ {
+  "UID": "6afe96fa647ad3bb538f97ac",
+  "title": "留美旅法畫家 李萬全個展",
+  "category": "15",
+  "descriptionFilterHtml": "千活藝術中心\r\n12月12日∼27日\r\n　內在的觀照，往往決定畫家在創作上表達的態度和方向，進而影響畫面的呈現。畫面的形與色蘊含著我多年來對藝術思想的體會和探\r\n索，透過寫生及觀察，讓心靈與自然產生最真摯的對話。\r\n　漫步於台灣土地與歐洲文化風情之間，作品蘊藏著個人對景物的深刻情感和追求畫面優雅的詩意。此乃我對藝術生命",
+  "startDate": "2026/12/12",
+  "endDate": "2026/12/27",
+  "sourceWebPromote": "https://www.leewanchuan.com/events",
+  "webSales": "",
+  "showInfo": [
+   {
+    "location": "北市民生東路二段24號",
+    "locationName": "千活藝術中心",
+    "latitude": null,
+    "longitude": null,
+    "price": "",
+    "time": "2026/12/12 11:00:00",
+    "endTime": "2026/12/27 19:00:00",
+    "onSales": "N"
+   }
+  ]
+ }
+]
