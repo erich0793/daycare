@@ -1,4 +1,4 @@
-/* 親子館活動追蹤：讀取 data/venues.json 與 data/events.json（親子館、自費場館、公共圖書館的活動），
+/* 親子活動追蹤：讀取 data/venues.json 與 data/events.json（親子館、自費場館、公共圖書館的活動），
    依地點、日期、狀態、年齡篩選並排程顯示；「雙北展覽」「雙北藝術館」分頁另外讀取 data/exhibitions.json。 */
 {
 
