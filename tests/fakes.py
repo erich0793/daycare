@@ -89,6 +89,27 @@ class FakeFetcher:
             return fixture("expo_cksmh.html")
         if "www.ntsec.gov.tw" in url:
             return fixture("expo_ntsec.html")
+        # 新北市立圖書館
+        if "www.library.ntpc.gov.tw/branch/libraryBranch/gmap/" in url:
+            return fixture("lib_ntpc_branches.html")
+        if url.endswith("atpass.ntpclib.gov.tw/activities/8e109e8bb57a4b44b21e31c34db87dba"):
+            name = f"lib_atpass_{(form or {}).get('searchTownshipdist', '').lower()}_{(form or {}).get('page')}.html"
+            if (FIXTURES / name).exists():
+                return fixture(name)
+            return "<html><body><div class=\"paging\"><p>總共 1 頁，0 筆資料</p></div></body></html>"
+        if "atpass.ntpclib.gov.tw/activities/detail" in url:
+            if "cntId=b3e84d95c14d4653867c851ecd7bf6e4" in url:
+                return fixture("lib_atpass_detail.html")
+            return "<html><body><p>本活動資料維護中</p></body></html>"  # 讀不到詳情：只用列表上的資訊
+        if url.endswith("www.library.ntpc.gov.tw/multiplehtml/ActvInfo"):
+            return fixture("lib_ntpc_posts.html") if (form or {}).get("categoryCode") == "006" else ""
+        if "www.library.ntpc.gov.tw/singlehtml/ActvInfo?cntId=" in url:
+            return fixture(f"lib_post_{url.rsplit('=', 1)[1]}.html")  # 沒有樣本的公告不應被讀取
+        # 臺北市立圖書館
+        if "data.taipei/api/dataset/43772803-6504-469c-894d-35904342a53b/" in url:
+            return fixture("lib_tpml_branches.csv")
+        if "tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721" in url:
+            return fixture("lib_tpml_monthly.html")
         raise AssertionError(f"unexpected URL in test: {url}")
 
     def get_json(self, url: str, **kw):

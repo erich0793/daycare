@@ -1,11 +1,12 @@
 # 親子館活動追蹤
 
-自動彙整六個區域（板橋、土城、新莊、臺北東區、中正、大安森林公園）的**公共親子館**與**自費親子場館**活動，每天更新三次，在同一頁看到：
+自動彙整六個區域（板橋、土城、新莊、臺北東區、中正、大安森林公園）的**公共親子館**、**公共圖書館**與**自費親子場館**活動，每天更新三次，在同一頁看到：
 
 - 未來兩週每天有多少場可報名的活動（頂部的日曆貼紙列，點日期即可只看當天）
 - 依地點、日期、報名狀態、**孩子年齡（依活動當天計算）**、免費與否、距離、關鍵字篩選的活動排程
 - **報名提醒**：各館下一次開放報名的日期與時間（例如臺北市各館 12:30、新北市每月 15 日 12:00）
 - 近期休館日、各館地址電話、開放時間、費用、報名規則、臺北市各館月行事曆連結
+- 附近**新北市立圖書館**、**臺北市立圖書館**分館的說故事、繪本、親子讀書會、兒童影片與親職講座（例如板橋分頁的新北市立圖書館總館）
 - **雙北展覽**、**雙北藝術館**兩個分頁：臺北市、新北市與親子相關的展覽與藝術展（展期、場館、館內展區、票價、介紹），可切換縣市、也顯示一般展覽或用關鍵字搜尋
 
 網站是純靜態頁面（`docs/`），資料由 GitHub Actions 定時執行爬蟲產生（`docs/data/*.json`），不需要任何伺服器或付費服務。
@@ -23,6 +24,8 @@
 
 各分頁的中心點為約 1 公里格點的**區域代表點**（大安森林公園為公園中心），不代表任何特定地址。
 
+公共圖書館使用相同的搜尋半徑，自動找出半徑內的新北市立圖書館、臺北市立圖書館分館（借還書站、智慧圖書館等無館員活動的據點不列入），網頁上只列出近期有親子活動的分館。例如板橋分頁會包含新北市立圖書館總館，大安森林公園分頁會包含臺北市立圖書館總館。
+
 自費場館（手動維護於 `config/sites.json`）：信誼小太陽親子館、PaPark 爬爬客（土城日月光）、追風奇幻島（板橋遠百）、享樂園 ENJOY in JOY（新莊宏匯）、遊戲愛樂園 YUKIDS（信義 A8）。
 
 ## 資料來源
@@ -36,8 +39,19 @@
 | [臺北市立美術館](https://www.tfam.museum/)、[新北市美術館](https://ntcart.museum/)、[朱銘美術館](https://www.juming.org.tw/) | 當期與預告展覽、展區（兒童藝術教育中心、探索基地、兒童藝術中心） | 官網展覽列表使用的 JSON 或列表頁 |
 | [華山1914文創園區](https://www.huashan1914.com/exhibition)、[松山文創園區](https://www.songshanculturalpark.org/exhibition) | 展覽列表、展區、介紹、開放時間 | 展覽列表與展覽頁 |
 | [國立中正紀念堂](https://www.cksmh.gov.tw/)、[國立臺灣科學教育館](https://www.ntsec.gov.tw/) | 展覽與特展列表 | 列表頁 |
+| [新北市立圖書館活動報名網](https://atpass.ntpclib.gov.tw/activities/8e109e8bb57a4b44b21e31c34db87dba) | 鄰近分館需報名的兒童、親子活動與親職講座：場次、名額、報名開放與截止時間 | 依行政區查詢的活動列表與活動頁 |
+| [新北市立圖書館說故事公告](https://www.library.ntpc.gov.tw/multiplehtml/ActvInfo?categoryCode=006) | 鄰近分館的說故事、繪本等免報名活動 | 公告列表與公告內文（只取寫明日期與時間的場次） |
+| [臺北市立圖書館每月藝文活動表](https://tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721) | 鄰近分館的說故事、親子讀書會、兒童影片、親子與親職講座，以及休館日 | 活動表網頁 |
+| [新北市立圖書館分館地圖](https://www.library.ntpc.gov.tw/branch/libraryBranch/gmap/8aa9646575074db0a99c641a5f029ddb)、[臺北市資料大平臺](https://data.taipei/)（臺北市立圖書館各館位置） | 分館地址、電話與官方座標 | 地圖頁資料、開放資料 CSV |
 
-爬蟲只使用 Python 標準函式庫，對同一主機的請求間隔至少 0.6 秒，每次完整更新約 100 個請求。
+爬蟲只使用 Python 標準函式庫，對同一主機的請求間隔至少 0.6 秒，每次完整更新約 120 個請求。
+
+### 圖書館活動的收錄方式
+
+- 只收錄以兒童或親子為對象的活動：名稱或對象含「親子」「兒童」「幼兒」「繪本」「說故事」「3-6 歲」等字詞；「樂齡」「銀髮」「成人」等活動不列入。「親職」「教養」講座也收錄，歸在「親職講座」類型。
+- 新北市立圖書館：活動報名網提供場次、名額與報名時間（報名中、尚未開放、額滿、截止）；說故事公告是文字公告，只收錄寫明日期與時間的場次，報名方式不明時顯示「詳見公告」；兩處重複的場次只列一次。
+- 臺北市立圖書館：每月藝文活動表標示「★」者顯示「需事先報名」，其餘為「自由參加」；「各分館」皆有的活動不逐館列出；表上的休館日（圖書整理清潔日、國定假日）列入「近期休館」。
+- 圖書館活動多為免費；名額與報名方式以各館公告為準。
 
 ### 展覽分頁的收錄方式
 
@@ -55,6 +69,7 @@ GitHub Actions（每天 06:47、12:47、20:47 台北時間）
        ├─ scraper/newtaipei.py  新北市親子館
        ├─ scraper/hsinyi.py     信誼小太陽親子館
        ├─ scraper/culture.py    文化部親子展演
+       ├─ scraper/library.py    新北市立、臺北市立圖書館鄰近分館的親子活動與親職講座
        ├─ scraper/exhibitions.py 雙北展覽：文化部開放資料與 7 個展館官網、親子判斷、去除重複
        └─ scraper/build.py      合併、去重、排序 → docs/data/events.json、venues.json、exhibitions.json
   └─ 提交 docs/data（保留歷史，也讓排程不會因 60 天無活動被停用）
@@ -75,7 +90,7 @@ GitHub Actions（每天 06:47、12:47、20:47 台北時間）
 
 ```bash
 python3 -m scraper                 # 擷取全部來源並寫入 docs/data
-python3 -m scraper --sources ntpc  # 只更新某些來源：taipei,ntpc,hsinyi,culture
+python3 -m scraper --sources ntpc  # 只更新某些來源：taipei,ntpc,hsinyi,culture,lib-ntpc,lib-tpml
 python3 -m scraper --sources exhibitions  # 只更新展覽（也可指定 ex-culture、ex-tfam、ex-ntcam、ex-juming、ex-huashan、ex-songshan、ex-cksmh、ex-ntsec）
 python3 -m scraper --dry-run       # 只抓取與統計，不寫檔
 python3 -m http.server -d docs 8000  # 在 http://localhost:8000 預覽網站
@@ -90,6 +105,7 @@ python3 -m unittest discover -s tests -t .  # 離線測試（使用 tests/fixtur
 - `taipei.venues`：臺北市 13 間親子館的 `pfid`、地址、電話、座標（估計值）與每月報名日 `regDays`。
 - `paidVenues`：自費場館的資訊，`locations` 決定顯示在哪些地點底下，`checked` 為最後查核日期。
 - `horizonDays`／`spaceHorizonDays`：活動與新北入館時段要收錄多少天。
+- `libraries`：公共圖書館。`ntpc`、`tpml` 分別設定新北市立、臺北市立圖書館的資料網址、`exclude`（不列入的據點類型）、報名說明與連結；`ntpc.towns` 為行政區與活動報名網查詢代碼的對照。分館不需手動維護，會依 `locations` 的半徑自動挑選。
 - `exhibitions`：展覽分頁。`venues` 是直接讀取官網的展館（`tab` 決定分頁、`kidAreas` 為館內兒童展區、`allKid` 表示全館展覽皆以親子為對象、`aliases` 用來辨認文化部資料中的同一場館）；`culture.categories` 為要讀取的文化部類別；`horizonDays` 為收錄多久之內開展的展覽。
 
 ## 注意事項
@@ -97,6 +113,7 @@ python3 -m unittest discover -s tests -t .  # 離線測試（使用 tests/fixtur
 - 本專案為個人整理工具，與各官方單位無關；活動、名額與報名時間以官方公告為準。
 - 名額只在每次更新時擷取，開放報名當下變動很快。
 - 臺北市親子館列表只含需線上報名的活動；免報名的館內活動請看各館月行事曆。
+- 圖書館的說故事公告為文字公告，由程式解讀日期與時間，格式特殊的公告可能漏列；臺北市立圖書館「各分館」皆有的活動不逐館列出。
 - 臺北市親子館與自費場館的座標為估計值，距離為直線距離。
 - 展覽的「親子相關」為自動判斷，僅供參考；展期、票價與開放時間以各館官網為準。
 - 這個 repository 是公開的，設定檔與網站上的地點都只使用區域名稱與概略座標。若要改成私人 repository，GitHub Pages 需要付費方案。

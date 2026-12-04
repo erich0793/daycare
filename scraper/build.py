@@ -12,7 +12,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from . import culture, exhibitions, hsinyi, newtaipei, taipei
+from . import culture, exhibitions, hsinyi, library, newtaipei, taipei
 from .common import Fetcher, all_distances, nearby, now_tw, today_tw
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,7 +21,10 @@ SOURCE_LABELS = {
     "ntpc": "新北育兒資訊網（新北市親子館）",
     "hsinyi": "信誼好好生活廣場（信誼小太陽親子館）",
     "culture": "文化部藝文活動開放資料（親子展演）",
+    "lib-ntpc": "新北市立圖書館（活動報名網、說故事公告）",
+    "lib-tpml": "臺北市立圖書館（每月藝文活動表）",
 }
+LIBRARY_SCRAPERS = {"lib-ntpc": ("ntpc", library.scrape_ntpc), "lib-tpml": ("tpml", library.scrape_tpml)}
 
 
 def log(msg: str) -> None:
@@ -120,7 +123,8 @@ def run(args) -> int:
     today = today_tw()
     horizon = today + timedelta(days=cfg["horizonDays"])
     space_horizon = today + timedelta(days=cfg["spaceHorizonDays"])
-    stamp = now_tw().isoformat()
+    now = now_tw()
+    stamp = now.isoformat()
     xcfg = cfg.get("exhibitions") or {}
     expo_labels = exhibitions.labels(xcfg) if xcfg else {}
     known = list(SOURCE_LABELS) + list(expo_labels)
@@ -199,6 +203,26 @@ def run(args) -> int:
     else:
         ev.skipped("culture")
 
+    # --- 公共圖書館（新北市立、臺北市立）-------------------------------------------
+    lcfg = cfg.get("libraries") or {}
+    lib_venues: list[dict] = []
+    for src, (key, scrape) in LIBRARY_SCRAPERS.items():
+        previous = [v for v in prev_venues.get("venues") or [] if v.get("source") == src]
+        if src not in selected or key not in lcfg:
+            ev.skipped(src)
+            lib_venues.extend(previous)
+            continue
+        log(f"{SOURCE_LABELS[src]}…")
+        try:
+            found, items = scrape(fx, lcfg[key], locations, today, horizon, now, log)
+            ev.succeeded(src, items)
+            lib_venues.extend(found)
+        except Exception as exc:  # noqa: BLE001 - 單一圖書館來源失敗不影響其他來源
+            log(f"  ! {SOURCE_LABELS[src]}失敗：{exc}")
+            failed.append(src)
+            ev.failed(src, str(exc))
+            lib_venues.extend(previous)
+
     # --- 雙北展覽、雙北藝術館 -----------------------------------------------------
     expo_horizon = today + timedelta(days=xcfg.get("horizonDays", 180))
     ex = Sources(load_json(out_dir / "exhibitions.json"), "exhibitions", expo_labels,
@@ -224,6 +248,12 @@ def run(args) -> int:
         v["distances"] = all_distances(locations, v["lat"], v["lng"])
         v["near"] = nearby(locations, v["lat"], v["lng"])
         venues.append(v)
+    used = {e.get("venueId") for e in ev.records}
+    for v in lib_venues:  # 圖書館只列出有收錄活動的分館
+        if v["id"] in used and v["id"] not in {x["id"] for x in venues}:
+            v["distances"] = all_distances(locations, v["lat"], v["lng"])
+            v["near"] = nearby(locations, v["lat"], v["lng"])
+            venues.append(v)
     venues.extend(paid_venue(p, locations) for p in cfg["paidVenues"])
 
     unique: dict[str, dict] = {}
@@ -275,8 +305,9 @@ def main(argv=None) -> int:
     p.add_argument("--config", default=str(ROOT / "config" / "sites.json"))
     p.add_argument("--out", default=str(ROOT / "docs" / "data"))
     p.add_argument("--sources", default="",
-                   help="逗號分隔的來源：taipei,ntpc,hsinyi,culture 與展覽 ex-culture,ex-tfam,ex-ntcam,ex-juming,"
-                        "ex-huashan,ex-songshan,ex-cksmh,ex-ntsec；events、exhibitions 代表整組（預設全部）")
+                   help="逗號分隔的來源：taipei,ntpc,hsinyi,culture,lib-ntpc,lib-tpml 與展覽 ex-culture,ex-tfam,"
+                        "ex-ntcam,ex-juming,ex-huashan,ex-songshan,ex-cksmh,ex-ntsec；events、exhibitions 代表整組"
+                        "（預設全部）")
     p.add_argument("--delay", type=float, default=0.6, help="同一主機兩次請求的最小間隔秒數")
     p.add_argument("--dry-run", action="store_true", help="只抓取與統計，不寫檔")
     p.add_argument("--strict", action="store_true", help="任一來源失敗即以非零狀態結束")

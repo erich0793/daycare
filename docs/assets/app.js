@@ -1,5 +1,5 @@
-/* 親子館活動追蹤：讀取 data/venues.json 與 data/events.json，依地點、日期、狀態、年齡篩選並排程顯示；
-   「雙北展覽」「雙北藝術館」分頁另外讀取 data/exhibitions.json。 */
+/* 親子館活動追蹤：讀取 data/venues.json 與 data/events.json（親子館、自費場館、公共圖書館的活動），
+   依地點、日期、狀態、年齡篩選並排程顯示；「雙北展覽」「雙北藝術館」分頁另外讀取 data/exhibitions.json。 */
 {
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -21,8 +21,12 @@
   const PAGE = 120;
   const STORE = 'daycare-filters-v1';
   const GROUP = { open: 'avail', onsite: 'avail', phone: 'avail', info: 'avail', upcoming: 'upcoming', full: 'full', closed: 'ended', cancelled: 'ended' };
-  const DEFAULTS = { view: 'events', loc: 'all', range: '30', groups: ['avail', 'upcoming', 'full'], kinds: ['activity', 'course', 'show', 'adult'], birth: '', dist: '', q: '', free: false, day: '', venue: '', xcity: '', xall: false, xq: '' };
-  const VIEWS = [{ id: 'events', name: '親子館活動' }, { id: 'expo', name: '雙北展覽' }, { id: 'art', name: '雙北藝術館' }];
+  /* 「類型」篩選的全部選項；新增類型時，舊的篩選設定會自動勾選預設開啟的新類型（見 loadState） */
+  const KINDS = ['activity', 'course', 'show', 'library', 'adult', 'space'];
+  const OLD_KINDS = ['activity', 'course', 'show', 'adult', 'space'];
+  const DEFAULTS = { view: 'events', loc: 'all', range: '30', groups: ['avail', 'upcoming', 'full'], kinds: ['activity', 'course', 'show', 'library', 'adult'], kindsKnown: KINDS, birth: '', dist: '', q: '', free: false, day: '', venue: '', xcity: '', xall: false, xq: '' };
+  const VIEWS = [{ id: 'events', name: '親子活動' }, { id: 'expo', name: '雙北展覽' }, { id: 'art', name: '雙北藝術館' }];
+  const VTYPE = { public: 0, library: 1, paid: 2 };
   const XTAB = {
     expo: { name: '雙北展覽', lead: '臺北市、新北市的博物館、文創園區、紀念館與科教館中，與親子相關的展覽。' },
     art: { name: '雙北藝術館', lead: '臺北市、新北市的美術館與藝文空間中，與親子相關的藝術展（包含館方的兒童展區）。' },
@@ -67,6 +71,11 @@
     try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
     const st = { ...DEFAULTS, ...saved, day: '', venue: '' };
     for (const k of ['groups', 'kinds']) if (!Array.isArray(st[k])) st[k] = DEFAULTS[k].slice();
+    // 之前儲存的設定沒看過的類型（例如新加入的圖書館活動）依預設勾選；使用者取消勾選過的類型維持不變
+    const known = Array.isArray(saved.kindsKnown) ? saved.kindsKnown : Array.isArray(saved.kinds) ? OLD_KINDS : KINDS;
+    st.kinds = st.kinds.filter(k => KINDS.includes(k));
+    for (const k of DEFAULTS.kinds) if (!known.includes(k) && !st.kinds.includes(k)) st.kinds.push(k);
+    st.kindsKnown = KINDS.slice();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(st.birth || '')) st.birth = '';
     if (!VIEWS.some(v => v.id === st.view)) st.view = 'events';
     if (!CITIES.includes(st.xcity)) st.xcity = '';
@@ -311,7 +320,7 @@
       case 'closed': return x.statusText === '報名截止' ? '報名截止' : '報名結束';
       case 'cancelled': return '已取消';
       case 'onsite': return '現場報名';
-      case 'phone': return '電話預約';
+      case 'phone': return x.statusText || '電話預約';
       default: return x.statusText || '詳見官網';
     }
   }
@@ -342,7 +351,7 @@
     const dist = n ? `${S.loc === 'all' ? `距${locName(n.loc)} ` : ''}${x.approx ? '約 ' : ''}${n.km.toFixed(1)} km` : '';
     const left = x.remaining != null ? Math.max(0, x.remaining) : null;
     const seats = left != null && x.capacity ? `剩 ${left}／${x.capacity} 名` : left != null ? `剩 ${left} 名` : x.capacity ? `名額 ${x.capacity}` : '';
-    const tags = [x.ageText, x.feeText, seats, x.category && x.category !== x.title ? x.category : '', x.k === 'adult' ? '親職講座' : ''].filter(Boolean);
+    const tags = [...new Set([x.ageText, x.feeText, seats, x.category && x.category !== x.title ? x.category : '', x.k === 'adult' ? '親職講座' : ''].filter(Boolean))];
     const url = safeUrl(x.url || (x.ven && x.ven.booking) || '');
     const endAt = x.end || x.start;
     const past = x.date === NOW.date && endAt && endAt < NOW.time;
@@ -459,23 +468,26 @@
     const slots = D.events.filter(x => x.venueId === v.id && x.k === 'space' && x.status === 'open' && x.date >= NOW.date && x.date <= week).length;
     const closures = v.closures.filter(c => c.date >= NOW.date).slice(0, 3).map(c => `${md(c.date)} ${c.text}`).join('、');
     const rows = [['地址', v.address, v.address ? venueMap(v) : ''], ['電話', v.phone], ['開放', v.hours], ['費用', v.fee], ['報名', v.regRule], ['休館', closures], ['特色', v.notes]].filter(r => r[1]);
-    const type = v.type === 'paid' ? '自費場館' : `${v.city || ''}公共親子館`;
+    const lib = v.type === 'library';
+    const type = v.type === 'paid' ? '自費場館' : `${v.city || ''}${lib ? '公共圖書館' : '公共親子館'}`;
     const links = [];
     const book = safeUrl(v.booking);
-    if (book) links.push(`<a class="btn pri" href="${esc(book)}" target="_blank" rel="noopener">${v.type === 'paid' ? '官網／購票' : '報名／預約'}</a>`);
+    // 報名網址也列在連結裡時（例如圖書館的活動報名網），只放一顆按鈕並沿用連結的名稱
+    const same = v.links.find(l => safeUrl(l.url) === book);
+    if (book) links.push(`<a class="btn pri" href="${esc(book)}" target="_blank" rel="noopener">${esc(same ? same.label : v.type === 'paid' ? '官網／購票' : '報名／預約')}</a>`);
     for (const c of v.calendars) {
       const u = safeUrl(c.url);
       if (u) links.push(`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(Number(c.month.slice(5)))}月行事曆</a>`);
     }
     for (const l of v.links) {
       const u = safeUrl(l.url);
-      if (u) links.push(`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(l.label)}</a>`);
+      if (u && u !== book) links.push(`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(l.label)}</a>`);
     }
     if (evs.length) links.push(`<button type="button" class="btn" data-venue="${esc(v.id)}">只看這館活動</button>`);
     const counts = v.type === 'paid' && !evs.length
       ? '<span>現場或線上購票，無固定場次</span>'
-      : `<span><b>${num(evs.length)}</b> 場活動</span><span><b>${num(open)}</b> 場可報名</span>${slots ? `<span><b>${num(slots)}</b> 個入館時段可預約（7 天內）</span>` : ''}`;
-    return `<article class="vc"><header><h3>${esc(v.name)}</h3><span class="tag${v.type === 'paid' ? ' paid' : ''}">${esc(type)}</span></header>` +
+      : `<span><b>${num(evs.length)}</b> 場活動</span><span><b>${num(open)}</b> 場${lib ? '可報名／參加' : '可報名'}</span>${slots ? `<span><b>${num(slots)}</b> 個入館時段可預約（7 天內）</span>` : ''}`;
+    return `<article class="vc"><header><h3>${esc(v.name)}</h3><span class="tag${v.type === 'paid' ? ' paid' : lib ? ' lib' : ''}">${esc(type)}</span></header>` +
       `${dist ? `<p class="vd">距 ${esc(dist)}</p>` : ''}<p class="vn">${counts}</p>` +
       `<dl>${rows.map(([k, val, href]) => `<dt>${esc(k)}</dt><dd>${linkCell(val, href)}</dd>`).join('')}</dl>` +
       `${v.checked ? `<p class="hint">票價與時間為參考資訊，查核日期 ${esc(v.checked)}。</p>` : ''}` +
@@ -488,9 +500,11 @@
       const n = S.loc === 'all' ? v.near[0] : v.near.find(x => x.loc === S.loc);
       return n ? n.km : 99;
     };
-    list.sort((a, b) => (a.type === 'paid') - (b.type === 'paid') || km(a) - km(b));
-    const pub = list.filter(v => v.type !== 'paid').length;
-    $('#ven-sub').textContent = `${S.loc === 'all' ? '六個地點' : locName(S.loc)}周邊：公共親子館 ${pub} 間、自費場館 ${list.length - pub} 間`;
+    const order = v => VTYPE[v.type] ?? 0;
+    list.sort((a, b) => order(a) - order(b) || km(a) - km(b));
+    const n = t => list.filter(v => order(v) === VTYPE[t]).length;
+    const libs = n('library');
+    $('#ven-sub').textContent = `${S.loc === 'all' ? '六個地點' : locName(S.loc)}周邊：公共親子館 ${n('public')} 間、${libs ? `公共圖書館 ${libs} 間（近期有親子活動的分館）、` : ''}自費場館 ${n('paid')} 間`;
     $('#venues').innerHTML = list.map(venueCard).join('') || '<p class="empty">這個範圍內沒有場館。</p>';
   }
 
@@ -623,7 +637,7 @@
     for (const el of $$('input[name=g]')) el.addEventListener('change', () => { S.groups = $$('input[name=g]:checked').map(i => i.value); changed(); });
     for (const el of $$('input[name=k]')) el.addEventListener('change', () => { S.kinds = $$('input[name=k]:checked').map(i => i.value); changed(); });
     $('#f-reset').addEventListener('click', () => {
-      S = { ...DEFAULTS, groups: DEFAULTS.groups.slice(), kinds: DEFAULTS.kinds.slice(), loc: S.loc, birth: S.birth, view: S.view, xcity: S.xcity, xall: S.xall, xq: S.xq };
+      S = { ...DEFAULTS, groups: DEFAULTS.groups.slice(), kinds: DEFAULTS.kinds.slice(), kindsKnown: KINDS.slice(), loc: S.loc, birth: S.birth, view: S.view, xcity: S.xcity, xall: S.xall, xq: S.xq };
       syncControls();
       changed();
     });

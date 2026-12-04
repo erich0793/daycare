@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>親子館活動追蹤</title>
-<meta name="description" content="自動彙整板橋、土城、新莊、臺北東區、中正、大安森林公園一帶的公共親子館與自費親子場館活動、報名時間與剩餘名額，以及雙北的親子展覽與藝術館展覽。">
+<meta name="description" content="自動彙整板橋、土城、新莊、臺北東區、中正、大安森林公園一帶的公共親子館、公共圖書館與自費親子場館活動、報名時間與剩餘名額，以及雙北的親子展覽與藝術館展覽。">
 <meta name="theme-color" content="#FFC93C">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -63,7 +63,7 @@
             </select>
           </label>
           <label class="f grow" for="f-q"><span>關鍵字</span>
-            <input id="f-q" type="search" placeholder="例如：律動、繪本、體能、聖誕">
+            <input id="f-q" type="search" placeholder="例如：律動、繪本、說故事、聖誕">
           </label>
         </div>
         <fieldset class="chips">
@@ -78,6 +78,7 @@
           <label class="chip"><input type="checkbox" name="k" value="activity"> 親子館活動</label>
           <label class="chip"><input type="checkbox" name="k" value="course"> 信誼課程</label>
           <label class="chip"><input type="checkbox" name="k" value="show"> 親子展演</label>
+          <label class="chip"><input type="checkbox" name="k" value="library"> 圖書館活動</label>
           <label class="chip"><input type="checkbox" name="k" value="adult"> 親職講座</label>
           <label class="chip"><input type="checkbox" name="k" value="space"> 新北入館時段</label>
           <label class="chip"><input type="checkbox" id="f-free"> 只看免費</label>
@@ -104,7 +105,7 @@
       <section class="panel cl-panel" aria-labelledby="cl-h">
         <h2 id="cl-h">近期休館</h2>
         <ul id="closures" class="closures"></ul>
-        <p class="hint">臺北市、新北市親子館每週一固定休館，國定假日多休館；臺北市親子館另依月行事曆公告。</p>
+        <p class="hint">臺北市、新北市親子館每週一固定休館，國定假日多休館；臺北市親子館另依月行事曆公告。臺北市立圖書館的休館日取自每月藝文活動表。</p>
       </section>
     </aside>
   </div>
@@ -157,6 +158,9 @@
         <li><a href="https://lovebaby.sw.ntpc.gov.tw/" target="_blank" rel="noopener">新北育兒資訊網：親子館課程報名</a></li>
         <li><a href="https://store.kimy.com.tw/Familysquare/course/list" target="_blank" rel="noopener">信誼好好生活廣場：課程與活動</a></li>
         <li><a href="https://cloud.culture.tw/" target="_blank" rel="noopener">文化部藝文活動開放資料（親子類、展覽類）</a></li>
+        <li><a href="https://atpass.ntpclib.gov.tw/activities/8e109e8bb57a4b44b21e31c34db87dba" target="_blank" rel="noopener">新北市立圖書館：活動報名網</a></li>
+        <li><a href="https://www.library.ntpc.gov.tw/multiplehtml/ActvInfo?categoryCode=006" target="_blank" rel="noopener">新北市立圖書館：說故事公告</a></li>
+        <li><a href="https://tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721" target="_blank" rel="noopener">臺北市立圖書館：每月藝文活動表</a></li>
       </ul>
       <p>展覽另外直接取自各館官方網站：</p>
       <ul class="links">
@@ -176,7 +180,8 @@
         <li>名額與狀態只在每次更新時擷取，開放報名當下變動很快，顯示的剩餘名額可能已不正確。</li>
         <li>臺北市親子館列表只收錄需線上報名的活動；免報名的館內活動（如團體律動、說故事）請看各館「月行事曆」。</li>
         <li>新北市親子館入館多需預約「免費親子空間」時段，預設不顯示；可在「類型」勾選「新北入館時段」。</li>
-        <li>距離為直線距離。新北市親子館使用官方座標；臺北市親子館與自費場館座標為估計值，標示「約」。</li>
+        <li>「圖書館活動」收錄各地點搜尋半徑內的新北市立、臺北市立圖書館分館中，以兒童或親子為對象的活動（說故事、繪本、親子讀書會、兒童影片等）；親職講座歸在「親職講座」。說故事公告為文字公告，只收錄寫明日期與時間的場次，報名方式不明時顯示「詳見公告」；臺北市立圖書館「各分館」皆有的活動不逐館列出。周邊場館只列出近期有親子活動的分館。</li>
+        <li>距離為直線距離。新北市親子館與兩市圖書館使用官方座標；臺北市親子館與自費場館座標為估計值，標示「約」。</li>
         <li>自費場館的票價、營業時間為參考資訊（卡片上註明查核日期），常有平假日、會員與線上購票差異。</li>
         <li>「雙北展覽」「雙北藝術館」收錄臺北市、新北市尚未結束、半年內開展的展覽；「親子相關」為程式自動判斷，僅供參考。</li>
         <li>孩子生日只存在您這台裝置的瀏覽器中，不會上傳。</li>
