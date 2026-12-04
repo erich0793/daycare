@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T18:16:54+08:00",
+  "generatedAt": "2026-12-04T19:16:23+08:00",
   "today": "2026-12-04",
   "horizon": "2027-02-02",
   "sources": {
@@ -8,42 +8,42 @@
       "ok": true,
       "error": null,
       "count": 24,
-      "updatedAt": "2026-12-04T18:16:54+08:00"
+      "updatedAt": "2026-12-04T19:16:23+08:00"
     },
     "ntpc": {
       "label": "新北育兒資訊網（新北市親子館）",
       "ok": true,
       "error": null,
       "count": 2138,
-      "updatedAt": "2026-12-04T18:16:54+08:00"
+      "updatedAt": "2026-12-04T19:16:23+08:00"
     },
     "hsinyi": {
       "label": "信誼好好生活廣場（信誼小太陽親子館）",
       "ok": true,
       "error": null,
       "count": 21,
-      "updatedAt": "2026-12-04T18:16:54+08:00"
+      "updatedAt": "2026-12-04T19:16:23+08:00"
     },
     "culture": {
       "label": "文化部藝文活動開放資料（親子展演）",
       "ok": true,
       "error": null,
       "count": 44,
-      "updatedAt": "2026-12-04T18:16:54+08:00"
+      "updatedAt": "2026-12-04T19:16:23+08:00"
     },
     "lib-ntpc": {
       "label": "新北市立圖書館（活動報名網、說故事公告）",
       "ok": true,
       "error": null,
       "count": 42,
-      "updatedAt": "2026-12-04T18:16:54+08:00"
+      "updatedAt": "2026-12-04T19:16:23+08:00"
     },
     "lib-tpml": {
       "label": "臺北市立圖書館（每月藝文活動表）",
       "ok": true,
       "error": null,
       "count": 39,
-      "updatedAt": "2026-12-04T18:16:54+08:00"
+      "updatedAt": "2026-12-04T19:16:23+08:00"
     }
   },
   "events": [
@@ -188,7 +188,7 @@
     {"ageMax": 83, "ageMin": 0, "ageText": "0個月～學齡前", "capacity": 12, "category": "親子自由探索", "date": "2026-12-05", "end": "15:00", "fee": 0, "feeText": "免費", "id": "nt-7c83a827-fc3e-4bcc-adea-65200d50cc30-2026-12-05-1330", "kind": "space", "place": "3F探索樂園", "remaining": 11, "source": "ntpc", "start": "13:30", "status": "open", "statusText": "報名中", "title": "親子自由探索", "venueId": "nt-Z0062"},
     {"ageMax": 83, "ageMin": 0, "ageText": "0個月～學齡前", "capacity": 12, "category": "親子自由探索", "date": "2026-12-05", "end": "16:00", "fee": 0, "feeText": "免費", "id": "nt-ddbfcfff-85c6-42ab-a218-e9d13674c168-2026-12-05-1330", "kind": "space", "place": "親子館", "remaining": 10, "source": "ntpc", "speaker": "親子", "start": "13:30", "status": "open", "statusText": "報名中", "title": "親子自由探索", "venueId": "nt-Z0008"},
     {"ageMax": 83, "ageMin": 0, "ageText": "0個月～學齡前", "capacity": 18, "category": "親子自由探索", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-05", "end": "15:00", "fee": 0, "feeText": "免費", "id": "nt-3becd9c8-3cb5-49a8-8cd8-5843176d5d18-2026-12-05-1330", "kind": "space", "place": "新莊昌隆親子館全區域開放", "remaining": 18, "source": "ntpc", "speaker": "親子互動", "start": "13:30", "status": "open", "statusText": "報名中", "title": "免費遊戲區，線上預約制", "venueId": "nt-Z0052"},
-    {"ageMax": 83, "ageMin": 0, "ageText": "0個月～學齡前", "capacity": 15, "category": "免費親子空間使用", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-05", "end": "17:00", "fee": 0, "feeText": "免費", "id": "nt-96826343-9efc-42c8-a94d-5fe1316bff00-2026-12-05-1330", "kind": "space", "remaining": 9, "source": "ntpc", "start": "13:30", "status": "open", "statusText": "報名中", "title": "免費親子空間使用", "venueId": "nt-Z0035"},
+    {"ageMax": 83, "ageMin": 0, "ageText": "0個月～學齡前", "capacity": 15, "category": "免費親子空間使用", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-05", "end": "17:00", "fee": 0, "feeText": "免費", "id": "nt-96826343-9efc-42c8-a94d-5fe1316bff00-2026-12-05-1330", "kind": "space", "remaining": 8, "source": "ntpc", "start": "13:30", "status": "open", "statusText": "報名中", "title": "免費親子空間使用", "venueId": "nt-Z0035"},
     {"ageMax": 83, "ageMin": 22, "ageText": "1歲10個月～學齡前", "capacity": 12, "category": "藝術創作", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-05", "end": "14:30", "fee": 100, "feeText": "NT$100", "id": "nt-c4fd5f51-d320-4d82-ac0d-5fc907213b94-2026-12-05-1330", "kind": "activity", "place": "陽光活力屋", "remaining": 7, "source": "ntpc", "speaker": "金魚老師", "start": "13:30", "status": "open", "statusText": "報名中", "title": "探索共學站 主題 : 聖誔老人的帽子", "venueId": "nt-Z0035"},
     {"ageMax": 83, "ageMin": 0, "ageText": "0個月～學齡前", "capacity": 15, "category": "免費親子空間使用", "date": "2026-12-05", "end": "14:00", "fee": 0, "feeText": "免費", "id": "nt-5e08d268-1c5d-47eb-98a2-3cc8ceb4851e-2026-12-05-1330", "kind": "space", "place": "大廳", "remaining": 14, "source": "ntpc", "speaker": "---", "start": "13:30", "status": "open", "statusText": "報名中", "title": "親子共讀-火車圖書館", "venueId": "nt-Z0011"},
     {"ageMax": 83, "ageMin": 0, "ageText": "0個月～學齡前", "capacity": 16, "category": "親子自由探索", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-05", "end": "14:00", "fee": 0, "feeText": "免費", "id": "nt-f5160cf8-e18a-4a27-9231-a1b6d8f1f7f0-2026-12-05-1330", "kind": "space", "remaining": 16, "source": "ntpc", "speaker": "板橋社後親子館", "start": "13:30", "status": "closed", "statusText": "報名截止", "title": "親子自由探索", "venueId": "nt-Z0044"},
@@ -636,7 +636,7 @@
     {"ageMax": 71, "ageMin": 48, "ageText": "4歲～未滿6歲", "capacity": 15, "category": "親子活動", "date": "2026-12-12", "desc": "為鼓勵親子共讀，培育幼兒良好的閱讀習慣，推動親子共讀從0歲開始，讓父母可以透過訓練及示範，享受閱讀，孩子也可以透過閱讀探索的過程中，開啟未來的學習之旅。活動對象為0-3及4-5歲幼兒及其家長參加，活動內容為親子歌謠、繪本共玩、繪本共讀。 一、活動對象： (1)平常活動(週一、五)：0-3歲幼兒及其家長15組。 (2)假日活動(週六)：0-3/4-5歲幼兒及其家長各15組。 二、報名方式：網路報名/於每月活動前2週(周二上午10:00)開放報名 【報名前請詳閱相關說明】 (1)報名正取者若因故取消，請於活動3日前登入帳號或來電取消。 (2)備取遞補為正取者或遇活動異動、臨時通知事項，將以電子郵…", "end": "11:45", "fee": 0, "feeText": "免費", "id": "lb-nt-b3e84d95c1-202612121115-e43c", "kind": "library", "place": "總館3樓兒童天地", "regEnd": "2026-12-11T00:00", "regStart": "2026-11-24T10:00", "remaining": 9, "source": "lib-ntpc", "start": "11:15", "status": "open", "statusText": "報名中", "title": "寶寶愛看書．嬰幼兒故事活動", "url": "https://atpass.ntpclib.gov.tw/activities/detail?svcId=8e109e8bb57a4b44b21e31c34db87dba&cntId=b3e84d95c14d4653867c851ecd7bf6e4", "venueId": "lb-nt-4ed3c67e"},
     {"ageMax": 83, "ageMin": 24, "ageText": "2歲～6歲", "category": "信誼課程／活動", "condition": "對象：親子、祖孫", "date": "2026-12-12", "desc": "🎄【聖誕節慶活動】馴鹿瑪德蓮蛋糕DIY\n叮叮噹～叮叮噹～聖誕節要來啦！♫\n今年聖誕節，邀請孩子穿上紅配綠，一起來信誼親子館聽故事、唱唱跳跳，再親手烘焙出可愛的「馴鹿瑪德蓮蛋糕」，一起過個甜甜暖暖的聖誕節！\n🎁 活動當日加碼贈送【親子館遊戲券一張】！\n活動一｜聖誕繪本故事\n📖《聖誕老公公是怎麼鑽進煙囪的？》\n煙囪那麼窄，聖誕老公公到底怎麼鑽進去的？\n是把皮帶勒得緊緊的？頭先進去還是腳先進去？如果家裡根本沒有煙囪，他又會想出什麼辦法？\n跟著繪本一起猜一猜、想一想，用孩子天馬行空的想像力，解開聖誕老公公送禮物的祕密！\n活動二｜聖誕唱跳同樂\n叮叮噹～跟著熟悉的聖誕旋律一起唱歌、跳舞、動一動，在歡樂的音樂與律動中感受熱鬧的聖誕氣氛！\n活動三｜馴鹿瑪德蓮蛋糕DIY\n接下來換小小烘焙師登場！\n親子一起動手製作瑪德蓮蛋糕，再發揮創意裝飾，把香噴噴的蛋糕變身成一隻隻可愛的聖誕小馴鹿。\n🎄 繪本故事 × 聖誕唱跳 × 馴鹿瑪德蓮DIY\n今年聖誕節，陪孩子一起聽、一起唱、一起跳、一起做，在歡樂的親子時光裡，留下甜甜暖暖的聖誕回憶！\n★ 活動服裝\n搭配聖誕主題，歡迎親子穿上「紅＋綠」服裝，一起加入聖誕派對！\n【參加辦法】\n★活動時間：60分鐘 (活動日期請見報名表)\n★參加對象：適合2~6歲親子參與\n★活動服裝 :搭配聖誕主題，請穿上紅配綠服裝，一起過聖誕。\n★活動費用：\n＄650元/ 一名兒童 (最多…", "fee": 650, "feeText": "NT$650", "id": "hy-2279-2026-12-12-1130", "kind": "course", "place": "B1食育教室", "remaining": 0, "source": "hsinyi", "start": "11:30", "status": "full", "statusText": "額滿", "title": "聖誕節慶活動~馴鹿瑪德蓮蛋糕", "url": "https://store.kimy.com.tw/Familysquare/course/2279", "venueId": "paid-hsinyi-sun"},
     {"category": "親子活動", "date": "2026-12-12", "desc": "本場次「3D海底世界印象農村」活動，將由志工依當天實際狀況隨機安排體驗主題內容，為確保活動順利進行。", "end": "14:00", "fee": 0, "feeText": "免費", "id": "lb-nt-p1cb9b25cd-202612121300-4ed3", "kind": "library", "place": "3樓兒童室故事舞臺(快樂天地)", "source": "lib-ntpc", "start": "13:00", "status": "onsite", "statusText": "現場報名", "title": "3D奇幻海底世界,印象農村", "url": "https://www.library.ntpc.gov.tw/singlehtml/ActvInfo?cntId=1cb9b25cd2cb4bcab7123771a91ffb71", "venueId": "lb-nt-4ed3c67e"},
-    {"ageMax": 83, "ageMin": 0, "ageText": "0個月～學齡前", "capacity": 15, "category": "親子自由探索", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-12", "end": "16:30", "fee": 0, "feeText": "免費", "id": "nt-f59be724-007b-48e2-8f36-77b246288c63-2026-12-12-1330", "kind": "space", "place": "重新親子館", "remaining": 15, "source": "ntpc", "speaker": "值班老師", "start": "13:30", "status": "open", "statusText": "報名中", "title": "假日親子自由探索", "venueId": "nt-Z0002"},
+    {"ageMax": 83, "ageMin": 0, "ageText": "0個月～學齡前", "capacity": 15, "category": "親子自由探索", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-12", "end": "16:30", "fee": 0, "feeText": "免費", "id": "nt-f59be724-007b-48e2-8f36-77b246288c63-2026-12-12-1330", "kind": "space", "place": "重新親子館", "remaining": 14, "source": "ntpc", "speaker": "值班老師", "start": "13:30", "status": "open", "statusText": "報名中", "title": "假日親子自由探索", "venueId": "nt-Z0002"},
     {"ageMax": 83, "ageMin": 0, "ageText": "0個月～學齡前", "capacity": 12, "category": "親子自由探索", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-12", "end": "16:30", "fee": 0, "feeText": "免費", "id": "nt-972262f1-9cbc-47ea-9adc-793c6a206564-2026-12-12-1330", "kind": "space", "place": "五股興珍公共托育中心-親子館", "remaining": 10, "source": "ntpc", "speaker": "中心老師", "start": "13:30", "status": "open", "statusText": "報名中", "title": "親子自由探索", "venueId": "nt-Z0027"},
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 12, "category": "英文繪本ABC", "date": "2026-12-12", "end": "14:30", "fee": 100, "feeText": "NT$100", "id": "nt-f68e0e40-5957-4cb6-b6f5-802669dfd996-2026-12-12-1330", "kind": "activity", "remaining": 10, "source": "ntpc", "speaker": "ANSON老師", "start": "13:30", "status": "open", "statusText": "報名中", "title": "蛇與公鴨", "venueId": "nt-Z0012"},
     {"ageMax": 83, "ageMin": 20, "ageText": "1歲8個月～學齡前", "capacity": 15, "category": "Lasy積木", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-12", "end": "14:30", "fee": 100, "feeText": "NT$100", "id": "nt-77011c89-dd01-47b9-9b31-d52c53b71a8f-2026-12-12-1330", "kind": "activity", "place": "廣福親子館", "remaining": 13, "source": "ntpc", "speaker": "kitty老師", "start": "13:30", "status": "open", "statusText": "報名中", "title": "Lasy積木", "venueId": "nt-Z0021"},
