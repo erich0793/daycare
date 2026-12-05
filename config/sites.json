@@ -3,7 +3,7 @@
   "timezone": "Asia/Taipei",
   "horizonDays": 60,
   "spaceHorizonDays": 21,
-  "_locationsNote": "地點中心點為約 1 公里格點的區域代表點（大安森林公園為公園中心點）；radiusKm 為搜尋半徑，決定涵蓋哪些親子館與展演。",
+  "_locationsNote": "地點中心點為約 1 公里格點的區域代表點（大安森林公園為公園中心點）；radiusKm 為搜尋半徑，決定涵蓋哪些親子館與展演。設定 districts 的地點（舊臺中市區）改以地址的行政區界定範圍，地址看不出行政區時才用 radiusKm；距離則自中心點起算。",
   "locations": [
     {
       "id": "banqiao",
@@ -64,6 +64,26 @@
       "lat": 25.0297,
       "lng": 121.5353,
       "radiusKm": 3.0
+    },
+    {
+      "id": "taichung",
+      "name": "舊臺中市區",
+      "fullName": "舊臺中市區：中、東、南、西、北、北屯、西屯、南屯區（距離自市區概略中心點起算）",
+      "city": "臺中市",
+      "address": "臺中市中區",
+      "lat": 24.15,
+      "lng": 120.67,
+      "radiusKm": 6.0,
+      "districts": [
+        "中區",
+        "東區",
+        "南區",
+        "西區",
+        "北區",
+        "北屯區",
+        "西屯區",
+        "南屯區"
+      ]
     }
   ],
   "taipei": {
@@ -237,6 +257,13 @@
       "台中"
     ]
   },
+  "taichung": {
+    "_comment": "臺中市親子館名冊（臺中市政府資料開放平台，政府資料開放平臺資料集 83671「臺中市公私協力托育資源中心」）。臺中市育兒資源網從 GitHub 主機連線逾時，無法讀取活動，因此只建立場館卡片；site 為卡片沒有個別網址時的連結。",
+    "url": "https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=7f11077e-24ed-4fca-b4c8-9dd746e9de50",
+    "site": "https://parent-child.taichung.gov.tw/",
+    "fee": "免費",
+    "regRule": "各館活動與報名方式請見臺中市育兒資源網的「最新活動」（本站無法自動讀取，未列出場次）"
+  },
   "culture": {
     "_comment": "文化部藝文活動開放資料（親子類 category=4），篩選距任一地點 radiusKm 內的場次。",
     "url": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=4",
@@ -312,10 +339,10 @@
     }
   },
   "exhibitions": {
-    "_comment": "「雙北展覽」「雙北藝術館」分頁。文化部開放資料取 categories 各類（6 展覽類全收；其他類只收展名像展覽的），只留臺北市、新北市的展覽（文化部「親子」類常混入一般藝術展，不直接視為親子相關）；addressVenues 為只寫展覽廳名稱的場地補上機構名稱。venues 為另外直接讀取官網的展館：每館一個來源（ex-<id>），tab 決定分頁（expo = 雙北展覽、art = 雙北藝術館），kidAreas 是館內兒童展區名稱（展區符合即視為親子相關），allKid 表示全館展覽皆以親子為對象，aliases 用來辨認文化部資料中的同一場館並去除重複。horizonDays：只收錄這段期間內開展的展覽。",
+    "_comment": "「展覽」「藝術館」分頁（臺北市、新北市、桃園市、臺中市、臺南市）。文化部開放資料取 categories 各類（6 展覽類全收；其他類只收展名像展覽的），只留上述五市的展覽（文化部「親子」類常混入一般藝術展，不直接視為親子相關）；addressVenues 為只寫展覽廳名稱的場地補上機構名稱。venues 為另外直接讀取官網的展館：每館一個來源（ex-<id>），tab 決定分頁（expo = 展覽、art = 藝術館），kidAreas 是館內兒童展區名稱（展區符合即視為親子相關），allKid 表示全館展覽皆以親子為對象，kidCategories 是館方分類與對應的親子判斷依據，skipPlaces 為不收錄的館外展出地點，aliases 用來辨認文化部資料中的同一場館並去除重複；branches 為分館的地址與親子設定。horizonDays：只收錄這段期間內開展的展覽。",
     "horizonDays": 180,
     "culture": {
-      "label": "文化部藝文活動開放資料（雙北展覽）",
+      "label": "文化部藝文活動開放資料（展覽）",
       "url": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category={category}",
       "categories": [
         "6",
@@ -329,6 +356,10 @@
         {
           "pattern": "南海路\\s*(?:47|四十七)\\s*號",
           "name": "國立臺灣藝術教育館"
+        },
+        {
+          "pattern": "館前路\\s*(?:1|一)\\s*號",
+          "name": "國立自然科學博物館"
         }
       ]
     },
@@ -443,6 +474,135 @@
         "url": "https://www.ntsec.gov.tw/article/list.aspx?a=25",
         "allKid": true,
         "kidNote": "科教館特展（以兒童與親子為主要對象）"
+      },
+      {
+        "id": "tmofa",
+        "name": "桃園市立美術館",
+        "aliases": [
+          "桃園市立美術館",
+          "桃美館",
+          "桃園市兒童美術館",
+          "桃園兒童美術館",
+          "橫山書法藝術館"
+        ],
+        "tab": "art",
+        "city": "桃園市",
+        "address": "桃園市中壢區高鐵南路二段77號",
+        "url": "https://tmofa.tycg.gov.tw/ch",
+        "listUrl": "https://tmofa.tycg.gov.tw/ch/exhibitions/current-exhibitions",
+        "upcomingUrl": "https://tmofa.tycg.gov.tw/ch/exhibitions/upcoming-exhibitions",
+        "kidAreas": [
+          "兒童美術館"
+        ],
+        "branches": {
+          "桃園市兒童美術館": {
+            "address": "桃園市中壢區高鐵南路二段90號",
+            "allKid": true,
+            "kidNote": "兒童美術館展覽（以兒童與親子為對象）"
+          },
+          "橫山書法藝術館": {
+            "address": "桃園市大園區大仁路100號"
+          }
+        }
+      },
+      {
+        "id": "ntmofa",
+        "name": "國立臺灣美術館",
+        "aliases": [
+          "國立臺灣美術館",
+          "國立台灣美術館",
+          "國美館"
+        ],
+        "tab": "art",
+        "city": "臺中市",
+        "address": "臺中市西區五權西路一段2號",
+        "urls": [
+          "https://www.ntmofa.gov.tw/News_Actives_photo.aspx?n=1462&sms=11893",
+          "https://www.ntmofa.gov.tw/News_Actives_photo.aspx?n=1464&sms=11893"
+        ],
+        "headings": [
+          "當期展覽",
+          "展覽預告"
+        ],
+        "skipPlaces": "機場|國家攝影文化中心|臺北館|台北館",
+        "kidAreas": [
+          "兒童藝術基地",
+          "兒童繪本區"
+        ]
+      },
+      {
+        "id": "tcam",
+        "name": "臺中市立美術館",
+        "aliases": [
+          "臺中市立美術館",
+          "台中市立美術館",
+          "中美館",
+          "臺中綠美圖",
+          "台中綠美圖",
+          "綠美圖"
+        ],
+        "tab": "art",
+        "city": "臺中市",
+        "address": "臺中市西屯區中科路2201號（臺中綠美圖）",
+        "api": "https://www.tcam.museum/wp-json/api",
+        "maxDetails": 12,
+        "kidCategories": {
+          "藝術教育": "中美館藝術教育展（全齡互動）"
+        }
+      },
+      {
+        "id": "nmns",
+        "name": "國立自然科學博物館",
+        "aliases": [
+          "國立自然科學博物館",
+          "自然科學博物館",
+          "科博館"
+        ],
+        "tab": "expo",
+        "city": "臺中市",
+        "address": "臺中市北區館前路1號",
+        "url": "https://www.nmns.edu.tw/ch/exhibitions/special-exhibitions/",
+        "allKid": true,
+        "kidNote": "科博館特展（自然科學教育，適合親子）"
+      },
+      {
+        "id": "tnam",
+        "name": "臺南市美術館",
+        "aliases": [
+          "臺南市美術館",
+          "台南市美術館",
+          "南美館"
+        ],
+        "tab": "art",
+        "city": "臺南市",
+        "address": "臺南市中西區忠義路二段1號",
+        "base": "https://www.tnam.museum/",
+        "urls": [
+          "https://www.tnam.museum/exhibition/current",
+          "https://www.tnam.museum/exhibition/upcoming"
+        ],
+        "maxPages": 3,
+        "maxDetails": 12
+      },
+      {
+        "id": "nmth",
+        "name": "國立臺灣歷史博物館",
+        "aliases": [
+          "國立臺灣歷史博物館",
+          "國立台灣歷史博物館",
+          "臺史博",
+          "台史博"
+        ],
+        "tab": "expo",
+        "city": "臺南市",
+        "address": "臺南市安南區長和路一段250號",
+        "url": "https://www.nmth.gov.tw/News2.aspx?n=4105&sms=13791",
+        "headings": [
+          "當期特展"
+        ],
+        "kidAreas": [
+          "兒童廳"
+        ]
       }
     ]
   },

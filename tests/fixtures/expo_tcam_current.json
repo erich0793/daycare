@@ -1,0 +1,64 @@
+{
+ "status": 200,
+ "data": {
+  "posts": [
+   {
+    "title": "蠍子與青蛙：國巨基金會典藏展",
+    "subtitle": "",
+    "url": "thescorpionandthefrog",
+    "post_type": "exhibition",
+    "open_date": "2026-11-20",
+    "end_date": "2027-04-04",
+    "location": "臺中市立美術館 展覽室D、E",
+    "category": []
+   },
+   {
+    "title": "庫房裡的光",
+    "subtitle": "",
+    "url": "illuminatingthestoreroom",
+    "post_type": "exhibition",
+    "open_date": "2025-10-28",
+    "end_date": null,
+    "location": "B2典藏教育空間",
+    "category": [
+     {
+      "term_id": 0,
+      "name": "藝術教育",
+      "slug": "藝術教育"
+     }
+    ]
+   },
+   {
+    "title": "角落任務",
+    "subtitle": "",
+    "url": "%e8%a7%92%e8%90%bd%e4%bb%bb%e5%8b%99-play-space-plug-in",
+    "post_type": "exhibition",
+    "open_date": "2025-12-13",
+    "end_date": null,
+    "location": "綠美圖的各個角落",
+    "category": [
+     {
+      "term_id": 0,
+      "name": "藝術教育",
+      "slug": "藝術教育"
+     }
+    ]
+   },
+   {
+    "title": "",
+    "subtitle": "",
+    "url": "no-title",
+    "post_type": "exhibition",
+    "open_date": "2026-01-01",
+    "end_date": null,
+    "location": "",
+    "category": []
+   }
+  ],
+  "pagination": {
+   "current_page": 1,
+   "total_pages": 1,
+   "total_posts": 4
+  }
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "status": 200,
+ "data": {
+  "seo": {},
+  "pageData": {
+   "info_data": {
+    "title": "角落任務",
+    "subtitle": " Play Space Plug-in",
+    "open_date": "2025-12-13",
+    "end_date": null,
+    "location": "綠美圖的各個角落",
+    "date_caption": "常設",
+    "categories": [
+     {
+      "term_id": 53,
+      "name": "藝術教育",
+      "slug": "art-education",
+      "count": 3,
+      "taxonomy": "exhibition-type"
+     }
+    ]
+   },
+   "exhibition_content": {
+    "article_builder": [
+     {
+      "acf_fc_layout": "image_text_row",
+      "direction": "right2left",
+      "title": "",
+      "content": "<p>圖文區塊</p>"
+     },
+     {
+      "acf_fc_layout": "editor",
+      "cotent": "<p><strong>角落任務 Play Space Plug-in</strong><br />\n<strong>在綠美圖的各個角落，</strong><br />\n<strong>創造全齡參與的互動與學習空間!</strong></p>\n<p>透過動手操作(hands-on)及互動體驗的教具，提供觀眾視覺以外的美術館參觀經驗。</p>\n"
+     },
+     {
+      "acf_fc_layout": "editor",
+      "cotent": "<p>主辦單位: 臺中市立美術館</p>\n"
+     }
+    ],
+    "artist_data": [],
+    "room_data": []
+   }
+  }
+ }
+}

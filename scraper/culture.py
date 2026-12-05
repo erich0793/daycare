@@ -1,4 +1,7 @@
-"""文化部藝文活動開放資料：親子類（category=4），篩選鄰近使用者地點的場次。"""
+"""文化部藝文活動開放資料：親子類（category=4），篩選鄰近使用者地點的場次。
+
+一般地點以 radiusKm（所有地點共用）判斷；以行政區界定的地點（舊臺中市區）看場次地址的行政區。
+"""
 from __future__ import annotations
 
 import re
@@ -8,7 +11,7 @@ from .common import Fetcher, nearby, squash, strip_tags, to_int, truncate
 
 
 def parse(items: list, locations: list[dict], radius_km: float, today: date, horizon: date) -> list[dict]:
-    locs = [dict(loc, radiusKm=radius_km) for loc in locations]
+    locs = [loc if loc.get("districts") else dict(loc, radiusKm=radius_km) for loc in locations]
     events: list[dict] = []
     for it in items or []:
         title = squash(it.get("title"))
@@ -27,7 +30,7 @@ def parse(items: list, locations: list[dict], radius_km: float, today: date, hor
                 lat, lng = float(show.get("latitude")), float(show.get("longitude"))
             except (TypeError, ValueError):
                 continue
-            near = nearby(locs, lat, lng)
+            near = nearby(locs, lat, lng, address=show.get("location"))
             if not near:
                 continue
             end = None

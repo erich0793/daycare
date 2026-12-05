@@ -1,0 +1,11 @@
+{
+ "status": 200,
+ "data": {
+  "posts": [],
+  "pagination": {
+   "current_page": 1,
+   "total_pages": 0,
+   "total_posts": 0
+  }
+ }
+}

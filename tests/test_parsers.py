@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import json
 import unittest
+import urllib.error
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
-from scraper import common, culture, hsinyi, newtaipei, taipei
+from scraper import common, culture, hsinyi, newtaipei, taichung, taipei
 from tests.fakes import FakeFetcher, fixture
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,6 +58,38 @@ class CommonTests(unittest.TestCase):
         near = common.nearby(LOCATIONS, 24.9917854, 121.4526816)
         self.assertEqual([n["loc"] for n in near], ["banqiao", "tucheng"])
 
+    def test_area_location_uses_districts(self):
+        tc = next(l for l in LOCATIONS if l["id"] == "taichung")
+        self.assertTrue(common.area_match(tc, "臺中市北屯區崇德路一段1號"))
+        self.assertTrue(common.area_match(tc, "40341台中市西區五權西路一段2號"))
+        self.assertTrue(common.area_match(tc, "西屯區中科路2201號"), "西屯區 only exists in 臺中市")
+        self.assertFalse(common.area_match(tc, "臺中市大里區新光路32號"))
+        self.assertFalse(common.area_match(tc, "新北市板橋區文化路一段1號"))
+        self.assertIsNone(common.area_match(tc, "北區館前路1號"), "臺南市 also has a 北區")
+        self.assertIsNone(common.area_match(tc, "民權路400號"))
+        self.assertIsNone(common.area_match(tc, None))
+
+        dali = common.twd97_to_wgs84(218669.06, 2667306.919)  # 大里區，距中心點約 4.9 公里
+        self.assertEqual(common.nearby(LOCATIONS, *dali, address="臺中市大里區新光路32號"), [],
+                         "inside the radius but outside the eight districts")
+        self.assertEqual(common.nearby(LOCATIONS, *dali), [{"loc": "taichung", "km": 4.91}],
+                         "without an address the radius decides")
+        self.assertEqual(common.nearby(LOCATIONS, 24.18, 120.73, address="臺中市北屯區東山路一段1號"),
+                         [{"loc": "taichung", "km": 6.94}], "outside the radius but in 北屯區")
+        self.assertEqual(common.nearby(LOCATIONS, 24.18, 120.73), [])
+        self.assertEqual(common.nearby(LOCATIONS, 25.0, 121.5, address="臺中市北區民權路1號"), [],
+                         "an address that contradicts the coordinates by far is not trusted")
+
+    def test_twd97(self):
+        lat, lng = common.twd97_to_wgs84(216555.59, 2672248.211)  # 臺中市北區親子館
+        self.assertAlmostEqual(lat, 24.155179, places=5)
+        self.assertAlmostEqual(lng, 120.670886, places=5)
+        self.assertAlmostEqual(common.twd97_to_wgs84(250000, 2655000)[1], 121.0, places=9, msg="central meridian")
+        self.assertEqual(common.safe_float(" 216555.59 "), 216555.59)
+        self.assertIsNone(common.safe_float(""))
+        self.assertIsNone(common.safe_float("nan"))
+        self.assertIsNone(common.safe_float(None))
+
     def test_locations_are_coarse(self):
         """地點刻意只保留約 1 公里精度（大安森林公園為公共地標除外）。"""
         for loc in LOCATIONS:
@@ -63,6 +97,19 @@ class CommonTests(unittest.TestCase):
                 continue
             self.assertEqual(round(loc["lat"], 2), loc["lat"], loc["id"])
             self.assertEqual(round(loc["lng"], 2), loc["lng"], loc["id"])
+
+    def test_fetcher_retries(self):
+        def attempts(code: int) -> int:
+            err = urllib.error.HTTPError("https://example.test/", code, "x", {}, None)
+            with mock.patch.object(common.urllib.request, "urlopen", side_effect=err) as opened, \
+                    mock.patch.object(common.time, "sleep"):
+                with self.assertRaises(common.FetchError):
+                    common.Fetcher(min_interval=0).request("https://example.test/")
+            return opened.call_count
+        self.assertEqual(attempts(503), 3, "server errors are retried")
+        self.assertEqual(attempts(429), 3)
+        self.assertEqual(attempts(404), 1)
+        self.assertEqual(attempts(308), 1, "a redirect loop (often a bot check) is not retried")
 
     def test_strip_tags(self):
         self.assertEqual(common.strip_tags("<p>a&nbsp;b</p><p>c<br>d</p>"), "a b\nc\nd")
@@ -276,6 +323,53 @@ class HsinyiTests(unittest.TestCase):
         self.assertTrue(open_ev["condition"].startswith("方案：入場券＋豆豆做到了"))
         sold = by_course["2292"]
         self.assertEqual((sold["status"], sold["statusText"]), ("full", "額滿"))
+
+
+class TaichungTests(unittest.TestCase):
+    def setUp(self):
+        self.cfg = CONFIG["taichung"]
+        self.logs: list[str] = []
+        self.venues = taichung.scrape(FakeFetcher(), self.cfg, LOCATIONS, self.logs.append)
+        self.by_name = {v["name"]: v for v in self.venues}
+
+    def test_only_venues_in_the_old_city(self):
+        self.assertEqual(list(self.by_name), ["北區親子館", "西屯親子館", "南區親子館"], "sorted by distance")
+        self.assertEqual(self.logs, ["  臺中市親子館名冊：4 館，鄰近地點 3 館（北區親子館、西屯親子館、南區親子館）"],
+                         "大里 is in another district; a row without coordinates is skipped")
+        self.assertTrue(all(v["near"][0]["loc"] == "taichung" for v in self.venues))
+
+    def test_venue_card(self):
+        v = self.by_name["北區親子館"]
+        self.assertEqual((v["id"], v["source"], v["type"], v["city"], v["district"]),
+                         ("tc-aa022ac7", "tc", "public", "臺中市", "北區"))
+        self.assertEqual((v["lat"], v["lng"], v["approx"]), (24.155179, 120.670886, False))
+        self.assertEqual(v["address"], "臺中市北區民權路400號", "里 and 鄰 are removed")
+        self.assertEqual((v["phone"], v["hours"]), ("(04)2205-8580", "週二至週日 9:00–17:00"))
+        self.assertEqual(v["operator"], "公設民營，委託朝陽科技大學辦理")
+        self.assertEqual((v["fee"], v["noEvents"], v["regRule"]), ("免費", True, self.cfg["regRule"]))
+        self.assertTrue(v["booking"].startswith("https://parent-child.taichung.gov.tw/sub/latestevent/"))
+        self.assertEqual(v["near"], [{"loc": "taichung", "km": 0.58}])
+        self.assertEqual(len(v["distances"]), len(LOCATIONS))
+        self.assertEqual(self.by_name["南區親子館"]["booking"], self.cfg["site"], "no page of its own")
+
+    def test_privacy_and_errors(self):
+        text = fixture("tc_venues.json")
+        for field in ("聯絡人", "電子郵件", "傳真"):
+            self.assertNotIn(field, text)
+            self.assertFalse(any(field in k for v in self.venues for k in v))
+        self.assertEqual(taichung.parse([], self.cfg, LOCATIONS), ([], 0))
+        with self.assertRaises(ValueError):
+            taichung.parse({"result": []}, self.cfg, LOCATIONS)
+        with self.assertRaises(ValueError):
+            taichung.parse([{"name": "x"}], self.cfg, LOCATIONS)
+
+    def test_text_helpers(self):
+        self.assertEqual(taichung.clean_address("臺中市南區工學里11鄰高工路155號2樓"), "臺中市南區高工路155號2樓")
+        self.assertEqual(taichung.clean_hours("週二至週日9：00-17：00"), "週二至週日 9:00–17:00")
+        self.assertIsNone(taichung.clean_hours(""))
+        self.assertEqual(taichung.clean_phone("(04)24866520"), "(04)2486-6520")
+        self.assertEqual(taichung.clean_phone("04-2486-6520"), "04-2486-6520")
+        self.assertIsNone(taichung.operator("", None))
 
 
 class CultureTests(unittest.TestCase):

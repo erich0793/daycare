@@ -10,6 +10,8 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 # 有介紹頁樣本的展覽（其餘展覽的介紹頁模擬為讀不到內容）
 HUASHAN_DETAIL = urllib.parse.quote("家扶基金會家庭寄養安置服務45週年特展", safe="")
 SONGSHAN_DETAIL = "0615ab13-a65d-4c72-974b-5b378a184a8d"
+TCAM_DETAIL = urllib.parse.quote("角落任務-play-space-plug-in", safe="-")
+TNAM_DETAIL = "/exhibition/detail/718"
 
 
 def fixture(name: str) -> str:
@@ -89,6 +91,33 @@ class FakeFetcher:
             return fixture("expo_cksmh.html")
         if "www.ntsec.gov.tw" in url:
             return fixture("expo_ntsec.html")
+        # 桃園、臺中、臺南的展館官網
+        if "tmofa.tycg.gov.tw" in url:
+            return fixture("expo_tmofa.html")
+        if "www.ntmofa.gov.tw" in url:
+            return fixture("expo_ntmofa_current.html" if "n=1462" in url else "expo_ntmofa_upcoming.html")
+        if "www.tcam.museum/wp-json/api/exhibition-post?" in url:
+            return fixture("expo_tcam_current.json" if "sort=current" in url else "expo_tcam_upcoming.json")
+        if "www.tcam.museum/wp-json/api/exhibition/" in url:
+            if url.endswith(TCAM_DETAIL):
+                return fixture("expo_tcam_detail.json")
+            return json.dumps({"status": 200, "data": {"pageData": {"info_data": {"categories": []},
+                                                                    "exhibition_content": {"article_builder": []}}}})
+        if "www.nmns.edu.tw" in url:
+            return fixture("expo_nmns.html")
+        if "www.tnam.museum/exhibition/detail/" in url:
+            return fixture("expo_tnam_detail.html") if url.endswith(TNAM_DETAIL) else "<html><body></body></html>"
+        if "www.tnam.museum/exhibition/current?page=2" in url:
+            return fixture("expo_tnam_current_2.html")
+        if url.endswith("www.tnam.museum/exhibition/current"):
+            return fixture("expo_tnam_current.html")
+        if url.endswith("www.tnam.museum/exhibition/upcoming"):
+            return fixture("expo_tnam_upcoming.html")
+        if "www.nmth.gov.tw" in url:
+            return fixture("expo_nmth.html")
+        # 臺中市親子館名冊（臺中市政府資料開放平台）
+        if "newdatacenter.taichung.gov.tw" in url:
+            return fixture("tc_venues.json")
         # 新北市立圖書館
         if "www.library.ntpc.gov.tw/branch/libraryBranch/gmap/" in url:
             return fixture("lib_ntpc_branches.html")
