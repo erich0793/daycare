@@ -26,4 +26,15 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v5
+      - name: 連線探測（暫時，確認臺中市網站能否從 GitHub 主機連線）
+        run: |
+          for u in "https://parent-child.taichung.gov.tw/" \
+                   "https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=7f11077e-24ed-4fca-b4c8-9dd746e9de50" \
+                   "https://www.society.taichung.gov.tw/" \
+                   "https://tmofa.tycg.gov.tw/ch" "https://www.ntmofa.gov.tw/" "https://www.tcam.museum/zh" \
+                   "https://www.nmns.edu.tw/ch/" "https://www.tnam.museum/" "https://www.nmth.gov.tw/"; do
+            code=$(curl -s -m 30 -o /tmp/p.out -w "%{http_code} %{size_download}" "$u") || code="FAIL($?)"
+            echo "PROBE $code $u :: $(head -c 160 /tmp/p.out 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
+          done
+        continue-on-error: true
       - run: python3 -m scraper --dry-run --strict
