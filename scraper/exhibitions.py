@@ -1,7 +1,7 @@
-"""雙北展覽與藝術館展覽：文化部藝文活動開放資料，加上主要展館的官方網站。
+"""展覽與藝術館展覽（臺北市、新北市、桃園市、臺中市、臺南市）：文化部藝文活動開放資料，加上主要展館的官方網站。
 
 * 每個來源（ex-culture、ex-tfam…）各自抓取；某一館失敗時只沿用該館上次的資料。
-* 依展館分到「雙北展覽」（tab = "expo"）或「雙北藝術館」（tab = "art"）分頁。
+* 依展館分到「展覽」（tab = "expo"）或「藝術館」（tab = "art"）分頁。
 * kid / kidWhy：是否與親子相關，以及判斷依據（兒童展區、展名或介紹中的關鍵字），
   讓使用者自行斟酌；判斷是自動推定，不代表主辦單位的建議年齡。
 """
@@ -14,10 +14,10 @@ import re
 import urllib.parse
 from datetime import date, datetime
 
-from .common import TW, Fetcher, squash, strip_tags, truncate
+from .common import TW, Fetcher, distance_km, squash, strip_tags, truncate
 
 CULTURE = "ex-culture"
-CULTURE_LABEL = "文化部藝文活動開放資料（雙北展覽）"
+CULTURE_LABEL = "文化部藝文活動開放資料（展覽）"
 DESC_LIMIT = 400
 
 # ---------------------------------------------------------------- classification
@@ -41,6 +41,8 @@ NOT_EXHIBIT = re.compile(r"攻略|快閃店|講座|課程|課】|工作坊|研�
 ONLINE = re.compile(r"線上|online|網路展", re.I)
 # 文化部「展覽類」也收錄快閃店、主題咖啡廳；與親子無關的就不列入
 SHOP = re.compile(r"快閃|限定店|caf[eé]|咖啡|餐廳|市集", re.I)
+# 只是票券商品（「…無限卡及無限卡組」「…套票」），不是另一檔展覽
+TICKET = re.compile(r"無限卡|卡組|套票|票券")
 ART_VENUE = re.compile(r"美術|藝術|藝廊|畫廊|藝文中心|文藝中心|當代|工藝|gallery|\bart\b", re.I)
 
 
@@ -56,8 +58,9 @@ def kid_words(text: str | None) -> list[str]:
     return found
 
 
-def kid_reason(venue: dict, title: str, place: str | None, desc: str | None) -> tuple[bool, str | None]:
-    """(是否親子相關, 判斷依據)。"""
+def kid_reason(venue: dict, title: str, place: str | None, desc: str | None,
+               hint: str | None = None) -> tuple[bool, str | None]:
+    """(是否親子相關, 判斷依據)。hint 為館方分類等額外依據（例如中美館的「藝術教育」展）。"""
     if ADULT_TITLE.search(title or ""):
         return False, None
     for area in venue.get("kidAreas") or []:
@@ -74,42 +77,89 @@ def kid_reason(venue: dict, title: str, place: str | None, desc: str | None) -> 
     words = kid_words(desc)
     if words:
         return True, "介紹提到" + "".join(f"「{w}」" for w in words[:3])
+    if hint:
+        return True, hint
     return False, None
 
 
 # ---------------------------------------------------------------- places
 
-TPE_DISTRICTS = "中正|大同|中山|松山|大安|萬華|信義|士林|北投|內湖|南港|文山"
-NTPC_DISTRICTS = ("板橋|三重|中和|永和|新莊|新店|樹林|鶯歌|三峽|淡水|汐止|瑞芳|土城|蘆洲|五股|泰山|林口|深坑|石碇|"
-                  "坪林|三芝|石門|八里|平溪|雙溪|貢寮|金山|萬里|烏來")
-_CITY = re.compile(r"臺北市|台北市|新北市")
-# 要帶「市／縣」：臺北市也有桃園街、金門街等以縣市命名的街道
-_OTHER_CITY = re.compile(r"(?:基隆|新竹|嘉義)市|(?:桃園|臺中|台中|臺南|台南|高雄)[市縣]|"
+# 收錄的縣市與其行政區（不含「區」字）
+CITIES = ("臺北市", "新北市", "桃園市", "臺中市", "臺南市")
+CITY_DISTRICTS = {
+    "臺北市": "中正|大同|中山|松山|大安|萬華|信義|士林|北投|內湖|南港|文山",
+    "新北市": "板橋|三重|中和|永和|新莊|新店|樹林|鶯歌|三峽|淡水|汐止|瑞芳|土城|蘆洲|五股|泰山|林口|深坑|石碇|"
+             "坪林|三芝|石門|八里|平溪|雙溪|貢寮|金山|萬里|烏來",
+    "桃園市": "桃園|中壢|平鎮|八德|楊梅|蘆竹|大溪|龜山|大園|觀音|新屋|龍潭|復興",
+    "臺中市": "中|東|南|西|北|北屯|西屯|南屯|太平|大里|霧峰|烏日|豐原|后里|石岡|東勢|和平|新社|潭子|大雅|神岡|"
+             "大肚|沙鹿|龍井|梧棲|清水|大甲|外埔|大安",
+    "臺南市": "中西|東|南|北|安平|安南|永康|歸仁|新化|左鎮|玉井|楠西|南化|仁德|關廟|龍崎|官田|麻豆|佳里|西港|七股|"
+             "將軍|學甲|北門|新營|後壁|白河|東山|六甲|下營|柳營|鹽水|善化|大內|山上|新市|安定",
+}
+_DISTRICT_CITIES: dict[str, list[str]] = {}
+for _city, _names in CITY_DISTRICTS.items():
+    for _d in _names.split("|"):
+        _DISTRICT_CITIES.setdefault(_d, []).append(_city)
+# 同名行政區（或與其他縣市同名，如新竹市東區、嘉義市西區、基隆市中正區）：地址沒寫縣市時，用座標判斷。
+# 值為各縣市該區的概略中心點（緯度, 經度），距離 _NEAR_KM 公里內才算。
+_AMBIGUOUS = {
+    "大安": {"臺北市": (25.026, 121.543), "臺中市": (24.347, 120.586)},
+    "東": {"臺中市": (24.137, 120.700), "臺南市": (22.982, 120.224)},
+    "南": {"臺中市": (24.115, 120.662), "臺南市": (22.958, 120.186)},
+    "北": {"臺中市": (24.160, 120.682), "臺南市": (23.007, 120.208)},
+    "西": {"臺中市": (24.141, 120.664)},
+}
+_NEAR_KM = 8.0
+_CITY = re.compile(r"(?:臺|台)北[市縣]|新北市|桃園[市縣]|(?:臺|台)中[市縣]|(?:臺|台)南[市縣]")
+_ABBR = re.compile(r"^(?:\d{3,6})?(北|中|南|桃)市")  # 「北市中正區…」「中市西屯區…」
+_ABBR_CITY = {"北": "臺北市", "中": "臺中市", "南": "臺南市", "桃": "桃園市"}
+# 要帶「市／縣」：臺北市也有金門街、高雄街等以縣市命名的街道
+_OTHER_CITY = re.compile(r"(?:基隆|新竹|嘉義)市|高雄[市縣]|"
                          r"(?:新竹|苗栗|彰化|南投|雲林|嘉義|屏東|宜蘭|花蓮|臺東|台東|澎湖|金門|連江)縣")
-_DISTRICT = re.compile(rf"^(?:\d{{3,6}})?(?:(?P<tpe>{TPE_DISTRICTS})|(?P<ntpc>{NTPC_DISTRICTS}))區")
+_DISTRICT = re.compile(r"^(?:\d{3,6})?(?P<d>" + "|".join(sorted(_DISTRICT_CITIES, key=len, reverse=True)) + r")區")
 
 
-def city_of(location: str | None, name: str | None = None, lng=None) -> str | None:
-    """'臺北市' / '新北市' / None。文化部資料常省略縣市，只寫「中正區八德路…」，改看行政區。"""
+def _norm_city(name: str) -> str:
+    """'台中市' / '臺中縣' -> '臺中市'；'臺北縣' -> '新北市'。"""
+    name = name.replace("台", "臺")
+    return {"臺北縣": "新北市", "桃園縣": "桃園市", "臺中縣": "臺中市", "臺南縣": "臺南市"}.get(name, name)
+
+
+def _float(v) -> float | None:
+    try:
+        return float(v) if v not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def city_of(location: str | None, name: str | None = None, lng=None, lat=None) -> str | None:
+    """收錄的縣市（臺北市、新北市、桃園市、臺中市、臺南市）或 None。
+
+    文化部資料常省略縣市，只寫「中正區八德路…」，這時改看行政區；各縣市都有的「東區」「南區」等，
+    以及與基隆、新竹、嘉義同名的行政區，再用座標判斷，沒有座標時不收（臺北市的中正、中山、信義、大安區除外）。
+    """
     loc = re.sub(r"\s+", "", squash(location))
     m = _CITY.search(loc)
     if m:
-        return "新北市" if m.group(0) == "新北市" else "臺北市"
-    if re.match(r"^(?:\d{3,6})?北市", loc):
-        return "臺北市"
+        return _norm_city(m.group(0))
+    m = _ABBR.match(loc)
+    if m:
+        return _ABBR_CITY[m.group(1)]
     if _OTHER_CITY.search(loc) or _OTHER_CITY.search(squash(name)):
         return None
     m = _DISTRICT.match(loc)
     if not m:
         return None
-    if m.group("ntpc"):
-        return "新北市"
-    try:  # 基隆市也有中正、中山、信義區：有經度時排除基隆（經度約 121.7）
-        if lng not in (None, "") and float(lng) > 121.66:
-            return None
-    except (TypeError, ValueError):
-        pass
-    return "臺北市"
+    district = m.group("d")
+    x, y = _float(lng), _float(lat)
+    if district in ("中正", "中山", "信義"):  # 基隆市也有：經度約 121.7 以東的是基隆
+        return None if x is not None and x > 121.66 else "臺北市"
+    if district in _AMBIGUOUS:
+        if x is None or y is None:
+            return "臺北市" if district == "大安" else None
+        best = min(_AMBIGUOUS[district].items(), key=lambda kv: distance_km(y, x, *kv[1]))
+        return best[0] if distance_km(y, x, *best[1]) <= _NEAR_KM else None
+    return _DISTRICT_CITIES[district][0]
 
 
 # ---------------------------------------------------------------- dates
@@ -194,15 +244,19 @@ def in_window(items: list[dict], today: date, horizon: date) -> list[dict]:
 
 # ---------------------------------------------------------------- records
 
-_DESC_LABEL = re.compile(r"^(日期|展期|展覽期間|展覽日期|時間|地點|地址)\s*[：:]")
+# 與展期、地點欄位重複，或只是工作人員名單的短行；以及只有段落標題的行
+_DESC_LABEL = re.compile(r"^(?:日期|展期|展覽期間|展覽日期|時間|地點|地址|策展人|策展團隊|展覽顧問|展覽監督|主辦單位|協辦單位|"
+                         r"指導單位|承辦單位|贊助單位)\s*[：:]")
+_DESC_HEADING = re.compile(r"^(?:展覽概述|展覽簡介|展覽介紹|展覽總說|展覽總論)\s*[：:]?\s*")
 
 
 def clean_desc(text: str | None) -> str | None:
-    """去掉與展期、地點欄位重複的開頭行。"""
+    """去掉與展期、地點欄位重複的開頭行、工作人員名單與段落標題。"""
     if not text:
         return None
     lines = [ln for ln in text.splitlines() if not (_DESC_LABEL.match(ln) and len(ln) <= 60)]
-    return truncate("\n".join(lines).strip(), DESC_LIMIT)
+    lines = [_DESC_HEADING.sub("", ln) for ln in lines]
+    return truncate("\n".join(ln for ln in lines if ln).strip(), DESC_LIMIT)
 
 
 _SALE_SCHEDULE = re.compile(r"啟售|開賣|開售|售票")
@@ -230,16 +284,16 @@ def safe_url(url: str | None) -> str | None:
 
 
 def make(venue: dict, source: str, native_id, title: str, *, start=None, end=None, place=None,
-         desc=None, url=None, fee=None, hours=None) -> dict:
+         desc=None, url=None, fee=None, hours=None, kid_hint=None) -> dict:
     title = squash(title)
     place = squash(place) or None
-    if place:  # 「松山文創園區 藝思空間」->「藝思空間」
+    if place:  # 「松山文創園區 藝思空間」->「藝思空間」；「綠美圖的各個角落」是一句話，保留原文
         for name in sorted({venue.get("name") or "", *(venue.get("aliases") or [])}, key=len, reverse=True):
-            if name and place.startswith(name):
-                place = place[len(name):].strip(" -–—_：:、") or None
+            if name and place.startswith(name) and not place[len(name):].startswith("的"):
+                place = place[len(name):].strip(" -–—_：:、｜|／/") or None
                 break
     desc = clean_desc(desc)
-    kid, why = kid_reason(venue, title, place, desc)
+    kid, why = kid_reason(venue, title, place, desc, kid_hint)
     return {
         "id": f"{source}-{native_id}",
         "source": source,
@@ -357,7 +411,7 @@ def nuxt_data(page: str):
 
 
 def _json(fx: Fetcher, url: str, **kw):
-    return json.loads(fx.request(url, **kw).lstrip("﻿"))
+    return json.loads(fx.request(url, **kw).lstrip("\ufeff"))
 
 
 def _text(fragment: str | None) -> str:
@@ -369,6 +423,13 @@ def _hash_id(text: str) -> str:
 
 
 # ---------------------------------------------------------------- 文化部藝文活動開放資料
+
+def culture_tab(name: str) -> str:
+    """文化部資料的場館分到哪個分頁：美術館與藝文空間為「藝術館」；博物館（「…工藝博物館」等）為「展覽」。"""
+    if "博物館" in name and "美術" not in name:
+        return "expo"
+    return "art" if ART_VENUE.search(name) else "expo"
+
 
 def _culture_venue_name(name: str | None) -> str:
     name = re.sub(r"=+$", "", squash(name)).strip()
@@ -392,7 +453,7 @@ def parse_culture(items: list, cfg: dict, category: str) -> list[dict]:
             continue
         show, city = None, None
         for s in it.get("showInfo") or []:
-            city = city_of(s.get("location"), s.get("locationName"), s.get("longitude"))
+            city = city_of(s.get("location"), s.get("locationName"), s.get("longitude"), s.get("latitude"))
             if city:
                 show = s
                 break
@@ -409,12 +470,12 @@ def parse_culture(items: list, cfg: dict, category: str) -> list[dict]:
                 name, place = institution, name or None
                 break
         covered = next((v for v in venues if any(a in name for a in (v.get("aliases") or [v["name"]]))), None)
-        if covered:
-            venue, place = covered, (name if name != covered["name"] else None)
+        if covered:  # 依地址補上機構名稱時，原本的場地名稱（「第一特展室」）就是展區
+            venue, place = covered, place or (name if name != covered["name"] else None)
         else:
-            if addr and not _CITY.search(addr):
-                addr = city + re.sub(r"^(?:\d{3,6})?北市", "", addr)
-            venue = {"id": None, "name": name or addr or city, "tab": "art" if ART_VENUE.search(name) else "expo",
+            if addr and not _CITY.search(addr):  # 「中正區八德路…」「中市西屯區…」補上完整縣市名稱
+                addr = city + _ABBR.sub("", re.sub(r"^\d{3,6}(?=\D)", "", addr))
+            venue = {"id": None, "name": name or addr or city, "tab": culture_tab(name),
                      "city": city, "address": addr or None}
         url = squash(it.get("sourceWebPromote")) or squash(it.get("webSales"))
         if not safe_url(url):
@@ -423,7 +484,7 @@ def parse_culture(items: list, cfg: dict, category: str) -> list[dict]:
         rec = make(venue, CULTURE, uid, title,
                    start=slash_date(it.get("startDate")), end=slash_date(it.get("endDate")),
                    place=place, desc=strip_tags(it.get("descriptionFilterHtml")), url=url, fee=fee_text(price))
-        if SHOP.search(title) and not rec["kid"]:
+        if (SHOP.search(title) and not rec["kid"]) or TICKET.search(title):
             continue
         out.append(rec)
     return out
@@ -588,12 +649,17 @@ def scrape_songshan(fx: Fetcher, venue: dict, today: date, horizon: date, log) -
     return out
 
 
-# ---------------------------------------------------------------- 國立中正紀念堂
+# ---------------------------------------------------------------- 文化部所屬機關網站（中正紀念堂、國美館）
 
 _FREE_MARK = re.compile(r"[（(]\s*免費參觀\s*[）)]")
 
 
-def parse_cksmh(page: str, venue: dict, base: str) -> list[dict]:
+def parse_moc(page: str, venue: dict, base: str) -> list[dict]:
+    """文化部所屬機關網站共用的「活動訊息」圖文列表（國立中正紀念堂、國立臺灣美術館）。
+
+    線上展覽，以及設定檔 skipPlaces 列出的館外展出地點（例如國美館在機場、臺北的展覽）不收錄。
+    """
+    skip = re.compile(venue["skipPlaces"]) if venue.get("skipPlaces") else None
     out = []
     for m in re.finditer(r'<a\s+href="([^"]+)"\s+class="div-activity"\s+title="([^"]*)"(.*?)</a>', page, re.S):
         href, raw_title, body = m.groups()
@@ -613,10 +679,21 @@ def parse_cksmh(page: str, venue: dict, base: str) -> list[dict]:
         where = re.search(r'class="activity-season">(.*?)</p>', body, re.S)
         start, end = parse_period(_text(when.group(1))) if when else (None, None)
         place = re.sub(r"^地點\s*[：:]\s*", "", _text(where.group(1))) if where else None
-        out.append(make(venue, "ex-cksmh", act.group(1) if act else _hash_id(title), title, start=start, end=end,
-                        place=place, desc=desc or None, url=url, fee="免費" if free else None))
-    if not out and "div-activity" not in page and "最新展覽" not in page:
-        raise ValueError("中正紀念堂展覽列表格式改變")
+        if ONLINE.search(title) or ONLINE.search(place or "") or (skip and skip.search(place or "")):
+            continue
+        out.append(make(venue, f"ex-{venue['id']}", act.group(1) if act else _hash_id(title), title,
+                        start=start, end=end, place=place, desc=desc or None, url=url,
+                        fee="免費" if free else None))
+    headings = venue.get("headings") or ["最新展覽"]
+    if not out and "div-activity" not in page and not any(h in page for h in headings):
+        raise ValueError(f"{venue['name']}展覽列表格式改變")
+    return out
+
+
+def scrape_moc(fx: Fetcher, venue: dict, log) -> list[dict]:
+    out = []
+    for url in venue.get("urls") or [venue["url"]]:  # 國美館：當期展覽、展覽預告
+        out += parse_moc(fx.request(url), venue, url)
     return out
 
 
@@ -702,6 +779,221 @@ def parse_juming(page: str, venue: dict) -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------- 國立自然科學博物館
+
+def parse_nmns(page: str, venue: dict, base: str) -> list[dict]:
+    out = []
+    for m in re.finditer(r'<div class="h4">\s*<a href="([^"]*/(Exhibition-\d+)/?)"[^>]*>(.*?)</a>\s*</div>\s*'
+                         r'<ul class="exhibits_text">(.*?)</ul>', page, re.S):
+        href, xid, raw_title, info = m.groups()
+        title = _text(raw_title)
+        if not title:
+            continue
+
+        def li(cls: str) -> str | None:
+            x = re.search(rf'<li class="{cls}">(.*?)</li>', info, re.S)
+            return _text(x.group(1)) or None if x else None
+
+        start, end = parse_period(li("calendar-icon"))
+        out.append(make(venue, "ex-nmns", xid, title, start=start, end=end, place=li("map-icon"),
+                        hours=li("clock-icon"), url=urllib.parse.urljoin(base, href)))
+    if not out and "exhibits_text" not in page and "page-display" not in page:
+        raise ValueError("科博館展覽列表格式改變")
+    return out
+
+
+# ---------------------------------------------------------------- 臺南市美術館
+
+_HANGUL = re.compile(r"[\uac00-\ud7af]")
+_KANA = re.compile(r"[\u3040-\u30ff]")
+
+
+_CJK = re.compile(r"[\u4e00-\u9fff]")
+
+
+def zh_title(text: str | None) -> str:
+    """去掉中英並列文字的英文部分：「搜查記：警察異能館 Investigation Chronicles」->「搜查記：警察異能館」，
+    「16 核心展館 + 16 衛星展館╱16 Main Venues…」->「16 核心展館 + 16 衛星展館」。"""
+    text = squash(text)
+    parts = [x for x in re.split(r"\s*[╱／|｜]\s*", text) if _CJK.search(x)]
+    head = "／".join(parts) if parts else text
+    head = re.sub(r"(?<=[\u4e00-\u9fff」』）)])\s+[A-Za-z][\x20-\x7e’‘“”–—]*$", "", head).strip()
+    return head or text
+
+
+def parse_tnam_list(page: str, base: str) -> tuple[list[dict], int]:
+    if "display-item" not in page and "unit_title" not in page:
+        raise ValueError("南美館展覽列表格式改變")
+    out, seen = [], set()
+    for m in re.finditer(r'<a class="display-item" href="([^"]*exhibition/detail/(\d+))"[^>]*>(.*?)</a>', page, re.S):
+        href, xid, body = m.groups()
+        if xid in seen:  # 同一檔展覽在大圖區與列表區各出現一次
+            continue
+        seen.add(xid)
+        subject = re.search(r'<div class="subject">(.*?)</div>', body, re.S)
+        title = _text(subject.group(1)) if subject else ""
+        if not title or _HANGUL.search(title) or len(_KANA.findall(title)) >= 3:
+            continue  # 日文、韓文版的同一檔展覽
+        dates = re.findall(r'<span class="date[^"]*">([^<]*)</span>', body)
+        place = re.search(r'<div class="location">(.*?)</div>', body, re.S)
+        out.append({"id": xid, "title": zh_title(title), "url": urllib.parse.urljoin(base, href),
+                    "start": slash_date(dates[0]) if dates else None,
+                    "end": slash_date(dates[1]) if len(dates) > 1 else None,
+                    "place": (zh_title(_text(place.group(1))) or None) if place else None})
+    last = max([int(x) for x in re.findall(r"[?&]page=(\d+)", page)] or [1])
+    return out, last
+
+
+def parse_tnam_detail(page: str) -> str | None:
+    intro = re.search(r'<div class="intro">(.*?)</div>', page, re.S)  # 第一段是展覽介紹（其後是藝術家、工作人員名單）
+    if intro and strip_tags(intro.group(1)):
+        return strip_tags(intro.group(1))
+    meta = re.search(r'<meta name="description" content="([^"]*)"', page)
+    return squash(meta.group(1)) if meta else None
+
+
+def scrape_tnam(fx: Fetcher, venue: dict, today: date, horizon: date, log) -> list[dict]:
+    items: list[dict] = []
+    for url in venue["urls"]:  # 當期展覽、展覽預告
+        found, pages = parse_tnam_list(fx.request(url), venue["base"])
+        for n in range(2, min(pages, venue.get("maxPages", 3)) + 1):
+            found += parse_tnam_list(fx.request(f"{url}?page={n}"), venue["base"])[0]
+        items += found
+    out, seen = [], set()
+    for it in in_window(items, today, horizon):
+        if it["id"] in seen:
+            continue
+        seen.add(it["id"])
+        desc = None
+        if len(seen) <= venue.get("maxDetails", 12):
+            try:
+                desc = parse_tnam_detail(fx.request(it["url"]))
+            except Exception as exc:  # noqa: BLE001 - 介紹頁失敗不影響列表
+                log(f"  ! 南美館展覽介紹讀取失敗：{it['title']}（{exc}）")
+        out.append(make(venue, "ex-tnam", it["id"], it["title"], start=it["start"], end=it["end"],
+                        place=it["place"], desc=desc, url=it["url"]))
+    return out
+
+
+# ---------------------------------------------------------------- 國立臺灣歷史博物館
+
+def parse_nmth(page: str, venue: dict, base: str) -> list[dict]:
+    out = []
+    for m in re.finditer(r'<a\s+href="([^"]*News_Content2\.aspx\?[^"]*?s=(\d+)[^"]*)"[^>]*?\stitle="([^"]*)"[^>]*>(.*?)</a>',
+                         page, re.S):
+        href, sid, raw_title, body = m.groups()
+        title = squash(raw_title)
+        if not title:
+            continue
+
+        def column(label: str) -> str:
+            x = re.search(rf"<span>\s*{label}\s*</span>(.*?)</div>", body, re.S)
+            return _text(x.group(1)) if x else ""
+
+        desc = re.search(r'<div class="p">(.*?)</div>', body, re.S)
+        start, end = parse_period(column("日期"))
+        out.append(make(venue, "ex-nmth", sid, title, start=start, end=end, place=column("地點") or None,
+                        desc=re.sub(r"(?:\.{3}|…)$", "…", strip_tags(desc.group(1))) if desc else None,
+                        url=urllib.parse.urljoin(base, href.replace("&amp;", "&"))))
+    if not out and not any(h in page for h in venue.get("headings") or ["當期特展"]):
+        raise ValueError("臺史博展覽列表格式改變")
+    return out
+
+
+# ---------------------------------------------------------------- 臺中市立美術館
+
+def tcam_date(value) -> str | None:
+    v = squash(str(value or ""))
+    return v if re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) else None
+
+
+def parse_tcam_list(data) -> list[dict]:
+    posts = ((data or {}).get("data") or {}).get("posts") if isinstance(data, dict) else None
+    if posts is None:
+        raise ValueError("中美館回應格式改變（缺少 posts）")
+    out = []
+    for r in posts:
+        if not isinstance(r, dict):
+            continue
+        slug, title = squash(r.get("url")), squash(r.get("title"))
+        if not slug or not title:
+            continue
+        cats = [squash(c.get("name")) for c in r.get("category") or [] if isinstance(c, dict)]
+        out.append({"id": slug, "title": title, "start": tcam_date(r.get("open_date")),
+                    "end": tcam_date(r.get("end_date")), "place": squash(r.get("location")) or None,
+                    "categories": [c for c in cats if c]})
+    return out
+
+
+def parse_tcam_detail(data) -> dict:
+    page = (((data or {}).get("data") or {}).get("pageData") or {}) if isinstance(data, dict) else {}
+    info = page.get("info_data") or {}
+    blocks = (page.get("exhibition_content") or {}).get("article_builder") or []
+    text = next((b.get("cotent") or b.get("content") for b in blocks
+                 if isinstance(b, dict) and b.get("acf_fc_layout") == "editor"), None)
+    cats = [squash(c.get("name")) for c in info.get("categories") or [] if isinstance(c, dict)]
+    return {"desc": strip_tags(text) if text else None, "categories": cats}
+
+
+def scrape_tcam(fx: Fetcher, venue: dict, today: date, horizon: date, log) -> list[dict]:
+    items: list[dict] = []
+    for kind in ("current", "upcoming"):
+        query = urllib.parse.urlencode({"lang": "zh", "sort": kind, "categories": "exhibition-type",
+                                        "page": 1, "posts_per_page": 30})
+        items += parse_tcam_list(_json(fx, f"{venue['api']}/exhibition-post?{query}"))
+    kid_cats = venue.get("kidCategories") or {}
+    out, seen = [], set()
+    for it in in_window(items, today, horizon):
+        if it["id"] in seen:
+            continue
+        seen.add(it["id"])
+        slug = urllib.parse.quote(urllib.parse.unquote(it["id"]), safe="-_.~")
+        detail = {}
+        if len(seen) <= venue.get("maxDetails", 12):
+            try:
+                detail = parse_tcam_detail(_json(fx, f"{venue['api']}/exhibition/{slug}"))
+            except Exception as exc:  # noqa: BLE001
+                log(f"  ! 中美館展覽介紹讀取失敗：{it['title']}（{exc}）")
+        cats = it["categories"] + (detail.get("categories") or [])  # 列表與介紹頁的展覽分類
+        hint = next((kid_cats[c] for c in cats if c in kid_cats), None)
+        out.append(make(venue, "ex-tcam", it["id"], it["title"], start=it["start"], end=it["end"],
+                        place=it["place"], desc=detail.get("desc"), kid_hint=hint,
+                        url=f"https://www.tcam.museum/zh/exhibition/{slug}"))
+    return out
+
+
+# ---------------------------------------------------------------- 桃園市立美術館
+
+_NEXT = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
+
+
+def parse_tmofa(page: str, venue: dict, today: date) -> list[dict]:
+    """官網首頁內嵌的最新展覽（展覽列表頁有防護驗證，只讀首頁）。各分館依 branches 設定地址與親子判斷。"""
+    m = _NEXT.search(page or "")
+    data = json.loads(m.group(1)) if m else {}
+    home = ((((data.get("props") or {}).get("pageProps") or {}).get("initialReduxState") or {}).get("home") or {})
+    rows = home.get("exhibition")
+    if not isinstance(rows, list):
+        raise ValueError("桃園市立美術館首頁格式改變（找不到展覽）")
+    out = []
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        title = squash(r.get("title"))
+        if r.get("lang") != "ch" or not title:
+            continue
+        branch = squash((r.get("museum") or {}).get("title")) or squash(r.get("location"))
+        cfg = (venue.get("branches") or {}).get(branch)
+        here = dict(venue, name=branch, **cfg) if cfg else venue
+        start, end = utc_iso_date(r.get("show_start")), utc_iso_date(r.get("show_end"))
+        url = venue["upcomingUrl"] if start and start > today.isoformat() else venue["listUrl"]
+        place = squash(r.get("location"))
+        out.append(make(here, "ex-tmofa", r.get("id"), title, start=start, end=end,
+                        place=None if place == here["name"] else place or None,
+                        desc=strip_tags(r.get("content")), url=url))
+    return out
+
+
 # ---------------------------------------------------------------- entry points
 
 def labels(cfg: dict) -> dict[str, str]:
@@ -727,14 +1019,24 @@ def scrape(src: str, fx: Fetcher, cfg: dict, today: date, horizon: date, log) ->
             items = scrape_huashan(fx, venue, today, horizon, log)
         elif vid == "songshan":
             items = scrape_songshan(fx, venue, today, horizon, log)
-        elif vid == "cksmh":
-            items = parse_cksmh(fx.request(venue["url"]), venue, venue["url"])
+        elif vid in ("cksmh", "ntmofa"):
+            items = scrape_moc(fx, venue, log)
         elif vid == "ntsec":
             items = parse_ntsec(fx.request(venue["url"]), venue, venue["url"])
         elif vid == "ntcam":
             items = scrape_ntcam(fx, venue, log)
         elif vid == "juming":
             items = parse_juming(fx.request(venue["url"]), venue)
+        elif vid == "nmns":
+            items = parse_nmns(fx.request(venue["url"]), venue, venue["url"])
+        elif vid == "tnam":
+            items = scrape_tnam(fx, venue, today, horizon, log)
+        elif vid == "nmth":
+            items = parse_nmth(fx.request(venue["url"]), venue, venue["url"])
+        elif vid == "tcam":
+            items = scrape_tcam(fx, venue, today, horizon, log)
+        elif vid == "tmofa":
+            items = parse_tmofa(fx.request(venue["url"]), venue, today)
         else:
             raise ValueError(f"沒有 {vid} 的擷取程式")
     items = in_window(items, today, horizon)

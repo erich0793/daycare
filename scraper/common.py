@@ -70,7 +70,8 @@ class Fetcher:
             except urllib.error.HTTPError as exc:
                 self._last[host] = time.monotonic()
                 last_err = exc
-                if 400 <= exc.code < 500 and exc.code != 429:
+                # 4xx（429 除外）與轉址迴圈（3xx，多半是網站的防護驗證）重試也不會成功，不再重複請求
+                if 300 <= exc.code < 500 and exc.code != 429:
                     break
             except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
                 self._last[host] = time.monotonic()
@@ -94,17 +95,72 @@ def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return 2 * r * math.asin(math.sqrt(a))
 
 
-def nearby(locations: list[dict], lat, lng, factor: float = 1.0) -> list[dict]:
-    """Return [{loc, km}] for locations whose radius (x factor) covers the point."""
+_ADDR = re.compile(r"^(?P<city>[\u4e00-\u9fff]{2}[市縣])?(?P<district>[\u4e00-\u9fff]{1,3}?區)")
+# 只有一個縣市有的行政區名（地址沒寫縣市時也能確定）；東、西、南、北區等同名的要再看座標
+_SHARED_DISTRICTS = {"東區", "西區", "南區", "北區", "中正區", "中山區", "信義區", "大安區"}
+AREA_MAX_KM = 40.0  # 以行政區界定的地點：地址符合但座標離中心點超過這個距離時，視為座標有誤
+
+
+def area_match(loc: dict, address: str | None) -> bool | None:
+    """地點以行政區界定（設定 districts）時，地址是否在範圍內。
+
+    True：地址寫明在範圍內的行政區；False：寫明在其他縣市或其他行政區；
+    None：看不出來（沒有地址、沒寫行政區，或只寫各縣市都有的「北區」等），改用半徑判斷。
+    """
+    addr = re.sub(r"\s+", "", address or "").replace("台", "臺")
+    m = _ADDR.match(re.sub(r"^\d{3,6}", "", addr))
+    if not m:
+        return None
+    city, district = m.group("city"), m.group("district")
+    if city and city != loc.get("city"):
+        return False
+    if district not in loc["districts"]:
+        return False
+    if city or district not in _SHARED_DISTRICTS:
+        return True
+    return None
+
+
+def nearby(locations: list[dict], lat, lng, factor: float = 1.0, address: str | None = None) -> list[dict]:
+    """Return [{loc, km}] for locations whose radius (x factor) covers the point.
+
+    設定 districts 的地點（例如舊臺中市區）以地址的行政區判斷；地址看不出行政區時才用半徑。
+    """
     out = []
     if lat is None or lng is None:
         return out
     for loc in locations:
         km = distance_km(loc["lat"], loc["lng"], lat, lng)
-        if km <= loc["radiusKm"] * factor:
-            out.append({"loc": loc["id"], "km": round(km, 2)})
+        hit = area_match(loc, address) if loc.get("districts") else None
+        if hit is False or (hit is None and km > loc["radiusKm"] * factor) or (hit and km > AREA_MAX_KM):
+            continue
+        out.append({"loc": loc["id"], "km": round(km, 2)})
     out.sort(key=lambda x: x["km"])
     return out
+
+
+def twd97_to_wgs84(x: float, y: float) -> tuple[float, float]:
+    """TWD97 二度分帶（TM2，中央經線 121 度）座標 -> WGS84 (緯度, 經度)。"""
+    a, b = 6378137.0, 6356752.314245
+    k0, lng0, dx = 0.9999, math.radians(121), 250000.0
+    e = math.sqrt(1 - (b / a) ** 2)
+    x -= dx
+    mu = (y / k0) / (a * (1 - e ** 2 / 4 - 3 * e ** 4 / 64 - 5 * e ** 6 / 256))
+    e1 = (1 - math.sqrt(1 - e ** 2)) / (1 + math.sqrt(1 - e ** 2))
+    fp = (mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * math.sin(2 * mu)
+          + (21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32) * math.sin(4 * mu)
+          + (151 * e1 ** 3 / 96) * math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * math.sin(8 * mu))
+    e2 = (e * a / b) ** 2
+    c1, t1 = e2 * math.cos(fp) ** 2, math.tan(fp) ** 2
+    r1 = a * (1 - e ** 2) / (1 - e ** 2 * math.sin(fp) ** 2) ** 1.5
+    n1 = a / math.sqrt(1 - e ** 2 * math.sin(fp) ** 2)
+    d = x / (n1 * k0)
+    lat = fp - (n1 * math.tan(fp) / r1) * (
+        d ** 2 / 2 - (5 + 3 * t1 + 10 * c1 - 4 * c1 ** 2 - 9 * e2) * d ** 4 / 24
+        + (61 + 90 * t1 + 298 * c1 + 45 * t1 ** 2 - 3 * c1 ** 2 - 252 * e2) * d ** 6 / 720)
+    lng = lng0 + (d - (1 + 2 * t1 + c1) * d ** 3 / 6
+                  + (5 - 2 * c1 + 28 * t1 - 3 * c1 ** 2 + 8 * e2 + 24 * t1 ** 2) * d ** 5 / 120) / math.cos(fp)
+    return math.degrees(lat), math.degrees(lng)
 
 
 def all_distances(locations: list[dict], lat, lng) -> list[dict]:
@@ -149,6 +205,15 @@ def to_int(text) -> int | None:
         return None
     m = re.search(r"-?\d+", str(text).replace(",", ""))
     return int(m.group()) if m else None
+
+
+def safe_float(value) -> float | None:
+    """'212160.84' -> 212160.84；空值或格式不符時為 None。"""
+    try:
+        f = float(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
 
 
 # ---------------------------------------------------------------- ages (months)

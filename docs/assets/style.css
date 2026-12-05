@@ -4,7 +4,7 @@
    COLOUR  sunny yellow band, white ground, navy ink; tomato = 可報名, sky = 尚未開放, grey = 額滿/截止
    TYPE    Huninn (粉圓) for title, dates and times + Noto Sans TC for text
    LAYOUT  laptop: band (title, view tabs, place chips, strip) over schedule list + reminder column; phone: title, tabs, chips, strip, filters, list
-   EXPO    雙北展覽／雙北藝術館 tabs: same band and stickers; exhibitions as cards grouped 展出中 / 即將開展, yellow sticker = 親子相關 reason */
+   EXPO    展覽／藝術館 tabs: same band and stickers; exhibitions as cards grouped 展出中 / 即將開展, yellow sticker = 親子相關 reason */
 
 :root {
   --bg: #ffffff; --ink: #1E2340; --muted: #555b76; --line: #e7e2d2;
@@ -54,7 +54,7 @@ h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -.01e
 .meta { font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .meta b { font-weight: 700; }
 
-/* view tabs: 親子館活動｜雙北展覽｜雙北藝術館 */
+/* view tabs: 親子活動｜展覽｜藝術館 */
 .views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; max-width: 640px; margin: 18px 0 0; padding: 4px; border-radius: 20px; background: var(--band-card); border: 1.5px solid var(--band-line); }
 .view { display: grid; justify-items: center; align-content: center; min-height: 56px; padding: 6px 8px; border-radius: 16px; color: var(--band-ink); text-decoration: none; text-align: center; line-height: 1.25; }
 .view b { font-family: "Huninn", "Noto Sans TC", "PingFang TC", sans-serif; font-weight: 400; font-size: clamp(17px, 2.2vw, 20px); white-space: nowrap; }
@@ -193,7 +193,7 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .vb { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
 .vb .btn { min-height: 40px; font-size: 14px; padding: 6px 12px; }
 
-/* ---------- 雙北展覽、雙北藝術館 ---------- */
+/* ---------- 展覽、藝術館 ---------- */
 .x-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .x-head h2 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.1; }
 .x-lead { margin-top: 8px; color: var(--muted); max-width: 72ch; }

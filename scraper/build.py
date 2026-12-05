@@ -12,7 +12,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from . import culture, exhibitions, hsinyi, library, newtaipei, taipei
+from . import culture, exhibitions, hsinyi, library, newtaipei, taichung, taipei
 from .common import Fetcher, all_distances, nearby, now_tw, today_tw
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +20,7 @@ SOURCE_LABELS = {
     "taipei": "台北育兒網（臺北市親子館）",
     "ntpc": "新北育兒資訊網（新北市親子館）",
     "hsinyi": "信誼好好生活廣場（信誼小太陽親子館）",
+    "tc": "臺中市政府資料開放平台（臺中市親子館名冊，不含活動）",
     "culture": "文化部藝文活動開放資料（親子展演）",
     "lib-ntpc": "新北市立圖書館（活動報名網、說故事公告）",
     "lib-tpml": "臺北市立圖書館（每月藝文活動表）",
@@ -191,6 +192,21 @@ def run(args) -> int:
     else:
         ev.skipped("hsinyi")
 
+    # --- 臺中市親子館（只有場館名冊，沒有活動）------------------------------------
+    tc_venues = [v for v in prev_venues.get("venues") or [] if v.get("source") == "tc"]
+    if "tc" in selected and "taichung" in cfg:
+        log("臺中市親子館（名冊）…")
+        try:
+            tc_venues = taichung.scrape(fx, cfg["taichung"], locations, log)
+            ev.succeeded("tc", [])
+        except Exception as exc:  # noqa: BLE001
+            log(f"  ! 臺中來源失敗：{exc}")
+            failed.append("tc")
+            ev.failed("tc", str(exc))
+    else:
+        ev.skipped("tc")
+    ev.status["tc"]["count"] = len(tc_venues)  # 這個來源以場館數計
+
     # --- 文化部親子展演 -----------------------------------------------------
     if "culture" in selected:
         log("文化部親子展演…")
@@ -223,7 +239,7 @@ def run(args) -> int:
             ev.failed(src, str(exc))
             lib_venues.extend(previous)
 
-    # --- 雙北展覽、雙北藝術館 -----------------------------------------------------
+    # --- 展覽、藝術館 -------------------------------------------------------------
     expo_horizon = today + timedelta(days=xcfg.get("horizonDays", 180))
     ex = Sources(load_json(out_dir / "exhibitions.json"), "exhibitions", expo_labels,
                  lambda e: (e.get("end") or "9999-12-31") >= today.isoformat(), stamp)
@@ -248,6 +264,11 @@ def run(args) -> int:
         v["distances"] = all_distances(locations, v["lat"], v["lng"])
         v["near"] = nearby(locations, v["lat"], v["lng"])
         venues.append(v)
+    for v in tc_venues:  # 舊臺中市區以地址的行政區判斷
+        v["distances"] = all_distances(locations, v["lat"], v["lng"])
+        v["near"] = nearby(locations, v["lat"], v["lng"], address=v.get("address"))
+        if v["near"]:
+            venues.append(v)
     used = {e.get("venueId") for e in ev.records}
     for v in lib_venues:  # 圖書館只列出有收錄活動的分館
         if v["id"] in used and v["id"] not in {x["id"] for x in venues}:
@@ -305,9 +326,9 @@ def main(argv=None) -> int:
     p.add_argument("--config", default=str(ROOT / "config" / "sites.json"))
     p.add_argument("--out", default=str(ROOT / "docs" / "data"))
     p.add_argument("--sources", default="",
-                   help="逗號分隔的來源：taipei,ntpc,hsinyi,culture,lib-ntpc,lib-tpml 與展覽 ex-culture,ex-tfam,"
-                        "ex-ntcam,ex-juming,ex-huashan,ex-songshan,ex-cksmh,ex-ntsec；events、exhibitions 代表整組"
-                        "（預設全部）")
+                   help="逗號分隔的來源：taipei,ntpc,hsinyi,tc,culture,lib-ntpc,lib-tpml 與展覽 ex-culture,ex-tfam,"
+                        "ex-ntcam,ex-juming,ex-huashan,ex-songshan,ex-cksmh,ex-ntsec,ex-tmofa,ex-ntmofa,ex-tcam,"
+                        "ex-nmns,ex-tnam,ex-nmth；events、exhibitions 代表整組（預設全部）")
     p.add_argument("--delay", type=float, default=0.6, help="同一主機兩次請求的最小間隔秒數")
     p.add_argument("--dry-run", action="store_true", help="只抓取與統計，不寫檔")
     p.add_argument("--strict", action="store_true", help="任一來源失敗即以非零狀態結束")

@@ -10,9 +10,11 @@ from unittest import mock
 
 from scraper import build
 from scraper.common import TW
+from scraper.exhibitions import CITIES
 from tests.fakes import FakeFetcher
 
 ROOT = Path(__file__).resolve().parent.parent
+LOCATIONS = json.loads((ROOT / "config" / "sites.json").read_text(encoding="utf-8"))["locations"]
 FROZEN_DAY = date(2026, 12, 3)
 FROZEN_NOW = datetime(2026, 12, 3, 12, 40, tzinfo=TW)
 
@@ -61,6 +63,26 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(by_id["paid-hsinyi-sun"]["type"], "paid")
         self.assertEqual([n["loc"] for n in by_id["paid-papark-tucheng"]["near"]], ["tucheng", "banqiao"])
         self.assertTrue(all(v.get("near") for v in venues["venues"]), "every venue is near some location")
+        self.assertEqual([loc["id"] for loc in venues["locations"]], [loc["id"] for loc in LOCATIONS])
+
+    def test_taichung_venues(self):
+        self.assertEqual(run_build(self.out), 0)
+        status = self.load("events.json")["sources"]["tc"]
+        self.assertEqual((status["ok"], status["count"]), (True, 3), "the source is counted in venues")
+        tc = [v for v in self.load("venues.json")["venues"] if v["source"] == "tc"]
+        self.assertEqual([v["name"] for v in tc], ["北區親子館", "西屯親子館", "南區親子館"])
+        self.assertTrue(all([n["loc"] for n in v["near"]] == ["taichung"] and v["noEvents"] for v in tc))
+
+        self.assertEqual(run_build(self.out, fail=("newdatacenter.taichung.gov.tw",)), 0)
+        status = self.load("events.json")["sources"]["tc"]
+        self.assertEqual((status["ok"], status["count"]), (False, 3))
+        kept = [v["name"] for v in self.load("venues.json")["venues"] if v["source"] == "tc"]
+        self.assertEqual(kept, ["北區親子館", "西屯親子館", "南區親子館"], "the previous list is kept")
+
+        self.assertEqual(run_build(self.out, "--sources", "ntpc"), 0)
+        status = self.load("events.json")["sources"]["tc"]
+        self.assertEqual((status["ok"], status["count"]), (False, 3), "a partial run carries the status over")
+        self.assertEqual(len([v for v in self.load("venues.json")["venues"] if v["source"] == "tc"]), 3)
 
     def test_library_venues(self):
         self.assertEqual(run_build(self.out), 0)
@@ -71,7 +93,7 @@ class BuildTests(unittest.TestCase):
         self.assertIn("臺北市立圖書館總館", libs)
         main = libs["新北市立圖書館總館"]
         self.assertEqual([n["loc"] for n in main["near"]], ["banqiao"], "the 板橋 tab lists 新北市立圖書館總館")
-        self.assertEqual(len(main["distances"]), 6)
+        self.assertEqual(len(main["distances"]), len(LOCATIONS))
         used = {e.get("venueId") for e in events["events"]}
         self.assertTrue(all(v["id"] in used for v in libs.values()), "only branches with activities are listed")
         self.assertEqual(events["sources"]["lib-ntpc"]["label"], "新北市立圖書館（活動報名網、說故事公告）")
@@ -101,11 +123,15 @@ class BuildTests(unittest.TestCase):
         ids = [e["id"] for e in items]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual({e["tab"] for e in items}, {"expo", "art"})
-        self.assertTrue(all(e["city"] in ("臺北市", "新北市") for e in items))
+        self.assertEqual({e["city"] for e in items}, set(CITIES), "臺北、新北、桃園、臺中、臺南")
         self.assertTrue(all(e.get("end", "9999") >= "2026-12-03" for e in items), "finished exhibitions are dropped")
-        self.assertEqual(len(items), 30)
+        self.assertEqual(len(items), 44)
+        self.assertEqual({e["source"] for e in items}, set(doc["sources"]), "every source contributes")
         kid = {e["title"]: (e["tab"], e["kidWhy"]) for e in items if e.get("kid")}
-        self.assertEqual(len(kid), 12)
+        self.assertEqual(len(kid), 20)
+        self.assertEqual(kid["巴魯巴的謎題"], ("art", "兒童美術館展覽（以兒童與親子為對象）"))
+        self.assertEqual(kid["角落任務"], ("art", "中美館藝術教育展（全齡互動）"))
+        self.assertEqual(kid["聖誕．紅妝花展"], ("expo", "科博館特展（自然科學教育，適合親子）"))
         self.assertEqual(kid["I Spy Love，發現愛"], ("art", "兒童展區：兒童藝術教育中心"))
         self.assertEqual(kid["TOMICA & PLARAIL交通慶典 in TAIPEI"], ("expo", "兒童向主題「TOMICA」"))
         self.assertTrue(all("kidWhy" not in e for e in items if not e.get("kid")))
@@ -196,7 +222,8 @@ class BuildTests(unittest.TestCase):
         everything = ("welfare.gov.taipei", "lovebaby.sw.ntpc.gov.tw", "store.kimy.com.tw", "cloud.culture.tw",
                       "www.tfam.museum", "ntcart.museum", "juming.org.tw", "huashan1914.com",
                       "songshanculturalpark.org", "cksmh.gov.tw", "ntsec.gov.tw", "library.ntpc.gov.tw",
-                      "data.taipei")
+                      "data.taipei", "newdatacenter.taichung.gov.tw", "tmofa.tycg.gov.tw", "ntmofa.gov.tw",
+                      "tcam.museum", "nmns.edu.tw", "tnam.museum", "nmth.gov.tw")
         self.assertEqual(run_build(self.out, fail=everything), 2)
         self.assertEqual(run_build(self.out, "--sources", "ex-tfam", fail=("www.tfam.museum",)), 2,
                          "every selected source failed")

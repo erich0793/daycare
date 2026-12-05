@@ -1,4 +1,4 @@
-"""雙北展覽／雙北藝術館：解析、親子判斷、去除重複（tests/fixtures/expo_* 為官網資料的精簡樣本）。"""
+"""展覽／藝術館（臺北、新北、桃園、臺中、臺南）：解析、親子判斷、去除重複（tests/fixtures/expo_* 為官網資料的精簡樣本）。"""
 from __future__ import annotations
 
 import json
@@ -67,16 +67,37 @@ class CityTests(unittest.TestCase):
         self.assertEqual(X.city_of("100台北市中正區"), "臺北市")
         self.assertEqual(X.city_of("新北市板橋區文化路一段266號"), "新北市")
         self.assertEqual(X.city_of("北市民生東路二段24號"), "臺北市")
+        self.assertEqual(X.city_of("桃園市中壢區中大路300號"), "桃園市")
+        self.assertEqual(X.city_of("臺中市西區五權西路一段2號"), "臺中市")
+        self.assertEqual(X.city_of("700台南市中西區忠義路二段1號"), "臺南市")
+        self.assertEqual(X.city_of("臺中縣豐原區"), "臺中市", "former county names")
+        self.assertEqual(X.city_of("中市西屯區市政北七路100號"), "臺中市")
+        self.assertEqual(X.city_of("70041南市中西區"), "臺南市")
+        self.assertEqual(X.city_of("桃市桃園區縣府路21號"), "桃園市")
 
     def test_district_only(self):
         self.assertEqual(X.city_of("中正區八德路一段一號"), "臺北市")
         self.assertEqual(X.city_of("10048中正區中山南路21號"), "臺北市")
         self.assertEqual(X.city_of("板橋區縣民大道二段7號"), "新北市")
         self.assertEqual(X.city_of("中正區桃園街10號"), "臺北市", "a street named after another city")
+        self.assertEqual(X.city_of("西屯區中科路2201號"), "臺中市")
+        self.assertEqual(X.city_of("安平區光州路1號"), "臺南市")
+        self.assertEqual(X.city_of("中壢區中大路300號"), "桃園市", "not 臺中市中區")
+
+    def test_shared_districts_need_coordinates(self):
+        self.assertEqual(X.city_of("北區館前路1號", lng="120.6661", lat="24.1573"), "臺中市")
+        self.assertEqual(X.city_of("北區公園南路1號", lng="120.2055", lat="23.0050"), "臺南市")
+        self.assertEqual(X.city_of("西區五權西路一段2號", lng="120.6631", lat="24.1414"), "臺中市")
+        self.assertIsNone(X.city_of("西區民族路1號", lng="120.4400", lat="23.4800"), "嘉義市西區")
+        self.assertIsNone(X.city_of("東區光復路二段1號", lng="120.9900", lat="24.8000"), "新竹市東區")
+        self.assertIsNone(X.city_of("東區大學路1號"), "no coordinates: the city is unknown")
+        self.assertEqual(X.city_of("大安區信義路三段1號"), "臺北市", "臺北市大安區 without coordinates")
+        self.assertEqual(X.city_of("大安區中山南路1號", lng="120.5860", lat="24.3470"), "臺中市")
 
     def test_other_places(self):
         self.assertIsNone(X.city_of("埔里鎮中台路8號"))
-        self.assertIsNone(X.city_of("桃園市中壢區中大路300號"))
+        self.assertIsNone(X.city_of("新竹市東區光復路二段1號"))
+        self.assertIsNone(X.city_of("高雄市鼓山區美術館路80號"))
         self.assertIsNone(X.city_of("中山區湖南路1號", "新竹縣文化局"), "the venue name names another county")
         self.assertIsNone(X.city_of(""))
 
@@ -178,6 +199,29 @@ class FinalizeTests(unittest.TestCase):
         self.assertEqual([e["title"] for e in out], ["長期展", "A展", "B展"])
 
 
+class DescriptionTests(unittest.TestCase):
+    def test_labels_and_headings_are_removed(self):
+        self.assertEqual(X.clean_desc("策展人：本館\n展覽顧問：本館\n\n展覽概述：\n篆刻是一門藝術"), "篆刻是一門藝術")
+        self.assertEqual(X.clean_desc("展覽簡介：本展介紹山林"), "本展介紹山林")
+        self.assertEqual(X.clean_desc("時間的形狀是本展的主題"), "時間的形狀是本展的主題", "a label word without a colon")
+        long_line = "地點：" + "很長的說明" * 20
+        self.assertEqual(X.clean_desc(long_line), long_line, "long lines are text, not labels")
+        self.assertIsNone(X.clean_desc(""))
+
+    def test_place_prefix(self):
+        venue = VENUES["tcam"]
+        self.assertEqual(X.make(venue, "ex-tcam", 1, "甲", place="綠美圖的各個角落")["place"], "綠美圖的各個角落",
+                         "a phrase that starts with the venue name is kept")
+        self.assertEqual(X.make(venue, "ex-tcam", 1, "甲", place="綠美圖｜文化之森")["place"], "文化之森")
+        self.assertEqual(X.make(venue, "ex-tcam", 1, "甲", place="臺中市立美術館 展覽室D、E")["place"], "展覽室D、E")
+        self.assertIsNone(X.make(venue, "ex-tcam", 1, "甲", place="臺中市立美術館")["place"])
+
+    def test_kid_hint_comes_last(self):
+        self.assertEqual(X.kid_reason({}, "角落任務", None, None, "館方分類"), (True, "館方分類"))
+        self.assertEqual(X.kid_reason({}, "角落任務", None, "適合親子", "館方分類"), (True, "介紹提到「親子」"))
+        self.assertEqual(X.kid_reason({}, "大人的童話", None, None, "館方分類"), (False, None))
+
+
 class NuxtTests(unittest.TestCase):
     def page(self, table) -> str:
         return ('<script type="application/json" id="__NUXT_DATA__" data-ssr="true">'
@@ -207,11 +251,11 @@ class CultureTests(unittest.TestCase):
         self.items = X.parse_culture(json.loads(fixture("expo_culture.json")), CFG, "6")
         self.t = by_title(self.items)
 
-    def test_only_taipei_and_new_taipei_offline_exhibitions(self):
+    def test_only_offline_exhibitions_in_the_five_cities(self):
         self.assertEqual(len(self.items), 10)
         self.assertNotIn("《定格微光》線上攝影展", self.t, "online-only exhibitions are skipped")
-        self.assertFalse([e for e in self.items if "一座博物館的誕生" in e["title"]], "南投 is not 雙北")
-        self.assertTrue(all(e["city"] in ("臺北市", "新北市") for e in self.items))
+        self.assertFalse([e for e in self.items if "一座博物館的誕生" in e["title"]], "南投 is not covered")
+        self.assertTrue(all(e["city"] in X.CITIES for e in self.items))
         self.assertTrue(all(e["source"] == X.CULTURE for e in self.items))
 
     def test_venue_mapping(self):
@@ -247,6 +291,41 @@ class CultureTests(unittest.TestCase):
         items = X.parse_culture([item("a", "Hello Kitty台灣感性 快閃店"), item("b", "早午餐兄弟BRUNCH CAFÉ 放空所"),
                                  item("c", "TOMICA 快閃店"), item("d", "城市光影展")], CFG, "6")
         self.assertEqual([e["title"] for e in items], ["TOMICA 快閃店", "城市光影展"])
+
+    def test_central_and_southern_cities(self):
+        def item(uid, title, location, name, lng="", lat=""):
+            return {"UID": uid, "title": title, "startDate": "2026/12/01", "endDate": "2026/12/31",
+                    "showInfo": [{"location": location, "locationName": name, "longitude": lng, "latitude": lat}]}
+        items = by_title(X.parse_culture([
+            item("a", "城市光影展", "中市西屯區市政北七路100號", "某藝廊"),
+            item("b", "恐龍特展", "北區館前路1號", "第一特展室", "120.6661", "24.1573"),
+            item("c", "府城老照片展", "北區公園南路1號", "某文化中心", "120.2055", "23.0050"),
+            item("d", "竹塹風華展", "東區光復路二段1號", "某藝文空間", "120.9900", "24.8000"),
+        ], CFG, "6"))
+        self.assertEqual(sorted(items), ["城市光影展", "府城老照片展", "恐龍特展"], "新竹市東區 is not covered")
+        e = items["城市光影展"]
+        self.assertEqual((e["city"], e["address"], e["tab"]), ("臺中市", "臺中市西屯區市政北七路100號", "art"))
+        e = items["恐龍特展"]
+        self.assertEqual((e["venueId"], e["venue"], e["place"], e["city"]),
+                         ("nmns", "國立自然科學博物館", "第一特展室", "臺中市"), "the hall is matched by address")
+        self.assertTrue(e["kid"])
+        e = items["府城老照片展"]
+        self.assertEqual((e["city"], e["address"]), ("臺南市", "臺南市北區公園南路1號"))
+
+    def test_museums_go_to_the_exhibition_tab(self):
+        self.assertEqual(X.culture_tab("桃園市立大溪木藝生態博物館-工藝師宿舍"), "expo")
+        self.assertEqual(X.culture_tab("臺中市纖維工藝博物館"), "expo")
+        self.assertEqual(X.culture_tab("臺中市港區藝術中心"), "art")
+        self.assertEqual(X.culture_tab("某美術博物館"), "art")
+        self.assertEqual(X.culture_tab("國立臺灣史前文化博物館南科考古館"), "expo")
+
+    def test_ticket_products_are_skipped(self):
+        def item(uid, title):
+            return {"UID": uid, "title": title, "startDate": "2026/12/01", "endDate": "2026/12/31",
+                    "showInfo": [{"location": "臺中市西區五權西路一段2號", "locationName": "某展場"}]}
+        items = X.parse_culture([item("a", "恐龍親子特展 無限卡及無限卡組"), item("b", "恐龍親子特展 雙人套票"),
+                                 item("c", "恐龍親子特展")], CFG, "6")
+        self.assertEqual([e["title"] for e in items], ["恐龍親子特展"])
 
     def test_other_categories_need_an_exhibition_title(self):
         items = X.parse_culture(json.loads(fixture("expo_culture_other.json")), CFG, "15")
@@ -295,7 +374,7 @@ class VenueParserTests(unittest.TestCase):
 
     def test_cksmh(self):
         venue = VENUES["cksmh"]
-        items = by_title(X.parse_cksmh(fixture("expo_cksmh.html"), venue, venue["url"]))
+        items = by_title(X.parse_moc(fixture("expo_cksmh.html"), venue, venue["url"]))
         self.assertEqual(len(items), 4)
         self.assertTrue(all(e["fee"] == "免費" for t, e in items.items() if t != "TOMICA & PLARAIL交通慶典 in TAIPEI"))
         e = items["自由花蕊"]
@@ -307,7 +386,108 @@ class VenueParserTests(unittest.TestCase):
         self.assertTrue(e["url"].endswith("actId=61186"))
         self.assertEqual(items["TOMICA & PLARAIL交通慶典 in TAIPEI"]["kidWhy"], "兒童向主題「TOMICA」")
         with self.assertRaises(ValueError):
-            X.parse_cksmh("<html></html>", venue, venue["url"])
+            X.parse_moc("<html></html>", venue, venue["url"])
+
+    def test_ntmofa(self):
+        venue = VENUES["ntmofa"]
+        items = by_title(X.parse_moc(fixture("expo_ntmofa_current.html"), venue, venue["urls"][0]))
+        self.assertEqual(sorted(items), ["「文字跑進作品裡了!」2026藝術教育展", "時代印記：國美典藏常設展"],
+                         "online and off-site (airport) exhibitions are skipped")
+        e = items["「文字跑進作品裡了!」2026藝術教育展"]
+        self.assertEqual((e["start"], e["end"], e["tab"], e["city"]), ("2026-09-29", "2027-08-29", "art", "臺中市"))
+        self.assertEqual((e["kid"], e["kidWhy"]), (True, "介紹提到「兒童」「大小朋友」「親子」"))
+        self.assertEqual(e["url"], "https://event.culture.tw/mocweb/reg/NTMOFA/Detail.init.ctr?actId=60146")
+        self.assertFalse(items["時代印記：國美典藏常設展"]["kid"])
+        self.assertEqual(X.parse_moc(fixture("expo_ntmofa_upcoming.html"), venue, venue["urls"][1]), [],
+                         "an empty 展覽預告 list is not an error")
+
+    def test_nmns(self):
+        venue = VENUES["nmns"]
+        items = by_title(X.parse_nmns(fixture("expo_nmns.html"), venue, venue["url"]))
+        self.assertEqual(len(items), 3)
+        self.assertTrue(all(e["kid"] and e["kidWhy"] == venue["kidNote"] for e in items.values()))
+        e = items["聖誕．紅妝花展"]
+        self.assertEqual((e["id"], e["start"], e["end"], e["place"]),
+                         ("ex-nmns-Exhibition-000621", "2026-12-03", "2027-01-03", "植物園/特展室"))
+        self.assertEqual(e["hours"], "定時解說場次 13:00（週六、日及國定假日）")
+        self.assertEqual(e["url"], "https://www.nmns.edu.tw/ch/exhibitions/special-exhibitions/Exhibition-000621/")
+        self.assertIsNone(items["碳鎖未來：碳捕捉、應用與封存"]["hours"])
+        with self.assertRaises(ValueError):
+            X.parse_nmns("<html></html>", venue, venue["url"])
+
+    def test_tnam(self):
+        base = VENUES["tnam"]["base"]
+        items, last = X.parse_tnam_list(fixture("expo_tnam_current.html"), base)
+        self.assertEqual(last, 2)
+        self.assertEqual(items, [{"id": "726", "title": "迴圈．超展開：第一屆臺南藝術雙年展",
+                                  "url": "https://www.tnam.museum/exhibition/detail/726", "start": "2026-10-31",
+                                  "end": "2027-03-01", "place": "16 核心展館 + 16 衛星展館"}],
+                         "the Japanese/Korean edition and the repeated banner item are skipped")
+        items, _ = X.parse_tnam_list(fixture("expo_tnam_current_2.html"), base)
+        self.assertEqual([i["title"] for i in items], ["搜查記：警察異能館"], "the English title is removed")
+        self.assertEqual(X.parse_tnam_list(fixture("expo_tnam_upcoming.html"), base), ([], 1))
+        desc = X.parse_tnam_detail(fixture("expo_tnam_detail.html"))
+        self.assertTrue(desc.startswith("當昔日警察署轉化為今日的美術館"))
+        self.assertNotIn("藝術家甲", desc, "only the first tab (展覽介紹) is used")
+        self.assertEqual(X.parse_tnam_detail('<meta name="description" content="展覽摘要">'), "展覽摘要")
+        with self.assertRaises(ValueError):
+            X.parse_tnam_list("<html></html>", base)
+
+    def test_zh_title(self):
+        self.assertEqual(X.zh_title("16 核心展館 + 16 衛星展館╱16 Main Venues + 16 Satellite Venues"),
+                         "16 核心展館 + 16 衛星展館")
+        self.assertEqual(X.zh_title("梅澤捨次郎—檔案中的生命軌跡 Umezawa Sutejirou-Echoes in the Archive"),
+                         "梅澤捨次郎—檔案中的生命軌跡")
+        self.assertEqual(X.zh_title("「島嶼」 Island"), "「島嶼」")
+        self.assertEqual(X.zh_title("Hello World"), "Hello World", "English-only text is kept")
+
+    def test_nmth(self):
+        venue = VENUES["nmth"]
+        items = by_title(X.parse_nmth(fixture("expo_nmth.html"), venue, venue["url"]))
+        self.assertEqual(len(items), 2)
+        e = items["山的呼喚：臺灣登山百年軌跡特展"]
+        self.assertEqual((e["start"], e["end"], e["place"]), ("2026-12-01", "2027-08-29", "展示教育大樓4樓第2特展室"))
+        self.assertTrue(e["desc"].startswith("臺灣是一座多山的島嶼"), "the 展覽總說 heading is removed")
+        self.assertTrue(e["desc"].endswith("…"))
+        self.assertEqual(e["url"], "https://www.nmth.gov.tw/News_Content2.aspx?n=4105&s=265750")
+        self.assertFalse(e["kid"])
+        e = items["第五回台江流域學習故事展「環境守護者」"]
+        self.assertEqual((e["kid"], e["kidWhy"], e["tab"]), (True, "介紹提到「幼兒」", "expo"))
+        with self.assertRaises(ValueError):
+            X.parse_nmth("<html></html>", venue, venue["url"])
+
+    def test_tcam(self):
+        items = X.parse_tcam_list(json.loads(fixture("expo_tcam_current.json")))
+        self.assertEqual([i["title"] for i in items], ["蠍子與青蛙：國巨基金會典藏展", "庫房裡的光", "角落任務"],
+                         "posts without a title are skipped")
+        self.assertEqual((items[1]["start"], items[1]["end"], items[1]["categories"]), ("2025-10-28", None, ["藝術教育"]))
+        detail = X.parse_tcam_detail(json.loads(fixture("expo_tcam_detail.json")))
+        self.assertEqual(detail["categories"], ["藝術教育"])
+        self.assertTrue(detail["desc"].startswith("角落任務 Play Space Plug-in"))
+        self.assertNotIn("主辦單位", detail["desc"], "only the first editor block is used")
+        self.assertEqual(X.parse_tcam_detail({"status": 404}), {"desc": None, "categories": []})
+        self.assertIsNone(X.tcam_date("2026-1-5"))
+        with self.assertRaises(ValueError):
+            X.parse_tcam_list({"status": 500})
+
+    def test_tmofa(self):
+        venue = VENUES["tmofa"]
+        items = by_title(X.parse_tmofa(fixture("expo_tmofa.html"), venue, TODAY))
+        self.assertEqual(sorted(items), ["典藏常設展：看見桃園", "巴魯巴的謎題", "時．潮 印記"], "English rows are skipped")
+        e = items["巴魯巴的謎題"]
+        self.assertEqual((e["id"], e["venue"], e["address"], e["place"]),
+                         ("ex-tmofa-163", "桃園市兒童美術館", "桃園市中壢區高鐵南路二段90號", None))
+        self.assertEqual((e["start"], e["end"], e["kid"], e["kidWhy"]),
+                         ("2026-12-23", "2027-05-23", True, "兒童美術館展覽（以兒童與親子為對象）"))
+        self.assertEqual(e["url"], venue["upcomingUrl"])
+        e = items["時．潮 印記"]
+        self.assertEqual((e["venue"], e["address"], e["kid"]), ("橫山書法藝術館", "桃園市大園區大仁路100號", False))
+        self.assertEqual(e["desc"], "篆刻，是一門以文字為創作核心的藝術，它結合篆法、章法與刀法。",
+                         "curator lines and the 展覽概述 heading are removed")
+        e = items["典藏常設展：看見桃園"]
+        self.assertEqual((e["venue"], e["place"], e["url"]), ("桃園市立美術館", "展覽室1", venue["listUrl"]))
+        with self.assertRaises(ValueError):
+            X.parse_tmofa("<html></html>", venue, TODAY)
 
     def test_ntsec(self):
         venue = VENUES["ntsec"]
@@ -402,6 +582,44 @@ class ScrapeTests(unittest.TestCase):
         self.assertTrue(e["hours"].startswith("(平日)"))
         self.assertIsNone(items["膽大黨 Animation Works展"]["desc"])
         self.assertTrue(any("華山展覽介紹讀取失敗" in m for m in logs), "a broken detail page is only logged")
+
+    def test_ntmofa_reads_current_and_upcoming(self):
+        items, fx, _ = self.scrape("ex-ntmofa")
+        self.assertEqual(len(fx.calls), 2)
+        self.assertEqual(len(items), 2)
+
+    def test_tnam_pages_and_details(self):
+        items, fx, logs = self.scrape("ex-tnam")
+        self.assertEqual(sorted(items), ["搜查記：警察異能館", "迴圈．超展開：第一屆臺南藝術雙年展"])
+        self.assertIn("https://www.tnam.museum/exhibition/current?page=2", fx.calls)
+        self.assertTrue(items["搜查記：警察異能館"]["desc"].startswith("當昔日警察署"))
+        self.assertIsNone(items["迴圈．超展開：第一屆臺南藝術雙年展"]["desc"], "an empty detail page gives no text")
+        self.assertEqual({e["tab"] for e in items.values()}, {"art"})
+
+    def test_tcam_categories_and_details(self):
+        items, fx, logs = self.scrape("ex-tcam", fail=("/exhibition/thescorpionandthefrog",))
+        self.assertEqual(len(items), 3)
+        e = items["角落任務"]
+        self.assertEqual((e["kid"], e["kidWhy"]), (True, "中美館藝術教育展（全齡互動）"))
+        self.assertEqual(e["url"], "https://www.tcam.museum/zh/exhibition/"
+                                   "%E8%A7%92%E8%90%BD%E4%BB%BB%E5%8B%99-play-space-plug-in")
+        self.assertTrue(e["desc"].startswith("角落任務"))
+        self.assertTrue(items["庫房裡的光"]["kid"], "the category on the list is enough")
+        e = items["蠍子與青蛙：國巨基金會典藏展"]
+        self.assertEqual((e["kid"], e["desc"], e["place"]), (False, None, "展覽室D、E"))
+        self.assertTrue(any("中美館展覽介紹讀取失敗" in m for m in logs), "a broken detail page is only logged")
+        self.assertEqual(len([u for u in fx.calls if "/exhibition/" in u and "exhibition-post" not in u]), 3)
+
+    def test_tmofa_drops_finished_exhibitions(self):
+        items, fx, _ = self.scrape("ex-tmofa")
+        self.assertEqual(fx.calls, [VENUES["tmofa"]["url"]], "only the home page is read")
+        self.assertEqual(sorted(items), ["巴魯巴的謎題", "時．潮 印記"])
+
+    def test_nmns_and_nmth(self):
+        items, _, _ = self.scrape("ex-nmns")
+        self.assertEqual(len(items), 3)
+        items, _, _ = self.scrape("ex-nmth")
+        self.assertEqual(len(items), 2)
 
     def test_unknown_source(self):
         with self.assertRaises(ValueError):
