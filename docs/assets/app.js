@@ -477,7 +477,7 @@
     const book = safeUrl(v.booking);
     // 報名網址也列在連結裡時（例如圖書館的活動報名網），只放一顆按鈕並沿用連結的名稱
     const same = v.links.find(l => safeUrl(l.url) === book);
-    const bookLabel = same ? same.label : v.type === 'paid' ? '官網／購票' : v.noEvents ? '最新活動（官網）' : '報名／預約';
+    const bookLabel = same ? same.label : v.type === 'paid' ? '官網／購票' : v.noEvents ? (v.bookingLabel || '最新活動（官網）') : '報名／預約';
     if (book) links.push(`<a class="btn pri" href="${esc(book)}" target="_blank" rel="noopener">${esc(bookLabel)}</a>`);
     for (const c of v.calendars) {
       const u = safeUrl(c.url);
@@ -489,7 +489,7 @@
     }
     if (evs.length) links.push(`<button type="button" class="btn" data-venue="${esc(v.id)}">只看這館活動</button>`);
     const counts = v.noEvents && !evs.length
-      ? '<span>本站沒有這館的活動資料，請點「最新活動（官網）」查看</span>'
+      ? `<span>本站沒有這館的活動資料，請點「${esc(bookLabel)}」查看</span>`
       : v.type === 'paid' && !evs.length
       ? '<span>現場或線上購票，無固定場次</span>'
       : `<span><b>${num(evs.length)}</b> 場活動</span><span><b>${num(open)}</b> 場${lib ? '可報名／參加' : '可報名'}</span>${slots ? `<span><b>${num(slots)}</b> 個入館時段可預約（7 天內）</span>` : ''}`;

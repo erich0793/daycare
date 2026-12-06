@@ -264,7 +264,18 @@
     "fee": "免費",
     "regRule": "各館活動與報名方式請見臺中市育兒資源網的「最新活動」（本站無法自動讀取，未列出場次）",
     "_extraVenuesComment": "名冊每年才更新一次，新開的館可以先寫在 extraVenues：name、district、address、lat、lng 必填（座標不是官方座標，網頁標示「約」），hours、phone、operator、url、hint 可省略。名冊收錄同名或同一地址的館之後自動改用名冊資料，更新紀錄也會提示可以移除。",
-    "extraVenues": []
+    "extraVenues": [
+      {
+        "_source": "臺中市育兒資源網西區親子館頁面（2026-12-06 查核）；座標待補",
+        "name": "西區親子館",
+        "district": "西區",
+        "address": "臺中市西區美村路一段400號",
+        "phone": "(04)23763212",
+        "hours": "週二至週五 9:00–12:00、14:00–17:00；週六、日 9:00–11:00、13:00–14:30、15:30–17:00",
+        "url": "https://parent-child.taichung.gov.tw/sub/content/index.aspx?Parser=1,47,1000,984",
+        "hint": "位於美村綜合服務園區，入館遊戲分場次，各場次結束前 30 分鐘停止入場。市府的親子館名冊還沒收錄這館，本站依育兒資源網的場館頁補上；座標為估計值，開放時間與活動請以官網為準。"
+      }
+    ]
   },
   "culture": {
     "_comment": "文化部藝文活動開放資料（親子類 category=4），篩選距任一地點 radiusKm 內的場次。",
