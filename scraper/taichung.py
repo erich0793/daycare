@@ -60,10 +60,16 @@ def clean_phone(text: str | None) -> str | None:
     return f"{m.group(1)}{m.group(2)}-{m.group(3)}" if m else (phone or None)
 
 
+def booking_label(url: str | None) -> str | None:
+    """卡片按鈕的名稱：連到場館介紹頁（centerInfo、sub/content）時為「場館介紹（官網）」，其他沿用網頁預設的「最新活動（官網）」。"""
+    return "場館介紹（官網）" if url and re.search(r"/(?:centerInfo|sub/content)/", url) else None
+
+
 def _venue(name: str, address: str, lat: float, lng: float, cfg: dict, locations: list[dict], *,
            district: str | None = None, phone: str | None = None, hours: str | None = None,
            op: str | None = None, url: str = "", approx: bool = False, hint: str | None = None) -> dict:
     lat, lng = round(lat, 6), round(lng, 6)
+    booking = url if re.match(r"https?://", url) else cfg.get("site")
     venue = {
         "id": "tc-" + hashlib.sha1(name.encode("utf-8")).hexdigest()[:8],
         "source": "tc",
@@ -80,7 +86,7 @@ def _venue(name: str, address: str, lat: float, lng: float, cfg: dict, locations
         "fee": cfg.get("fee"),
         "regRule": cfg.get("regRule"),
         "regSchedule": [],
-        "booking": url if re.match(r"https?://", url) else cfg.get("site"),
+        "booking": booking,
         "links": [],
         "calendars": [],
         "closures": [],
@@ -89,6 +95,9 @@ def _venue(name: str, address: str, lat: float, lng: float, cfg: dict, locations
         "distances": all_distances(locations, lat, lng),
         "near": nearby(locations, lat, lng, address=address),
     }
+    label = booking_label(booking)
+    if label:
+        venue["bookingLabel"] = label
     if hint:
         venue["hint"] = hint
     return venue

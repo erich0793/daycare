@@ -391,6 +391,31 @@ class TaichungTests(unittest.TestCase):
             "  ! 設定檔 taichung.extraVenues 缺少名稱、地址或座標，略過：缺座標親子館",
         ])
 
+    def test_booking_label(self):
+        """連到場館介紹頁的按鈕叫「場館介紹（官網）」，最新活動頁與首頁沿用網頁預設名稱。"""
+        intro = "https://parent-child.taichung.gov.tw/sub/content/index.aspx?Parser=1,47,1000,984"
+        self.assertEqual(taichung.booking_label(intro), "場館介紹（官網）")
+        self.assertEqual(taichung.booking_label("https://parent-child.taichung.gov.tw/centerInfo/index.aspx?Parser=99,7,433"),
+                         "場館介紹（官網）")
+        self.assertIsNone(taichung.booking_label("https://parent-child.taichung.gov.tw/sub/latestevent/index.aspx?Parser=9,24,149,148"))
+        self.assertIsNone(taichung.booking_label(self.cfg["site"]))
+        self.assertNotIn("bookingLabel", self.by_name["北區親子館"])
+        v = taichung.build_extra({"name": "補充測試館", "address": "臺中市西區測試路一段1號", "lat": 24.14, "lng": 120.66,
+                                  "url": intro}, self.cfg, LOCATIONS)
+        self.assertEqual((v["booking"], v["bookingLabel"]), (intro, "場館介紹（官網）"))
+
+    def test_config_extra_venues(self):
+        """設定檔補上的館：必填欄位齊全；有座標時要在臺中市區中心 8 公里內（避免經緯度寫反或打錯）。"""
+        for entry in CONFIG["taichung"].get("extraVenues", []):
+            with self.subTest(entry.get("name")):
+                self.assertTrue(all(entry.get(k) for k in ("name", "district", "address")))
+                self.assertIn(entry["district"], entry["address"])
+                if "lat" in entry or "lng" in entry:
+                    v = taichung.build_extra(entry, CONFIG["taichung"], LOCATIONS)
+                    self.assertIsNotNone(v)
+                    self.assertEqual([n["loc"] for n in v["near"]], ["taichung"])
+                    self.assertLess(v["near"][0]["km"], 8)
+
     def test_text_helpers(self):
         self.assertEqual(taichung.building("臺中市中區臺灣大道一段456號2樓"), "臺中市中區臺灣大道一段456號")
         self.assertEqual(taichung.norm_name("台中市南區親子館"), "南區親子館")
