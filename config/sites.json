@@ -266,10 +266,12 @@
     "_extraVenuesComment": "名冊每年才更新一次，新開的館可以先寫在 extraVenues：name、district、address、lat、lng 必填（座標不是官方座標，網頁標示「約」），hours、phone、operator、url、hint 可省略。名冊收錄同名或同一地址的館之後自動改用名冊資料，更新紀錄也會提示可以移除。",
     "extraVenues": [
       {
-        "_source": "臺中市育兒資源網西區親子館頁面（2026-12-06 查核）；座標待補",
+        "_source": "臺中市育兒資源網西區親子館頁面（2026-12-06 查核）；座標依 Google 地圖上的建物位置（2026-12-06）",
         "name": "西區親子館",
         "district": "西區",
         "address": "臺中市西區美村路一段400號",
+        "lat": 24.144211,
+        "lng": 120.661203,
         "phone": "(04)23763212",
         "hours": "週二至週五 9:00–12:00、14:00–17:00；週六、日 9:00–11:00、13:00–14:30、15:30–17:00",
         "url": "https://parent-child.taichung.gov.tw/sub/content/index.aspx?Parser=1,47,1000,984",
