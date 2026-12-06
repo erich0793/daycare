@@ -14,12 +14,13 @@ from scraper.exhibitions import CITIES
 from tests.fakes import FakeFetcher
 
 ROOT = Path(__file__).resolve().parent.parent
-LOCATIONS = json.loads((ROOT / "config" / "sites.json").read_text(encoding="utf-8"))["locations"]
+CONFIG = json.loads((ROOT / "config" / "sites.json").read_text(encoding="utf-8"))
+LOCATIONS = CONFIG["locations"]
 FROZEN_DAY = date(2026, 12, 3)
 FROZEN_NOW = datetime(2026, 12, 3, 12, 40, tzinfo=TW)
 
 
-def run_build(out_dir: Path, *extra: str, fail: tuple[str, ...] = ()) -> int:
+def run_build(out_dir: Path, *extra: str, fail: tuple[str, ...] = (), config: Path | None = None) -> int:
     def make_fetcher(*args, **kwargs):
         return FakeFetcher(fail=fail)
 
@@ -27,7 +28,7 @@ def run_build(out_dir: Path, *extra: str, fail: tuple[str, ...] = ()) -> int:
             mock.patch.object(build, "today_tw", return_value=FROZEN_DAY), \
             mock.patch.object(build, "now_tw", return_value=FROZEN_NOW), \
             mock.patch.object(build, "log", lambda _m: None):
-        return build.main(["--config", str(ROOT / "config" / "sites.json"),
+        return build.main(["--config", str(config or ROOT / "config" / "sites.json"),
                            "--out", str(out_dir), "--delay", "0", *extra])
 
 
@@ -66,23 +67,33 @@ class BuildTests(unittest.TestCase):
         self.assertEqual([loc["id"] for loc in venues["locations"]], [loc["id"] for loc in LOCATIONS])
 
     def test_taichung_venues(self):
-        self.assertEqual(run_build(self.out), 0)
+        # 補充清單用固定的測試資料，不受設定檔內容影響
+        cfg = json.loads(json.dumps(CONFIG))
+        cfg["taichung"]["extraVenues"] = [{"name": "補充測試館", "district": "西區",
+                                           "address": "臺中市西區測試路一段1號", "lat": 24.14, "lng": 120.66}]
+        path = self.out / "sites-test.json"
+        path.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+        names = ["北區親子館", "補充測試館", "西屯親子館", "南區親子館"]
+
+        self.assertEqual(run_build(self.out, config=path), 0)
         status = self.load("events.json")["sources"]["tc"]
-        self.assertEqual((status["ok"], status["count"]), (True, 3), "the source is counted in venues")
+        self.assertEqual((status["ok"], status["count"]), (True, 4), "the source is counted in venues")
         tc = [v for v in self.load("venues.json")["venues"] if v["source"] == "tc"]
-        self.assertEqual([v["name"] for v in tc], ["北區親子館", "西屯親子館", "南區親子館"])
+        self.assertEqual([v["name"] for v in tc], names, "a venue missing from the roster comes from the config")
         self.assertTrue(all([n["loc"] for n in v["near"]] == ["taichung"] and v["noEvents"] for v in tc))
+        self.assertEqual([v.get("approx", False) for v in tc], [False, True, False, False], "false values are omitted")
+        self.assertEqual([bool(v.get("hint")) for v in tc], [False, True, False, False])
 
-        self.assertEqual(run_build(self.out, fail=("newdatacenter.taichung.gov.tw",)), 0)
+        self.assertEqual(run_build(self.out, fail=("newdatacenter.taichung.gov.tw",), config=path), 0)
         status = self.load("events.json")["sources"]["tc"]
-        self.assertEqual((status["ok"], status["count"]), (False, 3))
+        self.assertEqual((status["ok"], status["count"]), (False, 4))
         kept = [v["name"] for v in self.load("venues.json")["venues"] if v["source"] == "tc"]
-        self.assertEqual(kept, ["北區親子館", "西屯親子館", "南區親子館"], "the previous list is kept")
+        self.assertEqual(kept, names, "the previous list is kept")
 
-        self.assertEqual(run_build(self.out, "--sources", "ntpc"), 0)
+        self.assertEqual(run_build(self.out, "--sources", "ntpc", config=path), 0)
         status = self.load("events.json")["sources"]["tc"]
-        self.assertEqual((status["ok"], status["count"]), (False, 3), "a partial run carries the status over")
-        self.assertEqual(len([v for v in self.load("venues.json")["venues"] if v["source"] == "tc"]), 3)
+        self.assertEqual((status["ok"], status["count"]), (False, 4), "a partial run carries the status over")
+        self.assertEqual(len([v for v in self.load("venues.json")["venues"] if v["source"] == "tc"]), 4)
 
     def test_library_venues(self):
         self.assertEqual(run_build(self.out), 0)

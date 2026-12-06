@@ -3,6 +3,9 @@
 臺中市育兒資源網（parent-child.taichung.gov.tw）從 GitHub 主機連線逾時，無法讀取各館活動，
 因此這裡只建立場館卡片（地址、電話、開放時間、官方座標），卡片上的按鈕連到該館在育兒資源網的「最新活動」。
 名冊的聯絡人、電子郵件與傳真不收錄。
+
+名冊每年才更新一次，新開的館要等下次更新才會出現。設定檔的 taichung.extraVenues 可以先補上名冊還沒收錄的館
+（座標不是官方座標，網頁標示「約」）；名冊收錄同名或同一地址的館之後，自動改用名冊的資料。
 """
 from __future__ import annotations
 
@@ -12,11 +15,28 @@ import re
 
 from .common import Fetcher, all_distances, nearby, safe_float, squash, twd97_to_wgs84
 
+EXTRA_HINT = "市府的親子館名冊還沒收錄這館，本站先行補上；座標為估計值，開放時間與活動請以官網為準。"
+
+
+def _text(value) -> str:
+    return squash(value) if isinstance(value, str) else ""
+
+
+def norm_name(text: str | None) -> str:
+    """'臺中市北區親子館' -> '北區親子館'（也用來產生場館 id）。"""
+    return re.sub(r"^(?:臺|台)中市", "", _text(text))
+
 
 def clean_address(text: str | None) -> str:
     """'臺中市北區中達里5鄰民權路400號' -> '臺中市北區民權路400號'（去掉里、鄰，方便地圖搜尋）。"""
     addr = re.sub(r"\s+", "", squash(text))
-    return re.sub(r"(?<=區)[\u4e00-\u9fff]{1,4}里(?:\d{1,3}鄰)?", "", addr)
+    return re.sub(r"(?<=區)[一-鿿]{1,4}里(?:\d{1,3}鄰)?", "", addr)
+
+
+def building(address: str) -> str:
+    """'臺中市中區臺灣大道一段456號2樓' -> '臺中市中區臺灣大道一段456號'（同一棟建築）。"""
+    m = re.match(r".*?號", address)
+    return m.group(0) if m else address
 
 
 def clean_hours(text: str | None) -> str | None:
@@ -40,28 +60,23 @@ def clean_phone(text: str | None) -> str | None:
     return f"{m.group(1)}{m.group(2)}-{m.group(3)}" if m else (phone or None)
 
 
-def build_venue(row: dict, cfg: dict, locations: list[dict]) -> dict | None:
-    name = re.sub(r"^(?:臺|台)中市", "", squash(row.get("辦理單位")))
-    x, y = safe_float(row.get("X坐標")), safe_float(row.get("Y坐標"))
-    if not name or x is None or y is None:
-        return None
-    lat, lng = twd97_to_wgs84(x, y)
+def _venue(name: str, address: str, lat: float, lng: float, cfg: dict, locations: list[dict], *,
+           district: str | None = None, phone: str | None = None, hours: str | None = None,
+           op: str | None = None, url: str = "", approx: bool = False, hint: str | None = None) -> dict:
     lat, lng = round(lat, 6), round(lng, 6)
-    address = clean_address(row.get("地址"))
-    url = squash(row.get("相關網址"))
-    return {
+    venue = {
         "id": "tc-" + hashlib.sha1(name.encode("utf-8")).hexdigest()[:8],
         "source": "tc",
         "type": "public",
         "name": name,
         "city": "臺中市",
-        "district": squash(row.get("行政區")) or None,
+        "district": district,
         "address": address,
-        "phone": clean_phone(row.get("連絡電話")),
+        "phone": phone,
         "lat": lat,
         "lng": lng,
-        "approx": False,
-        "hours": clean_hours(row.get("服務時間")),
+        "approx": approx,
+        "hours": hours,
         "fee": cfg.get("fee"),
         "regRule": cfg.get("regRule"),
         "regSchedule": [],
@@ -69,11 +84,39 @@ def build_venue(row: dict, cfg: dict, locations: list[dict]) -> dict | None:
         "links": [],
         "calendars": [],
         "closures": [],
-        "operator": operator(row.get("性質"), row.get("備註")),
+        "operator": op,
         "noEvents": True,  # 本站沒有該館的活動資料
         "distances": all_distances(locations, lat, lng),
         "near": nearby(locations, lat, lng, address=address),
     }
+    if hint:
+        venue["hint"] = hint
+    return venue
+
+
+def build_venue(row: dict, cfg: dict, locations: list[dict]) -> dict | None:
+    name = norm_name(row.get("辦理單位"))
+    x, y = safe_float(row.get("X坐標")), safe_float(row.get("Y坐標"))
+    if not name or x is None or y is None:
+        return None
+    lat, lng = twd97_to_wgs84(x, y)
+    return _venue(name, clean_address(row.get("地址")), lat, lng, cfg, locations,
+                  district=squash(row.get("行政區")) or None, phone=clean_phone(row.get("連絡電話")),
+                  hours=clean_hours(row.get("服務時間")), op=operator(row.get("性質"), row.get("備註")),
+                  url=squash(row.get("相關網址")))
+
+
+def build_extra(entry: dict, cfg: dict, locations: list[dict]) -> dict | None:
+    """設定檔 extraVenues 的一館（名冊還沒收錄）；缺名稱、地址或座標時為 None。"""
+    name, address = norm_name(entry.get("name")), clean_address(_text(entry.get("address")))
+    lat, lng = safe_float(entry.get("lat")), safe_float(entry.get("lng"))
+    if not name or not address or lat is None or lng is None:
+        return None
+    return _venue(name, address, lat, lng, cfg, locations,
+                  district=_text(entry.get("district")) or None, phone=clean_phone(_text(entry.get("phone"))),
+                  hours=clean_hours(_text(entry.get("hours"))), op=_text(entry.get("operator")) or None,
+                  url=_text(entry.get("url")), approx=True,  # 不是名冊的官方座標
+                  hint=_text(entry.get("hint")) or EXTRA_HINT)
 
 
 def parse(data, cfg: dict, locations: list[dict]) -> tuple[list[dict], int]:
@@ -88,8 +131,40 @@ def parse(data, cfg: dict, locations: list[dict]) -> tuple[list[dict], int]:
     return near, len(venues)
 
 
+def extras(data, cfg: dict, locations: list[dict]) -> tuple[list[dict], list[str], list[str]]:
+    """設定檔 extraVenues：(名冊還沒收錄而鄰近地點的場館, 名冊已收錄的名稱, 缺名稱、地址或座標而略過的項目)。"""
+    listed: set[str] = set()
+    for row in data if isinstance(data, list) else []:
+        if isinstance(row, dict):
+            listed.add(norm_name(row.get("辦理單位")))
+            listed.add(building(clean_address(row.get("地址"))))
+    listed.discard("")
+    added, known, skipped = [], [], []
+    for entry in cfg.get("extraVenues") or []:
+        if not isinstance(entry, dict):
+            continue
+        v = build_extra(entry, cfg, locations)
+        if v is None:
+            skipped.append(norm_name(entry.get("name")) or "（未命名）")
+        elif v["name"] in listed or building(v["address"]) in listed:
+            known.append(v["name"])
+        elif v["near"]:
+            added.append(v)
+    return added, known, skipped
+
+
 def scrape(fx: Fetcher, cfg: dict, locations: list[dict], log) -> list[dict]:
     raw = fx.request(cfg["url"])
-    venues, total = parse(json.loads(raw.lstrip("\ufeff")), cfg, locations)
+    data = json.loads(raw.lstrip("﻿"))
+    venues, total = parse(data, cfg, locations)
     log(f"  臺中市親子館名冊：{total} 館，鄰近地點 {len(venues)} 館（{'、'.join(v['name'] for v in venues)}）")
+    added, known, skipped = extras(data, cfg, locations)
+    if added:
+        log(f"  補上名冊還沒收錄的 {len(added)} 館：{'、'.join(v['name'] for v in added)}（座標為估計值）")
+    if known:
+        log(f"  名冊已收錄 {'、'.join(known)}，可以從設定檔的 taichung.extraVenues 移除")
+    if skipped:
+        log(f"  ! 設定檔 taichung.extraVenues 缺少名稱、地址或座標，略過：{'、'.join(skipped)}")
+    venues = venues + added
+    venues.sort(key=lambda v: v["near"][0]["km"])
     return venues

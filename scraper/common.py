@@ -124,7 +124,7 @@ def area_match(loc: dict, address: str | None) -> bool | None:
 def nearby(locations: list[dict], lat, lng, factor: float = 1.0, address: str | None = None) -> list[dict]:
     """Return [{loc, km}] for locations whose radius (x factor) covers the point.
 
-    設定 districts 的地點（例如舊臺中市區）以地址的行政區判斷；地址看不出行政區時才用半徑。
+    設定 districts 的地點（例如臺中市區）以地址的行政區判斷；地址看不出行政區時才用半徑。
     """
     out = []
     if lat is None or lng is None:

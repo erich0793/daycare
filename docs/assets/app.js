@@ -142,7 +142,7 @@
 
   /* ---------- filtering ---------- */
   const locName = id => (D.locById[id] ? D.locById[id].name : '');
-  /* 以行政區界定的地點（舊臺中市區）：距離自中心點起算 */
+  /* 以行政區界定的地點（臺中市區）：距離自中心點起算 */
   const isArea = id => !!(D.locById[id] && D.locById[id].districts);
   const locLabel = id => (isArea(id) ? `${locName(id)}中心` : locName(id));
   function nearHit(near) {
@@ -497,6 +497,7 @@
       `${dist ? `<p class="vd">距 ${esc(dist)}</p>` : ''}<p class="vn">${counts}</p>` +
       `<dl>${rows.map(([k, val, href]) => `<dt>${esc(k)}</dt><dd>${linkCell(val, href)}</dd>`).join('')}</dl>` +
       `${v.checked ? `<p class="hint">票價與時間為參考資訊，查核日期 ${esc(v.checked)}。</p>` : ''}` +
+      `${v.hint ? `<p class="hint">${esc(v.hint)}</p>` : ''}` +
       `<p class="vb">${links.join('')}</p></article>`;
   }
 
