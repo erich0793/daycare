@@ -264,7 +264,7 @@ def run(args) -> int:
         v["distances"] = all_distances(locations, v["lat"], v["lng"])
         v["near"] = nearby(locations, v["lat"], v["lng"])
         venues.append(v)
-    for v in tc_venues:  # 舊臺中市區以地址的行政區判斷
+    for v in tc_venues:  # 臺中市區以地址的行政區判斷
         v["distances"] = all_distances(locations, v["lat"], v["lng"])
         v["near"] = nearby(locations, v["lat"], v["lng"], address=v.get("address"))
         if v["near"]:

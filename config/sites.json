@@ -3,7 +3,7 @@
   "timezone": "Asia/Taipei",
   "horizonDays": 60,
   "spaceHorizonDays": 21,
-  "_locationsNote": "地點中心點為約 1 公里格點的區域代表點（大安森林公園為公園中心點）；radiusKm 為搜尋半徑，決定涵蓋哪些親子館與展演。設定 districts 的地點（舊臺中市區）改以地址的行政區界定範圍，地址看不出行政區時才用 radiusKm；距離則自中心點起算。",
+  "_locationsNote": "地點中心點為約 1 公里格點的區域代表點（大安森林公園為公園中心點）；radiusKm 為搜尋半徑，決定涵蓋哪些親子館與展演。設定 districts 的地點（臺中市區）改以地址的行政區界定範圍，地址看不出行政區時才用 radiusKm；距離則自中心點起算。",
   "locations": [
     {
       "id": "banqiao",
@@ -67,8 +67,8 @@
     },
     {
       "id": "taichung",
-      "name": "舊臺中市區",
-      "fullName": "舊臺中市區：中、東、南、西、北、北屯、西屯、南屯區（距離自市區概略中心點起算）",
+      "name": "臺中市區",
+      "fullName": "臺中市區：原臺中市 8 區（中、東、南、西、北、北屯、西屯、南屯區），距離自市區概略中心點起算",
       "city": "臺中市",
       "address": "臺中市中區",
       "lat": 24.15,
@@ -262,7 +262,9 @@
     "url": "https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=7f11077e-24ed-4fca-b4c8-9dd746e9de50",
     "site": "https://parent-child.taichung.gov.tw/",
     "fee": "免費",
-    "regRule": "各館活動與報名方式請見臺中市育兒資源網的「最新活動」（本站無法自動讀取，未列出場次）"
+    "regRule": "各館活動與報名方式請見臺中市育兒資源網的「最新活動」（本站無法自動讀取，未列出場次）",
+    "_extraVenuesComment": "名冊每年才更新一次，新開的館可以先寫在 extraVenues：name、district、address、lat、lng 必填（座標不是官方座標，網頁標示「約」），hours、phone、operator、url、hint 可省略。名冊收錄同名或同一地址的館之後自動改用名冊資料，更新紀錄也會提示可以移除。",
+    "extraVenues": []
   },
   "culture": {
     "_comment": "文化部藝文活動開放資料（親子類 category=4），篩選距任一地點 radiusKm 內的場次。",

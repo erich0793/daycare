@@ -1,6 +1,7 @@
 """Parser tests against trimmed copies of the real pages (tests/fixtures)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import unittest
 import urllib.error
@@ -327,7 +328,7 @@ class HsinyiTests(unittest.TestCase):
 
 class TaichungTests(unittest.TestCase):
     def setUp(self):
-        self.cfg = CONFIG["taichung"]
+        self.cfg = {**CONFIG["taichung"], "extraVenues": []}  # 補充清單另外測試，不受設定檔內容影響
         self.logs: list[str] = []
         self.venues = taichung.scrape(FakeFetcher(), self.cfg, LOCATIONS, self.logs.append)
         self.by_name = {v["name"]: v for v in self.venues}
@@ -363,7 +364,36 @@ class TaichungTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             taichung.parse([{"name": "x"}], self.cfg, LOCATIONS)
 
+    def test_extra_venues(self):
+        """設定檔補上名冊還沒收錄的館；名冊收錄同名或同一棟的館之後，不再重複列出。"""
+        cfg = {**self.cfg, "extraVenues": [
+            {"name": "臺中市補充測試館", "district": "西區", "address": "臺中市西區測試路一段1號", "lat": 24.14, "lng": 120.66},
+            {"name": "北區親子館", "address": "臺中市北區民權路400號", "lat": 24.15, "lng": 120.67},
+            {"name": "北區親子館分館", "address": "臺中市北區民權路400號3樓", "lat": 24.15, "lng": 120.67},
+            {"name": "大里測試館", "address": "臺中市大里區測試路1號", "lat": 24.1, "lng": 120.68},
+            {"name": "缺座標親子館", "address": "臺中市東區測試路1號"},
+            "not a dict",
+        ]}
+        logs: list[str] = []
+        venues = taichung.scrape(FakeFetcher(), cfg, LOCATIONS, logs.append)
+        self.assertEqual([v["name"] for v in venues], ["北區親子館", "補充測試館", "西屯親子館", "南區親子館"],
+                         "sorted by distance; 大里 is outside 臺中市區")
+        v = venues[1]
+        self.assertEqual((v["id"], v["source"], v["district"], v["approx"], v["noEvents"]),
+                         ("tc-" + hashlib.sha1("補充測試館".encode("utf-8")).hexdigest()[:8], "tc", "西區", True, True))
+        self.assertEqual((v["hours"], v["phone"], v["operator"], v["booking"]), (None, None, None, self.cfg["site"]))
+        self.assertEqual((v["fee"], v["hint"]), ("免費", taichung.EXTRA_HINT))
+        self.assertEqual([n["loc"] for n in v["near"]], ["taichung"])
+        self.assertNotIn("hint", venues[0], "roster venues carry no hint")
+        self.assertEqual(logs[1:], [
+            "  補上名冊還沒收錄的 1 館：補充測試館（座標為估計值）",
+            "  名冊已收錄 北區親子館、北區親子館分館，可以從設定檔的 taichung.extraVenues 移除",
+            "  ! 設定檔 taichung.extraVenues 缺少名稱、地址或座標，略過：缺座標親子館",
+        ])
+
     def test_text_helpers(self):
+        self.assertEqual(taichung.building("臺中市中區臺灣大道一段456號2樓"), "臺中市中區臺灣大道一段456號")
+        self.assertEqual(taichung.norm_name("台中市南區親子館"), "南區親子館")
         self.assertEqual(taichung.clean_address("臺中市南區工學里11鄰高工路155號2樓"), "臺中市南區高工路155號2樓")
         self.assertEqual(taichung.clean_hours("週二至週日9：00-17：00"), "週二至週日 9:00–17:00")
         self.assertIsNone(taichung.clean_hours(""))
