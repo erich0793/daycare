@@ -1,0 +1,128 @@
+"""網頁本身的檢查：資料載入前的佔位要和設定、app.js 一致，粉圓體的子集要涵蓋會用到的字。"""
+from __future__ import annotations
+
+import json
+import re
+import struct
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
+INDEX = (DOCS / "index.html").read_text(encoding="utf-8")
+APP = (DOCS / "assets" / "app.js").read_text(encoding="utf-8")
+LOCATIONS = json.loads((ROOT / "config" / "sites.json").read_text(encoding="utf-8"))["locations"]
+
+# app.js 填入、以粉圓體顯示的文字（style.css 裡用 var(--round) 的地方）：
+# 日期與時間（.dayh、.tm b、.rd b、.day .dh b、.closures li b）、數字（.dn b、.vn b）、
+# 展覽分組名稱與展期（.dayh、.xd），分頁名稱另外從 app.js 讀出
+DYNAMIC = (
+    "0123456789/:, "
+    "全天"
+    "星期日一二三四五六"
+    "—"
+    "展出中即將開展"
+    "常設展／長期展出即日起～（）"
+)
+
+
+class Page(HTMLParser):
+    """收集標題文字、地點佔位，以及 meta 與 link 標籤。"""
+
+    def __init__(self):
+        super().__init__()
+        self.headings: list[str] = []
+        self.locs: list[dict] = []
+        self.meta: dict[str, str] = {}
+        self.links: list[dict] = []
+        self._heading = 0
+        self._loc: dict | None = None
+        self._in_locs = False
+        self._depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in ("h1", "h2", "h3"):
+            self._heading += 1
+            self.headings.append("")
+        if tag == "nav" and a.get("id") == "locs":
+            self._in_locs = True
+        if self._in_locs and tag == "a":
+            self._loc = {"href": a.get("href"), "title": a.get("title"), "name": "", "_span": False}
+        if self._loc is not None and tag == "span":
+            self._loc["_span"] = True
+        if tag == "meta" and (a.get("property") or a.get("name")):
+            self.meta[a.get("property") or a.get("name")] = a.get("content", "")
+        if tag == "link":
+            self.links.append(a)
+
+    def handle_endtag(self, tag):
+        if tag in ("h1", "h2", "h3"):
+            self._heading -= 1
+        if self._loc is not None and tag == "span":
+            self._loc["_span"] = False
+        if self._loc is not None and tag == "a":
+            self._loc.pop("_span")
+            self.locs.append(self._loc)
+            self._loc = None
+        if tag == "nav":
+            self._in_locs = False
+
+    def handle_data(self, data):
+        if self._heading:
+            self.headings[-1] += data
+        if self._loc is not None and self._loc["_span"]:
+            self._loc["name"] += data
+
+
+PAGE = Page()
+PAGE.feed(INDEX)
+
+
+class SiteTest(unittest.TestCase):
+    def test_location_placeholders_match_config(self):
+        expected = [{"href": "#all", "title": "全部地點", "name": "全部地點"}] + [
+            {"href": f"#{l['id']}", "title": l.get("fullName") or l["name"], "name": l["name"]} for l in LOCATIONS]
+        self.assertEqual(PAGE.locs, expected,
+                         "index.html 的地點佔位要和 config/sites.json 的 locations 一致（順序、名稱、說明）")
+
+    def test_round_font_subset_covers_headings(self):
+        link = next(l["href"] for l in PAGE.links if "family=Huninn" in (l.get("href") or ""))
+        query = parse_qs(urlparse(link).query)
+        self.assertEqual(query.get("display"), ["swap"])
+        subset = set(query["text"][0])
+        views = re.findall(r"name: '([^']+)'", re.search(r"const VIEWS = \[(.*?)\];", APP).group(1))
+        tabs = re.findall(r"\w+: \{ name: '([^']+)', lead:", APP)
+        self.assertEqual(views, ["親子活動", "展覽", "藝術館"])
+        self.assertTrue(tabs)
+        needed = set("".join(PAGE.headings + views + tabs) + DYNAMIC) - set(" \n\t ")
+        missing = sorted(needed - subset)
+        self.assertFalse(missing, f"粉圓體的 text= 缺少這些字（標題會混用兩種字型）：{''.join(missing)}")
+        self.assertIn('media="print" onload="this.media=\'all\'"', INDEX, "字型樣式表不能擋住畫面顯示")
+
+    def test_strip_placeholder_matches_dot_limit(self):
+        placeholder = re.search(r"new Array\((\d+)\)\.join\('<i class=\"dot\"></i>'\)", INDEX)
+        limit = re.search(r"const MAX = (\d+);", APP)
+        self.assertTrue(placeholder and limit)
+        self.assertEqual(int(placeholder.group(1)) - 1, int(limit.group(1)),
+                         "空白日期格的圓點數要和 app.js 的 MAX 相同，佔位高度才會一樣")
+
+    def test_expo_lead_placeholder_matches_app(self):
+        lead = re.search(r"expo: \{ name: '展覽', lead: '([^']+)' \}", APP).group(1)
+        self.assertIn(f'<p id="x-lead" class="x-lead">{lead}</p>', INDEX,
+                      "index.html 預先放好的展覽說明要和 app.js 的 XTAB.expo.lead 相同")
+
+    def test_share_preview_image(self):
+        self.assertEqual(PAGE.meta.get("og:image"), "https://erich0793.github.io/daycare/assets/og.png")
+        data = (DOCS / "assets" / "og.png").read_bytes()
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+        width, height = struct.unpack(">II", data[16:24])
+        self.assertEqual((width, height), (int(PAGE.meta["og:image:width"]), int(PAGE.meta["og:image:height"])))
+        self.assertEqual((width, height), (1200, 630))
+        self.assertLess(len(data), 300_000, "分享圖片太大，LINE 等通訊軟體可能不顯示")
+
+
+if __name__ == "__main__":
+    unittest.main()

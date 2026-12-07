@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -55,6 +55,20 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(keys, sorted(keys), "events are sorted by date and time")
         ids = [e["id"] for e in events["events"]]
         self.assertEqual(len(ids), len(set(ids)))
+
+        # 新北入館時段另存 spaces.json；各館可預約的時段數先算好放在場館資料
+        spaces = self.load("spaces.json")
+        self.assertTrue(spaces["events"])
+        self.assertEqual({e["kind"] for e in spaces["events"]}, {"space"})
+        self.assertNotIn("space", {e.get("kind") for e in events["events"]})
+        self.assertEqual(spaces["horizon"], (FROZEN_DAY + timedelta(days=CONFIG["spaceHorizonDays"])).isoformat())
+        expected: dict[str, dict[str, int]] = {}
+        for e in spaces["events"]:
+            if e["status"] == "open":
+                expected.setdefault(e["venueId"], {}).setdefault(e["date"], 0)
+                expected[e["venueId"]][e["date"]] += 1
+        self.assertTrue(expected)
+        self.assertEqual({v["id"]: v["openSlots"] for v in venues["venues"] if "openSlots" in v}, expected)
 
         by_id = {v["id"]: v for v in venues["venues"]}
         self.assertIn("tp-1022", by_id)
@@ -162,17 +176,25 @@ class BuildTests(unittest.TestCase):
         lines = [ln for ln in text.splitlines() if ln.startswith('    {"')]
         self.assertEqual(len(lines), len(records), "one record per line")
 
+    def ntpc_records(self) -> list[dict]:
+        return [e for name in ("events.json", "spaces.json")
+                for e in self.load(name)["events"] if e["source"] == "ntpc"]
+
     def test_failed_source_keeps_previous_records(self):
         self.assertEqual(run_build(self.out), 0)
-        before = [e for e in self.load("events.json")["events"] if e["source"] == "ntpc"]
-        self.assertTrue(before)
+        before = self.ntpc_records()
+        self.assertIn("space", {e["kind"] for e in before})
+        slots = {v["id"]: v["openSlots"] for v in self.load("venues.json")["venues"] if "openSlots" in v}
+        self.assertTrue(slots)
 
         code = run_build(self.out, fail=("lovebaby.sw.ntpc.gov.tw",))
         self.assertEqual(code, 0, "a single failing source is not fatal")
         doc = self.load("events.json")
-        after = [e for e in doc["events"] if e["source"] == "ntpc"]
-        self.assertEqual(len(after), len(before))
+        after = self.ntpc_records()
+        self.assertEqual(len(after), len(before), "activities and entry slots are both kept")
         self.assertTrue(all(e.get("stale") for e in after))
+        self.assertEqual({v["id"]: v["openSlots"] for v in self.load("venues.json")["venues"] if "openSlots" in v},
+                         slots, "open slot counts come from the kept slots")
         self.assertFalse(doc["sources"]["ntpc"]["ok"])
         self.assertEqual(doc["sources"]["ntpc"]["updatedAt"], FROZEN_NOW.isoformat())
         venues = self.load("venues.json")["venues"]
@@ -218,9 +240,23 @@ class BuildTests(unittest.TestCase):
                          "an events-only run carries every exhibition over")
         self.assertEqual(self.load("exhibitions.json")["sources"], first_expo["sources"])
 
+        first_spaces = self.load("spaces.json")["events"]
         self.assertEqual(run_build(self.out, "--sources", "ex-tfam,ex-juming"), 0)
         self.assertEqual(self.load("events.json")["events"], first_events["events"])
+        self.assertEqual(self.load("spaces.json")["events"], first_spaces, "entry slots are carried over too")
         self.assertEqual(self.load("exhibitions.json")["exhibitions"], first_expo["exhibitions"])
+
+    def test_carries_over_slots_from_an_old_events_file(self):
+        """改版前的 events.json 含入館時段、沒有 spaces.json：沿用時要搬進 spaces.json，不能遺失。"""
+        self.assertEqual(run_build(self.out), 0)
+        events, spaces = self.load("events.json"), self.load("spaces.json")
+        old = dict(events, events=events["events"] + spaces["events"])
+        (self.out / "events.json").write_text(json.dumps(old, ensure_ascii=False), encoding="utf-8")
+        (self.out / "spaces.json").unlink()
+
+        self.assertEqual(run_build(self.out, "--sources", "taipei"), 0)
+        self.assertEqual(self.load("spaces.json")["events"], spaces["events"])
+        self.assertEqual(self.load("events.json")["events"], events["events"])
 
     def test_pick_sources(self):
         events, expo = ["taipei", "ntpc"], ["ex-culture", "ex-tfam"]
@@ -242,8 +278,8 @@ class BuildTests(unittest.TestCase):
 
     def test_dry_run_writes_nothing(self):
         self.assertEqual(run_build(self.out, "--dry-run"), 0)
-        self.assertFalse((self.out / "events.json").exists())
-        self.assertFalse((self.out / "exhibitions.json").exists())
+        for name in ("events.json", "spaces.json", "venues.json", "exhibitions.json"):
+            self.assertFalse((self.out / name).exists(), name)
 
 
 if __name__ == "__main__":

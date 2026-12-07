@@ -8,22 +8,68 @@
 <meta name="theme-color" content="#FFC93C">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<!-- 用 LINE 等通訊軟體分享網址時的預覽（不影響上面「不讓搜尋引擎收錄」的設定） -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="親子活動追蹤">
+<meta property="og:title" content="親子活動追蹤">
+<meta property="og:description" content="雙北親子館、公共圖書館與自費親子場館的活動、報名時間與剩餘名額，臺中市區親子館，以及五都的親子展覽，每天自動更新三次。">
+<meta property="og:url" content="https://erich0793.github.io/daycare/">
+<meta property="og:image" content="https://erich0793.github.io/daycare/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="親子活動追蹤：黃色底的笑臉圖示、網站名稱與活動狀態圓點">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23FFC93C'/%3E%3Ccircle cx='23' cy='27' r='4' fill='%231E2340'/%3E%3Ccircle cx='41' cy='27' r='4' fill='%231E2340'/%3E%3Cpath d='M21 39q11 10 22 0' stroke='%231E2340' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<!-- 文字使用裝置內建的中文字型；粉圓體只用在標題、分頁名稱與日期時間，
+     用 text= 只下載這些字（新增標題時要把字加進來，tests/test_site.py 會檢查），而且不擋住畫面顯示 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&amp;display=swap&amp;text=%E8%A6%AA%E5%AD%90%E6%B4%BB%E5%8B%95%E8%BF%BD%E8%B9%A4%E6%8E%92%E7%A8%8B%E5%A0%B1%E5%90%8D%E6%8F%90%E9%86%92%E8%BF%91%E6%9C%9F%E4%BC%91%E9%A4%A8%E5%91%A8%E9%82%8A%E5%A0%B4%E8%B3%87%E6%96%99%E4%BE%86%E6%BA%90%E8%88%87%E6%9B%B4%E6%96%B0%E4%BD%BF%E7%94%A8%E9%A0%88%E7%9F%A5%E5%B1%95%E8%A6%BD%E3%80%81%E8%97%9D%E8%A1%93%E6%98%9F%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E6%97%A5%E5%87%BA%E4%B8%AD%E5%8D%B3%E5%B0%87%E9%96%8B%E5%85%A8%E5%A4%A9%E5%B8%B8%E8%A8%AD%EF%BC%8F%E9%95%B7%E8%B5%B70123456789%2F%3A%EF%BC%9A%EF%BC%88%EF%BC%89%EF%BD%9E%E2%80%94%E2%80%93-%2C%20" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="assets/style.css">
+<script>
+  /* 資料載入前先決定要顯示的分頁（網址或上次的選擇），避免載入後版面跳動 */
+  (function () {
+    var h = location.hash.slice(1), v = 'events';
+    try { v = (JSON.parse(localStorage.getItem('daycare-filters-v1') || '{}') || {}).view || 'events'; } catch (e) { /* 無法使用 localStorage */ }
+    if (h === 'expo' || h === 'art') v = h; else if (h) v = 'events';
+    document.documentElement.dataset.view = v === 'expo' || v === 'art' ? 'expo' : 'events';
+  })();
+</script>
 </head>
 <body>
 <header class="band top">
   <div class="wrap">
     <div class="head">
       <h1>親子活動追蹤</h1>
-      <p class="meta" id="meta" aria-live="polite">載入資料中…</p>
+      <p class="meta" id="meta" aria-live="polite"><span>載入資料中…</span><span>&nbsp;</span></p>
     </div>
-    <nav class="views" id="views" aria-label="切換內容"></nav>
-    <nav class="locs ev-only" id="locs" aria-label="選擇地點"></nav>
-    <div class="strip ev-only" id="strip" aria-label="未來兩週每日活動，點選日期可只看當天"></div>
+    <!-- 以下先畫出與資料載入後同樣大小的分頁、地點與日期列（內容由 app.js 填入），下方內容就不會被往下推；
+         地點要和 config/sites.json 一致（tests/test_site.py 會檢查） -->
+    <nav class="views" id="views" aria-label="切換內容">
+      <a class="view" href="#all"><b>親子活動</b><small>讀取中…</small></a>
+      <a class="view" href="#expo"><b>展覽</b><small>讀取中…</small></a>
+      <a class="view" href="#art"><b>藝術館</b><small>讀取中…</small></a>
+    </nav>
+    <nav class="locs ev-only" id="locs" aria-label="選擇地點">
+      <a class="loc" href="#all" title="全部地點"><span>全部地點</span><b>…</b></a>
+      <a class="loc" href="#banqiao" title="板橋一帶（概略位置）"><span>板橋</span><b>…</b></a>
+      <a class="loc" href="#tucheng" title="土城一帶（概略位置）"><span>土城</span><b>…</b></a>
+      <a class="loc" href="#xinzhuang" title="新莊一帶（概略位置）"><span>新莊</span><b>…</b></a>
+      <a class="loc" href="#east" title="臺北東區一帶（概略位置）"><span>東區</span><b>…</b></a>
+      <a class="loc" href="#zhongzheng" title="中正區一帶（概略位置）"><span>中正</span><b>…</b></a>
+      <a class="loc" href="#daan" title="大安森林公園"><span>大安森林公園</span><b>…</b></a>
+      <a class="loc" href="#taichung" title="臺中市區：原臺中市 8 區（中、東、南、西、北、北屯、西屯、南屯區），距離自市區概略中心點起算"><span>臺中市區</span><b>…</b></a>
+    </nav>
+    <div class="strip ev-only" id="strip" role="group" aria-label="未來兩週每日活動，點選日期可只看當天"></div>
+    <script>
+      /* 資料載入前先放 14 個空白日期格；每格放 24 個看不見的圓點與「+N」，高度和活動多的日子相同，載入後版面不會跳動 */
+      (function () {
+        var cell = '<span class="day sk" aria-hidden="true"><span class="dh"><b>&nbsp;</b><small>&nbsp;</small></span><span class="dots">' +
+          new Array(25).join('<i class="dot"></i>') + '<em>+99</em></span><span class="dn"><b>&nbsp;</b></span></span>';
+        document.getElementById('strip').innerHTML = new Array(15).join(cell);
+      })();
+    </script>
     <p class="legend ev-only">
       <span><i class="dot d-a"></i>可報名／參加</span>
       <span><i class="dot d-u"></i>尚未開放報名</span>
@@ -41,6 +87,7 @@
     <section class="col" aria-labelledby="results">
       <details class="fbox" id="fbox" open>
       <summary><span>篩選條件</span><small id="fsum"></small></summary>
+      <script>/* 手機預設收合篩選條件；在畫面出現前就收合，避免載入後版面跳動 */ if (window.matchMedia && matchMedia('(max-width: 600px)').matches) document.getElementById('fbox').open = false;</script>
       <form class="filters" id="filters" autocomplete="off">
         <div class="f-row">
           <label class="f" for="f-range"><span>期間</span>
@@ -91,7 +138,7 @@
         <p id="summary" class="summary"></p>
       </div>
       <div id="active" class="active"></div>
-      <div id="list" class="list"><p class="empty">載入中…</p></div>
+      <div id="list" class="list"><p class="empty loading">載入中…</p></div>
       <p class="more-row"><button type="button" class="btn" id="more" hidden>顯示更多</button></p>
     </section>
 
@@ -111,13 +158,13 @@
   </div>
 </main>
 
-<main class="band main" id="xview" aria-labelledby="x-h" hidden>
+<main class="band main" id="xview" aria-labelledby="x-h">
   <div class="wrap">
     <div class="x-head">
       <h2 id="x-h">展覽</h2>
       <p id="x-sum" class="summary"></p>
     </div>
-    <p id="x-lead" class="x-lead"></p>
+    <p id="x-lead" class="x-lead">臺北市、新北市、桃園市、臺中市、臺南市的博物館、文創園區、紀念館與科學館中，與親子相關的展覽。</p>
     <form class="xbar" id="x-filters" autocomplete="off">
       <fieldset class="chips">
         <legend>縣市</legend>
@@ -133,7 +180,7 @@
         <input id="x-q" type="search" placeholder="例如：恐龍、繪本、科學、兒童展區">
       </label>
     </form>
-    <div id="xlist" class="xlist"><p class="empty">載入中…</p></div>
+    <div id="xlist" class="xlist"><p class="empty loading">載入中…</p></div>
     <p class="hint x-note">資料每天自動更新，取自文化部藝文活動開放資料，以及北美館、新北市美術館、朱銘美術館、華山、松菸、中正紀念堂、科教館、桃園市立美術館（含兒童美術館）、國美館、中美館、科博館、南美館、臺史博的官方網站。「親子相關」由程式依展名、館方兒童展區、館方分類與介紹文字自動判斷，僅供參考，不代表主辦單位建議的年齡；展期、票價、開放時間與是否需預約，請以各館官方網站為準。</p>
   </div>
 </main>
@@ -145,6 +192,7 @@
       <p id="ven-sub" class="summary"></p>
     </div>
     <div id="venues" class="venues"></div>
+    <p class="more-row"><button type="button" class="btn" id="ven-more" aria-controls="venues" hidden></button></p>
   </div>
 </section>
 
@@ -201,6 +249,6 @@
     </section>
   </div>
 </footer>
-<script src="assets/app.js"></script>
+<script src="assets/app.js" defer></script>
 </body>
 </html>
