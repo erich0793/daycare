@@ -1,8 +1,11 @@
-"""Orchestrates all sources and writes docs/data/{venues,events,exhibitions}.json.
+"""Orchestrates all sources and writes docs/data/{venues,events,spaces,exhibitions}.json.
 
 Each source runs independently. If one fails, its previous (still upcoming)
 records are kept and flagged as stale, so a temporary outage never empties
 the site.
+
+新北親子館的入館時段（kind=space，數量多、網頁預設不顯示）另存 spaces.json，
+網頁勾選「新北入館時段」時才下載；各館 7 天內可預約的時段數則先算好放在 venues.json（openSlots）。
 """
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ from . import culture, exhibitions, hsinyi, library, newtaipei, taichung, taipei
 from .common import Fetcher, all_distances, nearby, now_tw, today_tw
 
 ROOT = Path(__file__).resolve().parent.parent
+SPACE_KIND = "space"
 SOURCE_LABELS = {
     "taipei": "台北育兒網（臺北市親子館）",
     "ntpc": "新北育兒資訊網（新北市親子館）",
@@ -47,6 +51,23 @@ def dump_lines(obj: dict, list_key: str) -> str:
             for r in obj.get(list_key) or []]
     body = ",\n".join("    " + json.dumps(r, ensure_ascii=False, sort_keys=True) for r in rows)
     return text[:-2] + f',\n  "{list_key}": [\n{body}\n  ]\n}}\n'
+
+
+def previous_events(out_dir: Path) -> dict:
+    """上次的 events.json，加上另存在 spaces.json 的入館時段（舊版 events.json 本身就含入館時段）。"""
+    doc = load_json(out_dir / "events.json")
+    spaces = load_json(out_dir / "spaces.json").get("events") or []
+    return {**doc, "events": (doc.get("events") or []) + spaces}
+
+
+def open_slots(spaces: list[dict]) -> dict[str, dict[str, int]]:
+    """{場館 id: {日期: 可預約的入館時段數}}，網頁用來顯示「7 天內可預約時段」。"""
+    out: dict[str, dict[str, int]] = {}
+    for e in spaces:
+        if e.get("status") == "open" and e.get("venueId"):
+            days = out.setdefault(e["venueId"], {})
+            days[e["date"]] = days.get(e["date"], 0) + 1
+    return {vid: dict(sorted(days.items())) for vid, days in out.items()}
 
 
 class Sources:
@@ -136,7 +157,7 @@ def run(args) -> int:
 
     prev_venues = load_json(out_dir / "venues.json")
     fx = Fetcher(min_interval=args.delay)
-    ev = Sources(load_json(out_dir / "events.json"), "events", SOURCE_LABELS,
+    ev = Sources(previous_events(out_dir), "events", SOURCE_LABELS,
                  lambda e: e.get("date", "") >= today.isoformat(), stamp)
     failed: list[str] = []
 
@@ -283,13 +304,25 @@ def run(args) -> int:
     names = {v["id"]: v["name"] for v in venues}
     ordered = sorted(unique.values(), key=lambda e: (
         e["date"], e.get("start") or "99:99", names.get(e.get("venueId"), e.get("venueName") or ""), e["title"]))
+    spaces = [e for e in ordered if e.get("kind") == SPACE_KIND]
+    slots = open_slots(spaces)
+    for v in venues:
+        v.pop("openSlots", None)  # 新北來源失敗時沿用的舊場館資料也重新計算
+        if v["id"] in slots:
+            v["openSlots"] = slots[v["id"]]
 
     events_doc = {
         "generatedAt": stamp,
         "today": today.isoformat(),
         "horizon": horizon.isoformat(),
-        "sources": ev.status,
-        "events": ordered,
+        "sources": ev.status,  # 各來源的筆數包含入館時段
+        "events": [e for e in ordered if e.get("kind") != SPACE_KIND],
+    }
+    spaces_doc = {
+        "generatedAt": stamp,
+        "today": today.isoformat(),
+        "horizon": space_horizon.isoformat(),
+        "events": spaces,
     }
     venues_doc = {"generatedAt": stamp, "locations": locations, "venues": venues}
     expo_doc = {
@@ -309,9 +342,10 @@ def run(args) -> int:
     if not args.dry_run:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "events.json").write_text(dump_lines(events_doc, "events"), encoding="utf-8")
+        (out_dir / "spaces.json").write_text(dump_lines(spaces_doc, "events"), encoding="utf-8")
         (out_dir / "venues.json").write_text(dump_lines(venues_doc, "venues"), encoding="utf-8")
         (out_dir / "exhibitions.json").write_text(dump_lines(expo_doc, "exhibitions"), encoding="utf-8")
-        log(f"已寫入 {out_dir}/events.json、venues.json、exhibitions.json")
+        log(f"已寫入 {out_dir}/events.json、spaces.json、venues.json、exhibitions.json")
 
     attempted = [s for s in known if s in selected]
     if attempted and len(failed) == len(attempted):

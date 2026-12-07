@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- 分享預覽圖 docs/assets/og.png 的原稿（1200×630）。修改後重新產生圖片，例如用 Playwright：
+       const { chromium } = require('playwright');
+       const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
+       await p.goto('file://' + 本檔的完整路徑, { waitUntil: 'networkidle' }); await p.evaluate(() => document.fonts.ready);
+       await p.screenshot({ path: 'docs/assets/og.png' }); await b.close();
+     也可以用瀏覽器開啟、把視窗調成 1200×630 後截圖。顏色與 docs/assets/style.css 相同。 -->
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@500;700&display=block">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; }
+  body { background: #FFC93C; color: #1E2340; font-family: "Noto Sans TC", sans-serif; position: relative; overflow: hidden; }
+  .face { position: absolute; left: 86px; top: 92px; width: 250px; height: 250px; }
+  h1 { position: absolute; left: 380px; top: 104px; font: 400 104px/1.05 "Huninn", sans-serif; letter-spacing: .01em; }
+  .sub { position: absolute; left: 384px; top: 246px; font-size: 31px; line-height: 1.6; font-weight: 500; white-space: nowrap; }
+  .strip { position: absolute; left: 86px; right: 86px; bottom: 64px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; }
+  .day { height: 150px; border-radius: 22px; border: 3px solid rgba(30,35,64,.16); background: rgba(255,255,255,.62); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .day.on { border: 4px solid #1E2340; transform: translateY(-6px); }
+  .day b { font: 400 34px/1 "Huninn", sans-serif; }
+  .dots { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dot { width: 15px; height: 15px; border-radius: 50%; background: #CC3B26; }
+  .u { background: transparent; box-shadow: inset 0 0 0 3px #2F6FE0; }
+  .f { background: #9aa0b4; }
+</style></head>
+<body>
+  <svg class="face" viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="32" cy="32" r="30" fill="#ffffff"/><circle cx="32" cy="32" r="30" fill="none" stroke="#1E2340" stroke-width="2.4"/>
+    <circle cx="23" cy="27" r="4" fill="#1E2340"/><circle cx="41" cy="27" r="4" fill="#1E2340"/>
+    <path d="M21 39q11 10 22 0" stroke="#1E2340" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  </svg>
+  <h1>親子活動追蹤</h1>
+  <p class="sub">雙北親子館、圖書館與自費場館的活動、報名時間<br>臺中市區親子館・五都親子展覽　每天自動更新</p>
+  <div class="strip" id="strip"></div>
+  <script>
+    // 示意用的兩週日期列片段：圓點顏色 = 可報名／尚未開放／額滿
+    const days = [[9, 4, 2], [7, 3, 4], [11, 2, 1], [6, 5, 3], [10, 1, 2], [8, 4, 0], [5, 2, 6]];
+    const nums = [7, 8, 9, 10, 11, 12, 13];
+    document.getElementById('strip').innerHTML = days.map(([a, u, f], i) =>
+      `<div class="day${i === 2 ? ' on' : ''}"><b>${nums[i]}</b><div class="dots">` +
+      '<i class="dot"></i>'.repeat(a) + '<i class="dot u"></i>'.repeat(u) + '<i class="dot f"></i>'.repeat(f) + '</div></div>').join('');
+  </script>
+</body></html>
