@@ -314,9 +314,22 @@ class HsinyiTests(unittest.TestCase):
         self.assertEqual([s["remaining"] for s in d["sessions"]], [0, 0])
         self.assertEqual(d["ageMin"], 24)
 
+    def test_venue_for(self):
+        cfg = CONFIG["hsinyi"]
+        self.assertEqual(hsinyi.venue_for("聖誕節溫馨派對 《窗外送來的禮物》台中場", None, cfg), "paid-hsinyi-taichung")
+        self.assertEqual(hsinyi.venue_for("來聽故事囉", "臺中信誼親子書房", cfg), "paid-hsinyi-taichung",
+                         "the 地點 field alone is enough")
+        self.assertEqual(hsinyi.venue_for("來聽故事囉", "1樓親子館館內", cfg), "paid-hsinyi-sun")
+        self.assertEqual(hsinyi.venue_for("來聽故事囉", None, {}), "paid-hsinyi-sun", "default without config")
+        paid = {v["id"] for v in CONFIG["paidVenues"]}
+        self.assertLessEqual({cfg["venueId"]} | {b["venueId"] for b in cfg["branches"]}, paid,
+                             "every 信誼 venue in the config is listed in paidVenues")
+
     def test_scrape(self):
         events = hsinyi.scrape(FakeFetcher(), CONFIG["hsinyi"], TODAY, HORIZON, _log)
-        self.assertFalse(any("台中" in e["title"] for e in events), "台中 courses are excluded")
+        taichung = {e["venueId"] for e in events if "台中" in e["title"]}
+        self.assertEqual(taichung, {"paid-hsinyi-taichung"}, "台中 courses go to the Taichung bookroom")
+        self.assertTrue(all(e["venueId"] == "paid-hsinyi-sun" for e in events if "台中" not in e["title"]))
         by_course = {e["id"].split("-")[1]: e for e in events}
         open_ev = by_course["2291"]
         self.assertEqual((open_ev["status"], open_ev["remaining"]), ("open", 10))
@@ -404,12 +417,56 @@ class TaichungTests(unittest.TestCase):
                                   "url": intro}, self.cfg, LOCATIONS)
         self.assertEqual((v["booking"], v["bookingLabel"]), (intro, "場館介紹（官網）"))
 
+    def test_extra_links(self):
+        """設定檔補上的館可以加其他按鈕（例如臉書粉專）；沒有名稱或不是 https 的連結略過。"""
+        fb = "https://www.facebook.com/example/"
+        self.assertEqual(taichung.clean_links([
+            {"label": "最新活動（臉書）", "url": fb},
+            {"label": "", "url": fb},
+            {"label": "不安全", "url": "http://example.com/"},
+            {"label": "腳本", "url": "javascript:alert(1)"},
+            "not a dict",
+        ]), [{"label": "最新活動（臉書）", "url": fb}])
+        self.assertEqual(taichung.clean_links(None), [])
+        v = taichung.build_extra({"name": "補充測試館", "address": "臺中市西區測試路一段1號", "lat": 24.14, "lng": 120.66,
+                                  "links": [{"label": "最新活動（臉書）", "url": fb}]}, self.cfg, LOCATIONS)
+        self.assertEqual(v["links"], [{"label": "最新活動（臉書）", "url": fb}])
+        self.assertEqual(self.by_name["北區親子館"]["links"], [], "roster venues have no extra links")
+
+    def test_carry_over(self):
+        """名冊抓不到時：名冊上的館沿用上次的資料，設定檔補上的館依目前的設定重新產生。"""
+        extra = {"name": "補充測試館", "district": "西區", "address": "臺中市西區測試路一段1號", "lat": 24.14, "lng": 120.66}
+        old = taichung.build_extra(extra, self.cfg, LOCATIONS)  # 上次產生的版本：沒有臉書連結
+        prev = [self.venues[0], old, *self.venues[1:]]
+        fb = [{"label": "最新活動（臉書）", "url": "https://www.facebook.com/example/"}]
+        cfg = {**self.cfg, "extraVenues": [
+            {**extra, "links": fb},
+            {"name": "北區親子館分館", "address": "臺中市北區民權路400號3樓", "lat": 24.15, "lng": 120.67},
+            {"name": "缺座標親子館", "address": "臺中市東區測試路1號"},
+        ]}
+        logs: list[str] = []
+        venues = taichung.carry_over(prev, cfg, LOCATIONS, logs.append)
+        self.assertEqual([v["name"] for v in venues], ["北區親子館", "補充測試館", "西屯親子館", "南區親子館"])
+        self.assertEqual(venues[1]["links"], fb, "a link added to the config shows while the roster is down")
+        self.assertEqual([venues[0], *venues[2:]], self.venues, "roster venues are kept as they were")
+        self.assertEqual(logs, [
+            "  沿用上次的名冊資料：鄰近地點 3 館",
+            "  補上名冊還沒收錄的 1 館：補充測試館（座標為估計值）",
+            "  名冊已收錄 北區親子館分館，可以從設定檔的 taichung.extraVenues 移除",
+            "  ! 設定檔 taichung.extraVenues 缺少名稱、地址或座標，略過：缺座標親子館",
+        ], "a venue in the same building as a kept roster venue counts as listed")
+        dropped = taichung.carry_over(prev, {**self.cfg, "extraVenues": []}, LOCATIONS, logs.append)
+        self.assertEqual(dropped, self.venues, "a venue removed from the config is dropped")
+
     def test_config_extra_venues(self):
         """設定檔補上的館：必填欄位齊全；有座標時要在臺中市區中心 8 公里內（避免經緯度寫反或打錯）。"""
         for entry in CONFIG["taichung"].get("extraVenues", []):
             with self.subTest(entry.get("name")):
                 self.assertTrue(all(entry.get(k) for k in ("name", "district", "address")))
                 self.assertIn(entry["district"], entry["address"])
+                if "links" in entry:
+                    self.assertEqual(taichung.clean_links(entry["links"]), entry["links"],
+                                     "every link has a label and an https URL")
                 if "lat" in entry or "lng" in entry:
                     v = taichung.build_extra(entry, CONFIG["taichung"], LOCATIONS)
                     self.assertIsNotNone(v)

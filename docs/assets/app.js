@@ -572,8 +572,10 @@
       if (u && u !== book) links.push(`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(l.label)}</a>`);
     }
     if (evs.length) links.push(`<button type="button" class="btn" data-venue="${esc(v.id)}">只看這館活動</button>`);
+    // 沒有活動資料的館：有「最新活動」連結（例如臉書粉專）時提示點那顆，否則點主要按鈕
+    const latest = v.links.find(l => /最新活動/.test(l.label) && safeUrl(l.url) && safeUrl(l.url) !== book);
     const counts = v.noEvents && !evs.length
-      ? `<span>本站沒有這館的活動資料，請點「${esc(bookLabel)}」查看</span>`
+      ? `<span>本站沒有這館的活動資料，請點「${esc(latest ? latest.label : bookLabel)}」查看</span>`
       : v.type === 'paid' && !evs.length
       ? '<span>現場或線上購票，無固定場次</span>'
       : `<span><b>${num(evs.length)}</b> 場活動</span><span><b>${num(open)}</b> 場${lib ? '可報名／參加' : '可報名'}</span>${slots ? `<span><b>${num(slots)}</b> 個入館時段可預約（7 天內）</span>` : ''}`;

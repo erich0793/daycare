@@ -23,7 +23,7 @@ SPACE_KIND = "space"
 SOURCE_LABELS = {
     "taipei": "台北育兒網（臺北市親子館）",
     "ntpc": "新北育兒資訊網（新北市親子館）",
-    "hsinyi": "信誼好好生活廣場（信誼小太陽親子館）",
+    "hsinyi": "信誼好好生活廣場（信誼小太陽親子館、台中信誼親子書房）",
     "tc": "臺中市政府資料開放平台（臺中市親子館名冊，不含活動）",
     "culture": "文化部藝文活動開放資料（親子展演）",
     "lib-ntpc": "新北市立圖書館（活動報名網、說故事公告）",
@@ -203,7 +203,7 @@ def run(args) -> int:
 
     # --- 信誼 ---------------------------------------------------------------
     if "hsinyi" in selected:
-        log("信誼小太陽親子館…")
+        log("信誼小太陽親子館、台中信誼親子書房…")
         try:
             ev.succeeded("hsinyi", hsinyi.scrape(fx, cfg["hsinyi"], today, horizon, log))
         except Exception as exc:  # noqa: BLE001
@@ -224,6 +224,8 @@ def run(args) -> int:
             log(f"  ! 臺中來源失敗：{exc}")
             failed.append("tc")
             ev.failed("tc", str(exc))
+            # 名冊上的館沿用上次的資料；設定檔補上的館（例如新增的臉書連結）照樣依目前的設定產生
+            tc_venues = taichung.carry_over(tc_venues, cfg["taichung"], locations, log)
     else:
         ev.skipped("tc")
     ev.status["tc"]["count"] = len(tc_venues)  # 這個來源以場館數計
