@@ -1,28 +1,28 @@
 {
-  "generatedAt": "2026-12-08T23:59:35+08:00",
-  "today": "2026-12-08",
-  "horizon": "2027-02-06",
+  "generatedAt": "2026-12-09T07:48:56+08:00",
+  "today": "2026-12-09",
+  "horizon": "2027-02-07",
   "sources": {
     "taipei": {
       "label": "台北育兒網（臺北市親子館）",
       "ok": true,
       "error": null,
       "count": 20,
-      "updatedAt": "2026-12-08T23:59:35+08:00"
+      "updatedAt": "2026-12-09T07:48:56+08:00"
     },
     "ntpc": {
       "label": "新北育兒資訊網（新北市親子館）",
       "ok": true,
       "error": null,
-      "count": 1974,
-      "updatedAt": "2026-12-08T23:59:35+08:00"
+      "count": 2021,
+      "updatedAt": "2026-12-09T07:48:56+08:00"
     },
     "hsinyi": {
       "label": "信誼好好生活廣場（信誼小太陽親子館、台中信誼親子書房）",
       "ok": true,
       "error": null,
       "count": 42,
-      "updatedAt": "2026-12-08T23:59:35+08:00"
+      "updatedAt": "2026-12-09T07:48:56+08:00"
     },
     "tc": {
       "label": "臺中市政府資料開放平台（臺中市親子館名冊，不含活動）",
@@ -36,21 +36,21 @@
       "ok": true,
       "error": null,
       "count": 72,
-      "updatedAt": "2026-12-08T23:59:35+08:00"
+      "updatedAt": "2026-12-09T07:48:56+08:00"
     },
     "lib-ntpc": {
       "label": "新北市立圖書館（活動報名網、說故事公告）",
       "ok": true,
       "error": null,
       "count": 31,
-      "updatedAt": "2026-12-08T23:59:35+08:00"
+      "updatedAt": "2026-12-09T07:48:56+08:00"
     },
     "lib-tpml": {
       "label": "臺北市立圖書館（每月藝文活動表）",
       "ok": true,
       "error": null,
       "count": 30,
-      "updatedAt": "2026-12-08T23:59:35+08:00"
+      "updatedAt": "2026-12-09T07:48:56+08:00"
     }
   },
   "events": [
@@ -133,7 +133,7 @@
     {"ageMax": 83, "ageMin": 22, "ageText": "1歲10個月～學齡前", "capacity": 12, "category": "藝術創作", "date": "2026-12-11", "end": "11:00", "fee": 150, "feeText": "NT$150", "id": "nt-c835bbbe-b6bc-4aa0-ba81-f33a02095277-2026-12-11-1000", "kind": "activity", "place": "陽光活力屋", "remaining": 9, "source": "ntpc", "speaker": "彩虹老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "彩色黏土 主題 : 企鵝", "venueId": "nt-Z0035"},
     {"ageMax": 30, "ageMin": 10, "ageText": "10個月～未滿2歲7個月", "capacity": 10, "category": "寶寶親子藝術", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-11", "end": "11:00", "fee": 150, "feeText": "NT$150", "id": "nt-a9100b70-4459-40cc-8540-5ff18d1cc8d0-2026-12-11-1000", "kind": "activity", "place": "陽光遊戲屋", "remaining": 7, "source": "ntpc", "speaker": "太陽老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "夢幻雪花", "venueId": "nt-Z0011"},
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 18, "category": "親子歡樂ABC", "date": "2026-12-11", "end": "11:00", "fee": 100, "feeText": "NT$100", "id": "nt-dbbba65e-b149-48b2-9bab-33faaadd6104-2026-12-11-1000", "kind": "activity", "remaining": 18, "source": "ntpc", "speaker": "Jojo老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "歡樂ABC", "venueId": "nt-Z0044"},
-    {"ageMax": 72, "ageMin": 24, "ageText": "2歲～未滿6歲1個月", "capacity": 15, "category": "小小生物家", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-11", "end": "11:00", "fee": 100, "feeText": "NT$100", "id": "nt-cc51e0a9-68af-4502-9cdc-4934cc9fb8b0-2026-12-11-1000", "kind": "activity", "remaining": 7, "source": "ntpc", "speaker": "親子館老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "生物觀察家", "venueId": "nt-Z0013"},
+    {"ageMax": 72, "ageMin": 24, "ageText": "2歲～未滿6歲1個月", "capacity": 15, "category": "小小生物家", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-11", "end": "11:00", "fee": 100, "feeText": "NT$100", "id": "nt-cc51e0a9-68af-4502-9cdc-4934cc9fb8b0-2026-12-11-1000", "kind": "activity", "remaining": 6, "source": "ntpc", "speaker": "親子館老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "生物觀察家", "venueId": "nt-Z0013"},
     {"ageMax": 83, "ageMin": 15, "ageText": "1歲3個月～學齡前", "capacity": 16, "category": "藝術創作", "date": "2026-12-11", "end": "11:00", "fee": 100, "feeText": "NT$100", "id": "nt-ee1116d3-edf0-482e-b1a0-e82b2cbf9bfb-2026-12-11-1000", "kind": "activity", "place": "親子館", "remaining": 15, "source": "ntpc", "speaker": "化腐朽為神奇之巧手女王 ~ 佩佩 老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "親子DIY", "venueId": "nt-Z0055"},
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 18, "category": "幼兒體適能⚽", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-11", "end": "11:30", "fee": 100, "feeText": "NT$100", "id": "nt-28fbee7d-11f1-4812-be21-5833f1d73eee-2026-12-11-1030", "kind": "activity", "remaining": 13, "source": "ntpc", "speaker": "海豚老師", "start": "10:30", "status": "open", "statusText": "報名中", "title": "幼兒體適能-聖誕雪橇", "venueId": "nt-Z0052"},
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 15, "category": "幼兒體能", "date": "2026-12-11", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-612213f8-bcd1-402a-b6bc-d95b53fca0d1-2026-12-11-1100", "kind": "activity", "place": "三月兔教室", "remaining": 15, "source": "ntpc", "speaker": "青蛙老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "幼兒體能", "venueId": "nt-Z0002"},
@@ -147,7 +147,7 @@
     {"ageMax": 48, "ageMin": 15, "ageText": "1歲3個月～未滿4歲1個月", "capacity": 16, "category": "感統肢體遊戲", "date": "2026-12-11", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-b0bfff19-f238-4366-b583-daeeb1d2d2f9-2026-12-11-1100", "kind": "activity", "place": "3F創意樂園", "remaining": 14, "source": "ntpc", "speaker": "白白老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "感統：建築師蓋房子", "venueId": "nt-Z0062"},
     {"ageMax": 83, "ageMin": 16, "ageText": "1歲4個月～學齡前", "capacity": 15, "category": "親子音樂", "date": "2026-12-11", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-d48d4606-f8d7-485a-aab9-daa55edde92c-2026-12-11-1100", "kind": "activity", "place": "親子館", "remaining": 13, "source": "ntpc", "speaker": "奇奇老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "親子音樂律動", "venueId": "nt-Z0008"},
     {"ageMax": 46, "ageMin": 12, "ageText": "1歲～未滿3歲11個月", "capacity": 15, "category": "親子幼兒英文", "date": "2026-12-11", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-117feeb0-00b3-479f-910e-83969213bd81-2026-12-11-1100", "kind": "activity", "place": "陽光活力屋", "remaining": 11, "source": "ntpc", "speaker": "紅豆老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "親子英文樂園 主題 : 雪花飄飄", "venueId": "nt-Z0035"},
-    {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 15, "category": "親子律動", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-11", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-faff3258-a8a6-4a91-9f0e-2483a68dee26-2026-12-11-1100", "kind": "activity", "remaining": 12, "source": "ntpc", "speaker": "拉拉老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "親子律動", "venueId": "nt-Z0013"},
+    {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 15, "category": "親子律動", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-11", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-faff3258-a8a6-4a91-9f0e-2483a68dee26-2026-12-11-1100", "kind": "activity", "remaining": 11, "source": "ntpc", "speaker": "拉拉老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "親子律動", "venueId": "nt-Z0013"},
     {"ageMax": 83, "ageMin": 20, "ageText": "1歲8個月～學齡前", "capacity": 16, "category": "體能律動", "date": "2026-12-11", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-0f2db111-0477-4420-bf96-690340fdf0bd-2026-12-11-1100", "kind": "activity", "place": "親子館", "remaining": 14, "source": "ntpc", "speaker": "像爸爸一樣溫暖，跟教練一樣專業 ~ 包子老師 最懂孩子的心", "start": "11:00", "status": "open", "statusText": "報名中", "title": "體操高手", "venueId": "nt-Z0055"},
     {"ageMax": 17, "ageMin": 4, "ageText": "4個月～未滿1歲6個月", "capacity": 15, "category": "寶寶瑜珈", "date": "2026-12-11", "end": "15:00", "fee": 100, "feeText": "NT$100", "id": "nt-baf1ff90-8694-4704-abd0-2111c1e20484-2026-12-11-1400", "kind": "activity", "place": "親子館", "remaining": 15, "source": "ntpc", "speaker": "小麥老師", "start": "14:00", "status": "closed", "statusText": "報名截止", "title": "寶寶瑜珈", "venueId": "nt-Z0008"},
     {"ageMax": 83, "ageMin": 24, "ageText": "2歲～學齡前", "capacity": 10, "condition": "最多二位大人二位小孩", "date": "2026-12-11", "desc": "1.活動特色：\n藉由擁有豐富兒童劇團表演經驗以及戲劇教學經驗的薛美華/靴子老師帶領，使孩子們從表演中更加了解自己，除了讓孩子發揮創意以外，更可以增進孩子的肢體平衡與控制。\n我們培養孩子肢體的想像與口語表達、團隊合作，親子合作，認識、觀察各式各樣日常生活中的人事物。\n2.本期內容：\n(1)團體肢體暖身活動。\n(2)認識顏色、光的變化，學習人與大自然的關係\n(3)一起說故事、玩遊戲，親子共同合作完成故事中的任務。\n3.活動日期、時間：12/11(五)15:00～15:55\n4.活動地點：中正親子館－太空樂園\n5.上課講師：在藝起 薛美華/靴子老師\n6.參加對象：2足歲～學齡前親子\n7.報名方式：網路預約報名或現場候補\n8.準備事項：請孩子們穿著輕便褲裝，並注意請勿把水帶進教室。\n9.注意事項：\n(1)此預約僅報名活動課程，如欲使用館內遊戲空間需另行預約。\n(2)請網路預約者提前10分鐘報到，活動時間到即開放報到者及現場候補者入場。\n(3)活動將會準時開始，如限制人數已滿或活動開始逾10分鐘，將不再開放遲到者入場。\n(4)所有參與親子活動者均需出示顯示幼兒姓名、身份證字號及出生年月日的證件正本(如:健保卡、戶口名簿、護照)以利確認出席者身份。\n(5)敬請珍惜活動資源，共同維護上課品質，請提前10分鐘到場，感謝您的配合。\n中正親子館歡迎您光臨\n中正親子館連絡電話：(02)2351-6730\n館址：10052 臺北市中正區仁愛路一段17號3樓 (青年局)\nFB粉絲團", "end": "15:55", "fee": 0, "feeText": "免費", "id": "tp-47711", "kind": "activity", "place": "中正親子館－太空樂園", "regEnd": "2026-12-10T23:59", "regStart": "2026-11-24T12:30", "remaining": 0, "source": "taipei", "start": "15:00", "status": "full", "statusText": "報名額滿", "title": "《表演戲遊》小金魚逃走了", "url": "https://welfare.gov.taipei/Kids/ParentChild/ParentChildActivityDetail/47711?pfid=1022&cate=0", "venueId": "tp-1022"},
@@ -166,7 +166,7 @@
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 15, "category": "藝術創作", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-12", "end": "11:00", "fee": 150, "feeText": "NT$150", "id": "nt-276e7006-2456-4ae0-bf72-6ca4005612be-2026-12-12-1000", "kind": "activity", "remaining": 11, "source": "ntpc", "speaker": "蟲蟲老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "彩陶捏塑-企鵝家族", "venueId": "nt-Z0058"},
     {"category": "說故事", "date": "2026-12-12", "end": "10:30", "fee": 0, "feeText": "免費", "id": "lb-nt-p2722501ab-202612121000-3ebd", "kind": "library", "place": "3樓兒童區", "source": "lib-ntpc", "start": "10:00", "status": "info", "statusText": "詳見公告", "title": "彩虹故事屋", "url": "https://www.library.ntpc.gov.tw/singlehtml/ActvInfo?cntId=2722501abbce404a9e5caa057e70776d", "venueId": "lb-nt-3ebdccf1"},
     {"ageMax": 48, "ageMin": 24, "ageText": "2歲～未滿4歲1個月", "capacity": 15, "category": "館員陪你玩節日", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-12", "end": "11:00", "fee": 100, "feeText": "NT$100", "id": "nt-a6239b87-3de8-4f00-96b3-74d202e1a9c0-2026-12-12-1000", "kind": "activity", "place": "親子館大教室", "remaining": 0, "source": "ntpc", "speaker": "一分老師", "start": "10:00", "status": "full", "statusText": "額滿", "title": "聖誕出任務【小鼠梅西過聖誕】", "venueId": "nt-Z0045"},
-    {"ageMax": 20, "ageMin": 10, "ageText": "10個月～未滿1歲9個月", "capacity": 12, "category": "寶寶感統", "date": "2026-12-12", "end": "11:00", "fee": 100, "feeText": "NT$100", "id": "nt-08508ae2-e71b-483f-8a8b-458d76fe5d12-2026-12-12-1000", "kind": "activity", "place": "3F創意樂園", "remaining": 2, "source": "ntpc", "speaker": "布丁老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "寶寶感統", "venueId": "nt-Z0062"},
+    {"ageMax": 20, "ageMin": 10, "ageText": "10個月～未滿1歲9個月", "capacity": 12, "category": "寶寶感統", "date": "2026-12-12", "end": "11:00", "fee": 100, "feeText": "NT$100", "id": "nt-08508ae2-e71b-483f-8a8b-458d76fe5d12-2026-12-12-1000", "kind": "activity", "place": "3F創意樂園", "remaining": 1, "source": "ntpc", "speaker": "布丁老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "寶寶感統", "venueId": "nt-Z0062"},
     {"ageMax": 83, "ageMin": 20, "ageText": "1歲8個月～學齡前", "capacity": 15, "category": "小手畫畫", "date": "2026-12-12", "end": "11:00", "fee": 150, "feeText": "NT$150", "id": "nt-031647a0-8743-4e66-a186-aa6b2fd3bf8c-2026-12-12-1000", "kind": "activity", "place": "親子館", "remaining": 10, "source": "ntpc", "speaker": "小花老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "小雪人", "venueId": "nt-Z0008"},
     {"ageMax": 83, "ageMin": 30, "ageText": "2歲6個月～學齡前", "capacity": 15, "category": "藝術創作", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-12", "end": "11:00", "fee": 150, "feeText": "NT$150", "id": "nt-714333f1-4386-4bb2-85aa-4db58439bcf5-2026-12-12-1000", "kind": "activity", "place": "陽光活力屋", "remaining": 0, "source": "ntpc", "speaker": "犬犬老師", "start": "10:00", "status": "full", "statusText": "額滿（可候補）", "title": "犬犬塗鴉 主題:火箭沖天", "venueId": "nt-Z0035"},
     {"ageMax": 83, "ageMin": 24, "ageText": "2歲～學齡前", "capacity": 15, "category": "遊戲塗鴉", "date": "2026-12-12", "end": "11:00", "fee": 150, "feeText": "NT$150", "id": "nt-8be5b09b-ad68-4615-973f-dcb1b674ff2a-2026-12-12-1000", "kind": "activity", "place": "陽光遊戲屋", "remaining": 6, "source": "ntpc", "speaker": "EVE老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "彩色玻璃窗：聖誕夜的光", "venueId": "nt-Z0011"},
@@ -239,7 +239,7 @@
     {"ageMax": 83, "ageMin": 15, "ageText": "1歲3個月～學齡前", "capacity": 16, "category": "藝術創作", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-13", "end": "11:00", "fee": 100, "feeText": "NT$100", "id": "nt-71208cac-0692-4037-82ca-f8cb7b713d74-2026-12-13-1000", "kind": "activity", "place": "親子館", "remaining": 7, "source": "ntpc", "speaker": "化腐朽為神奇之巧手女王 ~ 佩佩 老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "親子DIY", "venueId": "nt-Z0055"},
     {"category": "說故事", "date": "2026-12-13", "end": "11:30", "fee": 0, "feeText": "免費", "id": "lb-tp-97c223-202612131000", "kind": "library", "place": "總館B2多功能活動室", "source": "lib-tpml", "start": "10:00", "status": "info", "statusText": "自由參加", "title": "小小世界兒童英語故事時間", "url": "https://tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721", "venueId": "lb-tp-764e9ba0"},
     {"category": "影片欣賞", "date": "2026-12-13", "desc": "播映：皇家保姆亞瑟(普)", "fee": 0, "feeText": "免費", "id": "lb-tp-a15de0-202612131000", "kind": "library", "place": "總館8樓團體欣賞室", "source": "lib-tpml", "start": "10:00", "status": "info", "statusText": "自由參加", "title": "親子電影院", "url": "https://tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721", "venueId": "lb-tp-764e9ba0"},
-    {"ageMax": 83, "ageMin": 36, "ageText": "3歲～學齡前", "capacity": 8, "condition": "最多二位大人二位小孩", "date": "2026-12-13", "desc": "友善志工和親子一起玩 系列活動\n香菇麻麻玩氣球-聖誕特別場\n(3-6歲 網路8組/現場7組)\n活動時間：115年12月13日\n活動時間：10：00~11：00\n活動名額: 網路8組/現場7組\n活動對象：3~6歲親子家庭\n小叮嚀:\n1.香菇麻麻玩氣球 聖誕特別場 網路/現場報名\n請攜帶幼兒健保卡(正本文件)\n現場:請於活動前20分鐘聽廣播至服務台報名\n網路:請於活動前10分鐘至服務台完成報到\n2.入館大人必須穿著襪子", "end": "11:00", "fee": 0, "feeText": "免費", "id": "tp-47751", "kind": "activity", "place": "後區生活島", "regEnd": "2026-12-10T23:59", "regStart": "2026-11-26T12:30", "remaining": 1, "source": "taipei", "start": "10:00", "status": "open", "statusText": "我要報名", "title": "12/13 (日) 香菇馬麻玩氣球 3 - 6y", "url": "https://welfare.gov.taipei/Kids/ParentChild/ParentChildActivityDetail/47751?pfid=1015&cate=0", "venueId": "tp-1015"},
+    {"ageMax": 83, "ageMin": 36, "ageText": "3歲～學齡前", "capacity": 8, "condition": "最多二位大人二位小孩", "date": "2026-12-13", "desc": "友善志工和親子一起玩 系列活動\n香菇麻麻玩氣球-聖誕特別場\n(3-6歲 網路8組/現場7組)\n活動時間：115年12月13日\n活動時間：10：00~11：00\n活動名額: 網路8組/現場7組\n活動對象：3~6歲親子家庭\n小叮嚀:\n1.香菇麻麻玩氣球 聖誕特別場 網路/現場報名\n請攜帶幼兒健保卡(正本文件)\n現場:請於活動前20分鐘聽廣播至服務台報名\n網路:請於活動前10分鐘至服務台完成報到\n2.入館大人必須穿著襪子", "end": "11:00", "fee": 0, "feeText": "免費", "id": "tp-47751", "kind": "activity", "place": "後區生活島", "regEnd": "2026-12-10T23:59", "regStart": "2026-11-26T12:30", "remaining": 0, "source": "taipei", "start": "10:00", "status": "full", "statusText": "報名額滿", "title": "12/13 (日) 香菇馬麻玩氣球 3 - 6y", "url": "https://welfare.gov.taipei/Kids/ParentChild/ParentChildActivityDetail/47751?pfid=1015&cate=0", "venueId": "tp-1015"},
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 15, "category": "繪本律動", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-13", "end": "11:30", "fee": 100, "feeText": "NT$100", "id": "nt-064a32f1-0cd5-413f-820d-54a62481ff62-2026-12-13-1030", "kind": "activity", "place": "廣福親子館", "remaining": 11, "source": "ntpc", "speaker": "晴晴老師", "start": "10:30", "status": "open", "statusText": "報名中", "title": "繪本律動", "venueId": "nt-Z0021"},
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 15, "category": "MV幼兒舞蹈", "date": "2026-12-13", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-c16e7339-3970-4cbe-a64d-d36b778e3fa7-2026-12-13-1100", "kind": "activity", "place": "祕密花園教室", "remaining": 13, "source": "ntpc", "speaker": "小馨老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "幼兒MV舞蹈", "venueId": "nt-Z0002"},
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 15, "category": "體適能遊戲", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-13", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-2ad51dcc-f0fb-49ec-83dd-ceb12894a9e4-2026-12-13-1100", "kind": "activity", "place": "五股興珍公共托育中心-親子館", "remaining": 14, "source": "ntpc", "speaker": "青蛙活力工作室團隊老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "親子球類活動", "venueId": "nt-Z0027"},
@@ -275,7 +275,7 @@
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 16, "category": "體能律動", "date": "2026-12-15", "end": "11:00", "fee": 100, "feeText": "NT$100", "id": "nt-0199050e-b70e-4184-8c79-0a6badc40941-2026-12-15-1000", "kind": "activity", "place": "親子館", "remaining": 16, "source": "ntpc", "speaker": "孩子最好的玩伴 ~ 怪獸 老師", "start": "10:00", "status": "open", "statusText": "報名中", "title": "球球總動員", "venueId": "nt-Z0055"},
     {"ageMax": 83, "ageMin": 24, "ageText": "2歲～學齡前", "capacity": 15, "category": "桌遊FUN時光", "date": "2026-12-15", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-44677b5d-3c03-40e0-8fad-33ed1772daee-2026-12-15-1100", "kind": "activity", "place": "祕密花園教室", "remaining": 15, "source": "ntpc", "speaker": "MAGGIE老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "桌遊FUN時光", "venueId": "nt-Z0002"},
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 15, "category": "體操活動", "date": "2026-12-15", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-f646078f-d3dd-42fa-86e9-e6108794fd96-2026-12-15-1100", "kind": "activity", "place": "五股興珍公共托育中心-親子館", "remaining": 15, "source": "ntpc", "speaker": "麥克風老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "親子體操~小小體操員", "venueId": "nt-Z0027"},
-    {"ageMax": 71, "ageMin": 0, "ageText": "0個月～未滿6歲", "capacity": 15, "category": "其他", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-15", "end": "12:00", "fee": 0, "feeText": "免費", "id": "nt-f964f434-d1db-4065-8be5-46c97e302443-2026-12-15-1100", "kind": "activity", "remaining": 13, "source": "ntpc", "speaker": "土城新雅牙醫診所&土城和平親子館", "start": "11:00", "status": "open", "statusText": "報名中", "title": "社區塗氟活動", "venueId": "nt-Z0012"},
+    {"ageMax": 71, "ageMin": 0, "ageText": "0個月～未滿6歲", "capacity": 15, "category": "其他", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-15", "end": "12:00", "fee": 0, "feeText": "免費", "id": "nt-f964f434-d1db-4065-8be5-46c97e302443-2026-12-15-1100", "kind": "activity", "remaining": 12, "source": "ntpc", "speaker": "土城新雅牙醫診所&土城和平親子館", "start": "11:00", "status": "open", "statusText": "報名中", "title": "社區塗氟活動", "venueId": "nt-Z0012"},
     {"ageMax": 83, "ageMin": 20, "ageText": "1歲8個月～學齡前", "capacity": 15, "category": "Lasy積木", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-15", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-77011c89-dd01-47b9-9b31-d52c53b71a8f-2026-12-15-1100", "kind": "activity", "place": "廣福親子館", "remaining": 12, "source": "ntpc", "speaker": "kitty老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "Lasy積木", "venueId": "nt-Z0021"},
     {"ageMax": 83, "ageMin": 18, "ageText": "1歲6個月～學齡前", "capacity": 8, "category": "藝術創作-幼兒繪畫", "date": "2026-12-15", "end": "12:00", "fee": 150, "feeText": "NT$150", "id": "nt-5553c175-8d7b-4678-8f37-6c8fb54c7afe-2026-12-15-1100", "kind": "activity", "remaining": 5, "source": "ntpc", "speaker": "菲菲老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "幼兒繪畫-希臘風情", "venueId": "nt-Z0058"},
     {"ageMax": 83, "ageMin": 24, "ageText": "2歲～學齡前", "capacity": 10, "category": "幼兒體操", "condition": "男性幸福陪伴場（鼓勵男性家長陪同）", "date": "2026-12-15", "end": "12:00", "fee": 100, "feeText": "NT$100", "id": "nt-ee1e5723-02f3-4a61-b51d-9d7ec8379b78-2026-12-15-1100", "kind": "activity", "place": "親子館大教室", "remaining": 9, "source": "ntpc", "speaker": "小冰老師", "start": "11:00", "status": "open", "statusText": "報名中", "title": "幼兒體操", "venueId": "nt-Z0045"},
