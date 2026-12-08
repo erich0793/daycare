@@ -224,6 +224,8 @@ def run(args) -> int:
             log(f"  ! 臺中來源失敗：{exc}")
             failed.append("tc")
             ev.failed("tc", str(exc))
+            # 名冊上的館沿用上次的資料；設定檔補上的館（例如新增的臉書連結）照樣依目前的設定產生
+            tc_venues = taichung.carry_over(tc_venues, cfg["taichung"], locations, log)
     else:
         ev.skipped("tc")
     ev.status["tc"]["count"] = len(tc_venues)  # 這個來源以場館數計

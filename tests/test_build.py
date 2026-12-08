@@ -105,16 +105,30 @@ class BuildTests(unittest.TestCase):
         self.assertEqual([v.get("approx", False) for v in tc], [False, True, False, False], "false values are omitted")
         self.assertEqual([bool(v.get("hint")) for v in tc], [False, True, False, False])
 
+        # 名冊抓不到：名冊上的館沿用上次的資料，設定檔的修改（例如新增臉書連結）照樣生效
+        fb = [{"label": "最新活動（臉書）", "url": "https://www.facebook.com/example/"}]
+        cfg["taichung"]["extraVenues"][0]["links"] = fb
+        path.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
         self.assertEqual(run_build(self.out, fail=("newdatacenter.taichung.gov.tw",), config=path), 0)
         status = self.load("events.json")["sources"]["tc"]
         self.assertEqual((status["ok"], status["count"]), (False, 4))
-        kept = [v["name"] for v in self.load("venues.json")["venues"] if v["source"] == "tc"]
-        self.assertEqual(kept, names, "the previous list is kept")
+        kept = {v["name"]: v for v in self.load("venues.json")["venues"] if v["source"] == "tc"}
+        self.assertEqual(list(kept), names, "the previous list is kept")
+        self.assertEqual(kept["補充測試館"]["links"], fb)
+        self.assertEqual([kept[n] for n in names if n != "補充測試館"], [v for v in tc if v["name"] != "補充測試館"],
+                         "roster venues are carried over unchanged")
 
         self.assertEqual(run_build(self.out, "--sources", "ntpc", config=path), 0)
         status = self.load("events.json")["sources"]["tc"]
         self.assertEqual((status["ok"], status["count"]), (False, 4), "a partial run carries the status over")
         self.assertEqual(len([v for v in self.load("venues.json")["venues"] if v["source"] == "tc"]), 4)
+
+        cfg["taichung"]["extraVenues"] = []
+        path.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(run_build(self.out, fail=("newdatacenter.taichung.gov.tw",), config=path), 0)
+        self.assertEqual(self.load("events.json")["sources"]["tc"]["count"], 3)
+        kept = [v["name"] for v in self.load("venues.json")["venues"] if v["source"] == "tc"]
+        self.assertEqual(kept, ["北區親子館", "西屯親子館", "南區親子館"], "a venue removed from the config is dropped")
 
     def test_library_venues(self):
         self.assertEqual(run_build(self.out), 0)

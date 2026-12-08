@@ -5,7 +5,8 @@
 名冊的聯絡人、電子郵件與傳真不收錄。
 
 名冊每年才更新一次，新開的館要等下次更新才會出現。設定檔的 taichung.extraVenues 可以先補上名冊還沒收錄的館
-（座標不是官方座標，網頁標示「約」）；名冊收錄同名或同一地址的館之後，自動改用名冊的資料。
+（座標不是官方座標，網頁標示「約」；也可以加上其他按鈕，例如臉書粉專）；名冊收錄同名或同一地址的館之後，
+自動改用名冊的資料。名冊抓不到時，名冊上的館沿用上次的資料，補上的館仍依目前的設定產生。
 """
 from __future__ import annotations
 
@@ -53,6 +54,17 @@ def operator(kind: str | None, note: str | None) -> str | None:
     return "，".join(parts) or None
 
 
+def clean_links(raw) -> list[dict]:
+    """設定檔的其他連結（例如臉書粉專）：只保留有名稱、以 https:// 開頭的 {label, url}。"""
+    links = []
+    for item in raw if isinstance(raw, list) else []:
+        if isinstance(item, dict):
+            label, url = _text(item.get("label")), _text(item.get("url"))
+            if label and url.startswith("https://"):
+                links.append({"label": label, "url": url})
+    return links
+
+
 def clean_phone(text: str | None) -> str | None:
     """'(04)22058580' -> '(04)2205-8580'。"""
     phone = re.sub(r"\s+", "", squash(text))
@@ -67,7 +79,8 @@ def booking_label(url: str | None) -> str | None:
 
 def _venue(name: str, address: str, lat: float, lng: float, cfg: dict, locations: list[dict], *,
            district: str | None = None, phone: str | None = None, hours: str | None = None,
-           op: str | None = None, url: str = "", approx: bool = False, hint: str | None = None) -> dict:
+           op: str | None = None, url: str = "", approx: bool = False, hint: str | None = None,
+           links: list[dict] | None = None) -> dict:
     lat, lng = round(lat, 6), round(lng, 6)
     booking = url if re.match(r"https?://", url) else cfg.get("site")
     venue = {
@@ -87,7 +100,7 @@ def _venue(name: str, address: str, lat: float, lng: float, cfg: dict, locations
         "regRule": cfg.get("regRule"),
         "regSchedule": [],
         "booking": booking,
-        "links": [],
+        "links": links or [],
         "calendars": [],
         "closures": [],
         "operator": op,
@@ -125,7 +138,7 @@ def build_extra(entry: dict, cfg: dict, locations: list[dict]) -> dict | None:
                   district=_text(entry.get("district")) or None, phone=clean_phone(_text(entry.get("phone"))),
                   hours=clean_hours(_text(entry.get("hours"))), op=_text(entry.get("operator")) or None,
                   url=_text(entry.get("url")), approx=True,  # 不是名冊的官方座標
-                  hint=_text(entry.get("hint")) or EXTRA_HINT)
+                  hint=_text(entry.get("hint")) or EXTRA_HINT, links=clean_links(entry.get("links")))
 
 
 def parse(data, cfg: dict, locations: list[dict]) -> tuple[list[dict], int]:
@@ -167,7 +180,20 @@ def scrape(fx: Fetcher, cfg: dict, locations: list[dict], log) -> list[dict]:
     data = json.loads(raw.lstrip("﻿"))
     venues, total = parse(data, cfg, locations)
     log(f"  臺中市親子館名冊：{total} 館，鄰近地點 {len(venues)} 館（{'、'.join(v['name'] for v in venues)}）")
-    added, known, skipped = extras(data, cfg, locations)
+    return with_extras(venues, data, cfg, locations, log)
+
+
+def carry_over(prev: list[dict], cfg: dict, locations: list[dict], log) -> list[dict]:
+    """名冊抓不到時：名冊上的館沿用上次的資料；設定檔補上的館不依賴名冊，依目前的設定重新產生（設定改了也會生效）。"""
+    roster = [v for v in prev if not v.get("approx")]  # 補上的館一律標示「約」；名冊的館使用官方座標
+    log(f"  沿用上次的名冊資料：鄰近地點 {len(roster)} 館")
+    rows = [{"辦理單位": v.get("name"), "地址": v.get("address") or ""} for v in roster]
+    return with_extras(roster, rows, cfg, locations, log)
+
+
+def with_extras(venues: list[dict], rows, cfg: dict, locations: list[dict], log) -> list[dict]:
+    """加上設定檔 extraVenues 補上的館（rows 為名冊資料，用來判斷是否已收錄），依最近地點的距離排序。"""
+    added, known, skipped = extras(rows, cfg, locations)
     if added:
         log(f"  補上名冊還沒收錄的 {len(added)} 館：{'、'.join(v['name'] for v in added)}（座標為估計值）")
     if known:
@@ -175,5 +201,5 @@ def scrape(fx: Fetcher, cfg: dict, locations: list[dict], log) -> list[dict]:
     if skipped:
         log(f"  ! 設定檔 taichung.extraVenues 缺少名稱、地址或座標，略過：{'、'.join(skipped)}")
     venues = venues + added
-    venues.sort(key=lambda v: v["near"][0]["km"])
+    venues.sort(key=lambda v: v["near"][0]["km"] if v.get("near") else float("inf"))
     return venues

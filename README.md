@@ -125,7 +125,7 @@ python3 -m unittest discover -s tests -t .  # 離線測試（使用 tests/fixtur
 全部設定都在 `config/sites.json`：
 
 - `locations`：網頁上的地點分頁（名稱、概略座標、`radiusKm` 搜尋半徑）。新增一個地點後，下次更新就會自動找出半徑內的新北市親子館、臺北市親子館與文化部展演。座標建議只取到小數點後兩位（約 1 公里），避免透露確切位置。設定 `districts` 的地點（例如臺中市區）改以地址的行政區判斷，`radiusKm` 只在地址看不出行政區時使用。新增、改名或調整地點順序時，也要一併修改 `docs/index.html` 的地點佔位（`id="locs"`），測試會檢查兩者一致。
-- `taichung`：臺中市親子館名冊的資料網址、育兒資源網網址，以及場館卡片上的費用與報名說明。`extraVenues` 為名冊還沒收錄的新館（`name`、`district`、`address`、`lat`、`lng` 必填，`hours`、`phone`、`operator`、`url`、`hint` 可省略）：座標標示為估計值，卡片上會註明由本站補上；名冊收錄同名或同一地址的館之後自動改用名冊資料，更新紀錄也會提示可以移除。
+- `taichung`：臺中市親子館名冊的資料網址、育兒資源網網址，以及場館卡片上的費用與報名說明。`extraVenues` 為名冊還沒收錄的新館（`name`、`district`、`address`、`lat`、`lng` 必填，`hours`、`phone`、`operator`、`url`、`hint`、`links` 可省略；`links` 為卡片上的其他按鈕，例如 `[{"label": "最新活動（臉書）", "url": "https://…"}]`，按鈕名稱含「最新活動」時，卡片的提示會請訪客點這顆按鈕）：座標標示為估計值，卡片上會註明由本站補上；名冊收錄同名或同一地址的館之後自動改用名冊資料，更新紀錄也會提示可以移除。名冊抓不到時，名冊上的館沿用上次的資料，補上的館仍依目前的設定產生，所以修改設定不必等名冊恢復。
 - `taipei.venues`：臺北市 13 間親子館的 `pfid`、地址、電話、座標（估計值）與每月報名日 `regDays`。
 - `paidVenues`：自費場館的資訊，`locations` 決定顯示在哪些地點底下，`checked` 為最後查核日期。
 - `horizonDays`／`spaceHorizonDays`：活動與新北入館時段要收錄多少天。
