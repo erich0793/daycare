@@ -314,9 +314,22 @@ class HsinyiTests(unittest.TestCase):
         self.assertEqual([s["remaining"] for s in d["sessions"]], [0, 0])
         self.assertEqual(d["ageMin"], 24)
 
+    def test_venue_for(self):
+        cfg = CONFIG["hsinyi"]
+        self.assertEqual(hsinyi.venue_for("聖誕節溫馨派對 《窗外送來的禮物》台中場", None, cfg), "paid-hsinyi-taichung")
+        self.assertEqual(hsinyi.venue_for("來聽故事囉", "臺中信誼親子書房", cfg), "paid-hsinyi-taichung",
+                         "the 地點 field alone is enough")
+        self.assertEqual(hsinyi.venue_for("來聽故事囉", "1樓親子館館內", cfg), "paid-hsinyi-sun")
+        self.assertEqual(hsinyi.venue_for("來聽故事囉", None, {}), "paid-hsinyi-sun", "default without config")
+        paid = {v["id"] for v in CONFIG["paidVenues"]}
+        self.assertLessEqual({cfg["venueId"]} | {b["venueId"] for b in cfg["branches"]}, paid,
+                             "every 信誼 venue in the config is listed in paidVenues")
+
     def test_scrape(self):
         events = hsinyi.scrape(FakeFetcher(), CONFIG["hsinyi"], TODAY, HORIZON, _log)
-        self.assertFalse(any("台中" in e["title"] for e in events), "台中 courses are excluded")
+        taichung = {e["venueId"] for e in events if "台中" in e["title"]}
+        self.assertEqual(taichung, {"paid-hsinyi-taichung"}, "台中 courses go to the Taichung bookroom")
+        self.assertTrue(all(e["venueId"] == "paid-hsinyi-sun" for e in events if "台中" not in e["title"]))
         by_course = {e["id"].split("-")[1]: e for e in events}
         open_ev = by_course["2291"]
         self.assertEqual((open_ev["status"], open_ev["remaining"]), ("open", 10))

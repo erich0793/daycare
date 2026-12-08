@@ -1,17 +1,20 @@
-"""信誼小太陽親子館（信誼好好生活廣場）課程與活動。
+"""信誼好好生活廣場的課程與活動：臺北的信誼小太陽親子館，以及台中信誼親子書房。
 
-  GET https://store.kimy.com.tw/Familysquare/course/list?p=N   課程列表（伺服器端 HTML）
-  GET https://store.kimy.com.tw/Familysquare/course/<id>       課程詳情（含「場次」表格）
+  GET https://store.kimy.com.tw/Familysquare/course/list?p=N   課程列表（伺服器端 HTML，兩館共用）
+  GET https://store.kimy.com.tw/Familysquare/course/<id>       課程詳情（含「地點」與「場次」表格）
+
+課程標題或「地點」含設定檔 branches 的關鍵字（例如「台中」）時歸到該館，其餘歸 venueId。
 """
 from __future__ import annotations
 
 import re
+from collections import Counter
 from datetime import date
 
 from .common import Fetcher, PRESCHOOL_MAX, infer_year, norm_time, squash, strip_tags, to_int, truncate
 
 BASE = "https://store.kimy.com.tw"
-VENUE_ID = "paid-hsinyi-sun"
+VENUE_ID = "paid-hsinyi-sun"  # 設定檔沒有 venueId 時的預設（臺北小太陽親子館）
 
 
 def parse_list(page: str) -> tuple[list[dict], int]:
@@ -113,6 +116,15 @@ def _age_text(lo, hi, adult, raw):
     return None
 
 
+def venue_for(title: str, place: str | None, cfg: dict) -> str:
+    """課程歸屬的場館：標題或「地點」含某分館的關鍵字時歸該館（例如「台中場」「台中信誼親子書房」），其餘歸主館。"""
+    text = f"{title} {place or ''}"
+    for branch in cfg.get("branches") or []:
+        if any(k in text for k in branch.get("keywords") or []):
+            return branch["venueId"]
+    return cfg.get("venueId") or VENUE_ID
+
+
 def scrape(fx: Fetcher, cfg: dict, today: date, horizon: date, log) -> list[dict]:
     first, pages = parse_list(fx.request(cfg["courseListUrl"]))
     courses = list(first)
@@ -127,6 +139,7 @@ def scrape(fx: Fetcher, cfg: dict, today: date, horizon: date, log) -> list[dict
         d = parse_detail(fx.request(c["url"]), today)
         if any(k in (d["place"] or "") for k in exclude):
             continue
+        venue_id = venue_for(c["title"], d["place"], cfg)
         groups: dict[tuple, list] = {}
         for s in d["sessions"]:
             if s["date"] and today.isoformat() <= s["date"] <= horizon.isoformat():
@@ -152,7 +165,7 @@ def scrape(fx: Fetcher, cfg: dict, today: date, horizon: date, log) -> list[dict
             events.append({
                 "id": f"hy-{c['courseId']}-{day}-{(start or '').replace(':', '')}",
                 "source": "hsinyi",
-                "venueId": VENUE_ID,
+                "venueId": venue_id,
                 "kind": "course",
                 "title": c["title"],
                 "category": "信誼課程／活動",
@@ -176,5 +189,7 @@ def scrape(fx: Fetcher, cfg: dict, today: date, horizon: date, log) -> list[dict
                 "desc": d["desc"] or c["summary"] or None,
                 "url": c["url"],
             })
-    log(f"  信誼：{len(courses)} 個課程/活動，{len(events)} 個近期場次")
+    per_venue = Counter(e["venueId"] for e in events)
+    log(f"  信誼：{len(courses)} 個課程/活動，{len(events)} 個近期場次"
+        + (f"（{'、'.join(f'{v} {n}' for v, n in per_venue.items())}）" if per_venue else ""))
     return events

@@ -251,11 +251,20 @@
     "regTime": "12:00"
   },
   "hsinyi": {
+    "_comment": "信誼好好生活廣場的課程與活動列表，臺北小太陽親子館與台中親子書房共用。課程標題或「地點」含 branches 的關鍵字時歸到該館，其餘歸 venueId；含 excludeKeywords 的課程不收錄。",
     "courseListUrl": "https://store.kimy.com.tw/Familysquare/course/list",
     "maxPages": 4,
-    "excludeKeywords": [
-      "台中"
-    ]
+    "venueId": "paid-hsinyi-sun",
+    "branches": [
+      {
+        "venueId": "paid-hsinyi-taichung",
+        "keywords": [
+          "台中",
+          "臺中"
+        ]
+      }
+    ],
+    "excludeKeywords": []
   },
   "taichung": {
     "_comment": "臺中市親子館名冊（臺中市政府資料開放平台，政府資料開放平臺資料集 83671「臺中市公私協力托育資源中心」）。臺中市育兒資源網從 GitHub 主機連線逾時，無法讀取活動，因此只建立場館卡片；site 為卡片沒有個別網址時的連結。",
@@ -658,6 +667,30 @@
           "label": "入館預約開放（一個月內時段）"
         }
       ]
+    },
+    {
+      "id": "paid-hsinyi-taichung",
+      "name": "台中信誼親子書房",
+      "city": "臺中市",
+      "address": "臺中市西區中興街183號B1-1（勤美市民廣場旁，下樓到B1）",
+      "phone": "(04)2302-4020",
+      "lat": 24.15,
+      "lng": 120.6627,
+      "approx": true,
+      "locations": [
+        "taichung"
+      ],
+      "fee": "活動依場次收費（例：故事派對 NT$150）；書房的開放時間與入場方式請來電洽詢",
+      "regRule": "活動需在信誼好好生活廣場網站線上報名、刷卡付款",
+      "booking": "https://store.kimy.com.tw/Familysquare/course/square/27",
+      "links": [
+        {
+          "label": "台中親子書房活動",
+          "url": "https://store.kimy.com.tw/Familysquare/course/square/27"
+        }
+      ],
+      "notes": "信誼基金會的親子書房（信誼小太陽親子書房）；定期舉辦繪本故事派對與親子共玩活動",
+      "checked": "2026-12-08"
     },
     {
       "id": "paid-papark-tucheng",

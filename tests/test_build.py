@@ -77,6 +77,13 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(by_id["tp-1020"]["calendars"][0]["month"], "2026-12")
         self.assertEqual(by_id["paid-hsinyi-sun"]["type"], "paid")
         self.assertEqual([n["loc"] for n in by_id["paid-papark-tucheng"]["near"]], ["tucheng", "banqiao"])
+        # 信誼的台中場課程歸台中信誼親子書房，只出現在臺中市區
+        bookroom = by_id["paid-hsinyi-taichung"]
+        self.assertEqual((bookroom["type"], [n["loc"] for n in bookroom["near"]]), ("paid", ["taichung"]))
+        hsinyi_venues = {e["venueId"] for e in events["events"] if e["source"] == "hsinyi"}
+        self.assertEqual(hsinyi_venues, {"paid-hsinyi-sun", "paid-hsinyi-taichung"})
+        self.assertTrue(all(e["venueId"] in by_id for e in events["events"] if e.get("venueId")),
+                        "every event belongs to a listed venue")
         self.assertTrue(all(v.get("near") for v in venues["venues"]), "every venue is near some location")
         self.assertEqual([loc["id"] for loc in venues["locations"]], [loc["id"] for loc in LOCATIONS])
 
