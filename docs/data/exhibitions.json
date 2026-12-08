@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T22:57:07+08:00",
+  "generatedAt": "2026-12-08T23:59:35+08:00",
   "today": "2026-12-08",
   "horizon": "2027-06-06",
   "sources": {
@@ -7,99 +7,99 @@
       "label": "文化部藝文活動開放資料（展覽）",
       "ok": true,
       "error": null,
-      "count": 89,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "count": 88,
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-tfam": {
       "label": "臺北市立美術館",
       "ok": true,
       "error": null,
       "count": 6,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-ntcam": {
       "label": "新北市美術館",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-juming": {
       "label": "朱銘美術館",
       "ok": true,
       "error": null,
       "count": 2,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-huashan": {
       "label": "華山1914文化創意產業園區",
       "ok": true,
       "error": null,
       "count": 9,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-songshan": {
       "label": "松山文創園區",
       "ok": true,
       "error": null,
       "count": 12,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-cksmh": {
       "label": "國立中正紀念堂",
       "ok": true,
       "error": null,
       "count": 9,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-ntsec": {
       "label": "國立臺灣科學教育館",
       "ok": true,
       "error": null,
       "count": 7,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-tmofa": {
       "label": "桃園市立美術館",
       "ok": true,
       "error": null,
       "count": 2,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-ntmofa": {
       "label": "國立臺灣美術館",
       "ok": true,
       "error": null,
       "count": 3,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-tcam": {
       "label": "臺中市立美術館",
       "ok": true,
       "error": null,
       "count": 6,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-nmns": {
       "label": "國立自然科學博物館",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-tnam": {
       "label": "臺南市美術館",
       "ok": true,
       "error": null,
       "count": 3,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     },
     "ex-nmth": {
       "label": "國立臺灣歷史博物館",
       "ok": true,
       "error": null,
       "count": 4,
-      "updatedAt": "2026-12-08T22:57:07+08:00"
+      "updatedAt": "2026-12-08T23:59:35+08:00"
     }
   },
   "exhibitions": [
@@ -227,7 +227,6 @@
     {"address": "臺北市信義區光復南路133號", "city": "臺北市", "desc": "金點設計獎與金點概念設計獎，從已實現的作品到尚待成真的構想，呈現設計對當下生活的回應與未來的想像，如果把好的設計帶回生活之「間」，我們的世界可以變成什麼樣子？\n今年金點設計展以「設計之間 Design in the Spaces Between」為題，\n「間」既是具體空間，也是人、作品與日常生活發生關係的位置。\n展覽透過「共處、思考、交換」三個展間，用人們熟悉的場景重新組織不同領域的作品，從人們相聚的客廳與城市廣場、整理思緒與記憶的工作室，到圍坐談笑、分享食物與故事的餐桌，呈現設計與日常的關係，並延伸至公共生活、知識與土地。\n邀請你帶著自身的生活經驗走進展間，在作品與場景之間，找到熟悉的事物、發現不同的生活方式，也透過評審的觀察與自己的感受，來想像這些作品進入日常之後，可能帶來的改變。\nFrom realized works to concepts yet to be realized,…", "end": "2027-04-25", "id": "ex-songshan-ef7b55b4-2233-4615-91d4-52b85290628a", "place": "台灣設計館 01 02 04 展間", "source": "ex-songshan", "start": "2026-11-17", "tab": "expo", "title": "2026 金點設計展", "url": "https://www.songshanculturalpark.org/exhibition/activity/ef7b55b4-2233-4615-91d4-52b85290628a", "venue": "松山文創園區", "venueId": "songshan"},
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "安得烈慈善協會長期透過舉辦學藝競賽，建構一個讓脆弱家庭兒少得以展現潛能、看見自我價值的圓夢舞台。「第11屆全國學藝競賽」，吸引全台1,996件作品熱烈參賽，涵蓋繪畫、書法、作文及硬筆書法四大類，最終選拔出150位優秀學子。同學們透...", "end": "2026-12-21", "fee": "免費", "id": "ex-cksmh-61186", "kid": true, "kidWhy": "展名提到「孩子」", "place": "三樓藝廊", "source": "ex-cksmh", "start": "2026-11-20", "tab": "expo", "title": "第十一屆全國學藝競賽孩子的藝想世界公益畫展", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61186", "venue": "國立中正紀念堂", "venueId": "cksmh"},
     {"address": "臺中市西屯區中科路2201號（臺中綠美圖）", "city": "臺中市", "desc": "蠍子與青蛙：國巨基金會典藏展\nThe Scorpion and the Frog: Masterworks from the YAGEO Foundation Collection\n展覽時間｜2026/11/20(五)（開幕日14:00開放進場）－2027/4/4(日)\n展覽地點｜臺中市立美術館 展覽室D、E\n本展精選國巨基金會典藏中66件橫跨文藝復興至當代的東西方作品，其中55件為首度在臺灣公開展出。\n展覽由常駐紐約的策展人菲利普・拉瑞特－史密斯（Philip Larratt-Smith）策劃。他現任伊斯頓基金會（The Easton Foundation）策展人，負責路易絲・布爾喬亞（Louise Bourgeois）藝術遺產的相關策展工作。展名源自一則俄國寓言：蠍子請青蛙載牠渡河，卻因無法違背本性，在途中螫傷青蛙，最終雙雙沉沒。青蛙象徵理性與道德，蠍子則代表欲望、命運與人性。策展人…", "end": "2027-04-04", "id": "ex-tcam-thescorpionandthefrog", "place": "展覽室D、E", "source": "ex-tcam", "start": "2026-11-20", "tab": "art", "title": "蠍子與青蛙：國巨基金會典藏展", "url": "https://www.tcam.museum/zh/exhibition/thescorpionandthefrog", "venue": "臺中市立美術館", "venueId": "tcam"},
-    {"address": "臺北市南海路四十七號", "city": "臺北市", "desc": "展出作品融入海洋議題與美感教育，結合「海洋文化、海洋資源、海洋教育」主題，承接海洋與美學之永續意志，與外界建立關係，造就多樣性，依循「海洋」之跨域脈絡，引領孩子們面向海洋，發掘海洋與人文的交互關係。\nThe works on display integrate marine issues with aesthetic education, incorporating the themes of “Marine Culture, Marine Resources, and Marine Education.” Embracing the enduring commitment to the sustainability of the ocean and aesthetics, the exhibition builds connections with the wider world an…", "end": "2026-12-09", "id": "ex-culture-6ae19da726b3245efc753731", "place": "美學空間", "source": "ex-culture", "start": "2026-11-26", "tab": "art", "title": "115年度高級中等學校「飛越海洋、創藝臺灣」海洋美學夏令營作品巡迴展", "url": "https://www.arte.gov.tw/pro1_exh_now.asp?KeyID=4608", "venue": "國立臺灣藝術教育館"},
     {"address": "臺北市南海路四十七號", "city": "臺北市", "desc": "梓作坊是由斲琴大師林立正及一群熱愛古琴藝術的成員組成，追求傳統與創新並進的極致工藝之美。林老師是臺灣重要斲琴家，2023年獲認定為臺北市傳統工藝「斲琴」保存者。本展覽為近年梓作坊斲琴工藝傳習及師生創作成果。\nZiZuoFang Guqin Craft Studio is composed of master guqin maker Lin Li-Cheng and a group of members passionate about the art of the guqin, dedicated to pursuing the finest craftsmanship through a combination of tradition and innovation. Lin is a prominent guqin maker in Taiwan and was officially…", "end": "2026-12-13", "id": "ex-culture-6ae19da726b3245efc753730", "place": "第3展覽廳", "source": "ex-culture", "start": "2026-11-26", "tab": "art", "title": "傳承─梓作坊師生斲琴展", "url": "https://www.arte.gov.tw/pro1_exh_now.asp?KeyID=4607", "venue": "國立臺灣藝術教育館"},
     {"address": "臺北市信義區光復南路133號", "city": "臺北市", "desc": "ART SPACE B（S1 南向門轉角）\nTHE ART OF BLESSINGS 生肖文化．祝福的藝術\n十二生肖，承載千年東方文化與吉祥祝福。TALES 神話言以「祝福的藝術」為核心，融合吉祥文化與國際設計，衍伸各種主題創意，展現生肖多元創意美學，讓東方祝福化為世界共享的當代設計。\nZODIAC｜Eastern Blessings for the World 十二生肖・走向世界的東方祝福\n以經典青花瓷為主軸，融合十二生肖吉祥圖騰與守護寓意，演繹當代東方美學。\nZODIAC｜SANXING SHEEP 福祿壽全・吉羊獻瑞\n以福、祿、壽三隻靈羊，融合各種東方祥瑞圖騰與國際時尚設計，獻上人生三重祝福。\nZODIAC｜THREEFOLD BLESSINGS 國寶新創・開泰祝福\n取材故宮國寶郎世寧《開泰圖》，三羊相依、傳承大師中西藝術美學，創新演繹三陽開泰的吉祥寓意。\nZODIAC｜AUSPI…", "end": "2027-01-31", "id": "ex-songshan-0615ab13-a65d-4c72-974b-5b378a184a8d", "place": "藝思空間", "source": "ex-songshan", "start": "2026-11-26", "tab": "expo", "title": "THE ZODIAC｜十二生肖展", "url": "https://www.songshanculturalpark.org/exhibition/activity/0615ab13-a65d-4c72-974b-5b378a184a8d", "venue": "松山文創園區", "venueId": "songshan"},
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "臺灣女書法家學會開啟每三年一次的國際大展，今年適逢馬年，以「神馳」為題，邀集美、中、日、韓、阿拉伯聯合大公國及港澳等地書法家共襄盛舉。現場展出百餘件作品，涵蓋經典書法、篆刻、特殊構件作品與...", "end": "2026-12-13", "fee": "免費", "id": "ex-cksmh-61189", "place": "2、3展廳", "source": "ex-cksmh", "start": "2026-11-28", "tab": "expo", "title": "神馳──臺灣女書法家學會第五屆國際書藝交流展", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61189", "venue": "國立中正紀念堂", "venueId": "cksmh"},
