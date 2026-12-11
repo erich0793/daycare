@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-11T04:19:27+08:00",
+  "generatedAt": "2026-12-11T14:13:40+08:00",
   "today": "2026-12-11",
   "horizon": "2027-06-09",
   "sources": {
     "ex-culture": {
       "label": "文化部藝文活動開放資料（展覽）",
       "ok": false,
-      "error": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=6: HTTP Error 404: ",
+      "error": "Expecting value: line 1 column 1 (char 0)",
       "count": 82,
       "updatedAt": "2026-12-10T12:08:11+08:00"
     },
@@ -15,91 +15,91 @@
       "ok": true,
       "error": null,
       "count": 6,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-ntcam": {
       "label": "新北市美術館",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-juming": {
       "label": "朱銘美術館",
       "ok": true,
       "error": null,
       "count": 2,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-huashan": {
       "label": "華山1914文化創意產業園區",
       "ok": true,
       "error": null,
       "count": 9,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-songshan": {
       "label": "松山文創園區",
       "ok": true,
       "error": null,
-      "count": 13,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "count": 14,
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-cksmh": {
       "label": "國立中正紀念堂",
       "ok": true,
       "error": null,
       "count": 9,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-ntsec": {
       "label": "國立臺灣科學教育館",
       "ok": true,
       "error": null,
       "count": 7,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-tmofa": {
       "label": "桃園市立美術館",
       "ok": true,
       "error": null,
       "count": 2,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-ntmofa": {
       "label": "國立臺灣美術館",
       "ok": true,
       "error": null,
-      "count": 4,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "count": 5,
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-tcam": {
       "label": "臺中市立美術館",
       "ok": true,
       "error": null,
       "count": 6,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-nmns": {
       "label": "國立自然科學博物館",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-tnam": {
       "label": "臺南市美術館",
       "ok": true,
       "error": null,
       "count": 3,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     },
     "ex-nmth": {
       "label": "國立臺灣歷史博物館",
       "ok": true,
       "error": null,
       "count": 4,
-      "updatedAt": "2026-12-11T04:19:27+08:00"
+      "updatedAt": "2026-12-11T14:13:40+08:00"
     }
   },
   "exhibitions": [
@@ -200,6 +200,7 @@
     {"address": "臺北市中山區中山北路三段181號", "city": "臺北市", "desc": "愛，看不見、摸不到，卻一直存在我們的生活裡。《I Spy Love，發現愛》從心跳、引力、記憶、距離、身體與時間出發，透過四位藝術家的創作，邀請觀眾重新觀看關係如何形成、延續與被感知。\n展覽結合聲音、攝影、雕塑、錄像與互動體驗，孩子與大人將一起傾聽心跳、觀察彼此、分享記憶、交換角色，並透過小書、觀展任務與創作體驗，把生活中容易忽略的陪伴、照顧與關心重新看見。\n展覽鼓勵親子一起提問、對話與表達，在欣賞作品的同時，從自己的生活經驗出發，發現每個人心中不同的愛的樣貌。在探索與遊戲的過程中，也重新理解：原來，愛一直存在於日常的每一個細節。\n策展人\n熊思婷\n參展藝術家\n郭奕臣\n羅惠瑜\n陳妍伊\n陳彥呈", "end": "2027-02-21", "id": "ex-tfam-816", "kid": true, "kidWhy": "兒童展區：兒童藝術教育中心", "place": "兒童藝術教育中心", "source": "ex-tfam", "start": "2026-10-03", "tab": "art", "title": "I Spy Love，發現愛", "url": "https://www.tfam.museum/Exhibition/Exhibition_Special.aspx?ddlLang=zh-tw&id=816", "venue": "臺北市立美術館", "venueId": "tfam"},
     {"address": "新北市鶯歌區館前路300號", "city": "新北市", "desc": "從力量到創造，讓想像開始轉動。\n探索基地的親子互動教育展以「從建構到創造」為策展核心，提供3至10歲兒童與陪伴者一個自在探索、勇於嘗試的藝術教育空間。從觀察與建構，到理解材料與動手製作，再透過想像與實驗進行創作，讓親子不只是欣賞作品，也能在觀看與動手實踐之間來回探索，體驗創造如何發生。\n首檔展覽「動力夢工廠」以力量轉換與機械運動為起點，將展場化為一座持續運轉的創造基地。藝術家邱昭財透過互動裝置，讓力量經由齒輪、鏈條與發條等機械結構傳遞與轉換；蔡宜婷則運用馬達、擺動結構與光，捕捉運動與時間所留下的軌跡，呈現持續發生的變化。在兩位藝術家的創作中，機械不只是物理原理的展現，也成為觀察世界與表達想法的方法。展場內亦設置創作區，邀請觀眾自由操作、組合與實驗，讓觀看與創作彼此啟發。當零件的組合、位置或施力方式改變，作品也可能產生不同的結果，讓一次次的嘗試、調整與重新組合，都可能帶來意想不到的發現。…", "end": "2027-08-29", "fee": "免費", "id": "ex-ntcam-H2609003", "kid": true, "kidWhy": "兒童展區：探索基地", "place": "探索基地 L1、L2", "source": "ex-ntcam", "start": "2026-10-03", "tab": "art", "title": "動力夢工廠", "url": "https://ntcart.museum/exhibition_content.aspx?id=H2609003", "venue": "新北市美術館", "venueId": "ntcam"},
     {"address": "臺北市中正區八德路一段1號", "city": "臺北市", "end": "2026-12-20", "fee": "需購票（票價詳見官網）", "id": "ex-culture-6afe5bfd647ad3bb538f97a4", "kid": true, "kidWhy": "兒童向主題「幾米」", "source": "ex-culture", "stale": true, "start": "2026-10-09", "tab": "expo", "title": "幾米25週年活動！《幾米快閃店》、《與幾米頭碰頭》", "url": "https://cloud.culture.tw/frontsite/inquiry/eventInquiryAction.do?method=showEventDetail&uid=6afe5bfd647ad3bb538f97a4", "venue": "華山1914文化創意產業園區", "venueId": "huashan"},
+    {"address": "臺中市西區五權西路一段2號", "city": "臺中市", "desc": "Mrahul Tminun・共織・Co-Weaving─ 2026亞洲藝術雙年展 展覽日期 | 2026.11.07-2027.02.28展覽地點 | 102-107、202、美術街、...", "end": "2027-02-28", "id": "ex-ntmofa-60163", "source": "ex-ntmofa", "start": "2026-10-13", "tab": "art", "title": "Mrahul Tminun．共織．Co-Weaving：2026亞洲藝術雙年展", "url": "https://event.culture.tw/mocweb/reg/NTMOFA/Detail.init.ctr?actId=60163", "venue": "國立臺灣美術館", "venueId": "ntmofa"},
     {"address": "臺南市安南區長和路一段250號", "city": "臺南市", "desc": "媽祖是臺灣最具代表性的民間信仰之一，其慈悲形象與靈驗故事，感動無數信眾。歷史上的媽祖神蹟，並非單純口耳相傳的神異傳說，而是在國家、社會群體與個人經驗的互動中，不斷被建構與再現，於是隨著族群與地方歷史經驗而傳衍出變化萬千的形象。本次展覽透過館藏、國內外機構典藏，以及臺灣各地媽祖廟所傳承的重要文物，探討…", "end": "2027-05-16", "id": "ex-nmth-263037", "place": "展示教育大樓4樓第1特展室", "source": "ex-nmth", "start": "2026-10-13", "tab": "expo", "title": "萬相天后：臺灣媽祖信仰文化特展", "url": "https://www.nmth.gov.tw/News_Content2.aspx?n=4105&s=263037", "venue": "國立臺灣歷史博物館", "venueId": "nmth"},
     {"address": "新北市鶯歌區館前路300號", "city": "新北市", "desc": "「看」是畫的第一課。繪畫沒什麼巧妙，最要緊的就是「看」，\n把你所看到的東西——真正看到的東西（用精神之眼看到的）畫下來就是了。——林克恭\n回望20世紀初臺灣美術史的發展，既受到世界局勢變遷的牽動，也因跨越地域、文化與時代的流動而更加多元。林克恭（1901–1992）出生於臺灣板橋林本源家族，少年時期在廈門鼓浪嶼東南角「菽莊花園」起居，青年時期遠赴英國、法國與瑞士接受長達12年的學院美術教育，1938年至1949年因著時局動亂，舉家頻繁遷徙於廈門、香港與澳洲等地，直至1950年代中期徙居臺灣，投身近二十年的藝術教育和社會參與。林克恭跨越20世紀的藝術生命歷程，映照了近代東亞的歷史變遷，提供了一個觀看這段藝術史的重要指標。\n林克恭的藝術，不只是遷徙經驗的記錄，更是一場持續探索「觀看」本質的創作實踐。早年深受英國水彩與歐洲學院訓練影響的寫實作品，戰後持續對人物、風景、人體與抽象形式的反覆實驗，…", "end": "2027-02-14", "fee": "NT$100", "id": "ex-ntcam-H2609002", "place": "6B展覽室", "source": "ex-ntcam", "start": "2026-10-17", "tab": "art", "title": "凝眸宇宙——林克恭的藝術與生活", "url": "https://ntcart.museum/exhibition_content.aspx?id=H2609002", "venue": "新北市美術館", "venueId": "ntcam"},
     {"address": "新北市鶯歌區館前路300號", "city": "新北市", "desc": "李梅樹、楊三郎與李石樵是臺灣美術史上的標竿人物，各自走過不凡的人生歷程，而其藝術生命在1945年臺灣政權更迭之際，淬鍊出回應時代巨變的堅韌力量，向外開拓出藝術深入社會的新徑。時代命運讓三人的生命緊密交織，亦使其在變局中以不同方式為臺灣藝術奮鬥不歇。\n李梅樹於1947年主持三峽祖師廟重建工程，將藝術理念深植於民間信仰建築之中。他親自設計殿內牆面、石柱與地坪等構件，延請各方藝術家提供圖稿刻於壁面，楹聯書法亦出自名家，更以堅固的銅製浮雕裝飾取代傳統彩繪壁畫，使民間寺廟處處體現美學教化的深意。\n楊三郎於1946年與臺陽美術協會成員籌辦省展，走過二二八事件後的肅殺陰霾，1948年臺陽展終得復展。他長期擔任畫會核心人物，透過公募、評審、獎勵制度栽培後進，守護省展體制外的民間藝術舞台，而臺陽美術協會成立至今92年來運作不輟，足見其對藝術永續的堅持與遠見。\n李石樵1948年成立不收取學費的「李石樵畫室」…", "end": "2027-02-14", "fee": "NT$100", "id": "ex-ntcam-H2609004", "place": "6A展覽室", "source": "ex-ntcam", "start": "2026-10-17", "tab": "art", "title": "畫外拓徑：李梅樹．楊三郎．李石樵", "url": "https://ntcart.museum/exhibition_content.aspx?id=H2609004", "venue": "新北市美術館", "venueId": "ntcam"},
@@ -214,7 +215,7 @@
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "end": "2030-12-31", "fee": "免費", "id": "ex-cksmh-61182", "place": "三樓多媒體人權展區", "source": "ex-cksmh", "start": "2026-11-05", "tab": "expo", "title": "她的民主路", "url": "https://www.cksmh.gov.tw/cp.aspx?n=10317", "venue": "國立中正紀念堂", "venueId": "cksmh"},
     {"address": "臺北市信義區光復南路133號", "city": "臺北市", "desc": "前言\n松山文創園區今年第二檔的藝術窗框計畫，與紐西蘭奧克蘭攝影節攜手合作，推出以「水」為主題的攝影作品展，展覽捕捉奧克蘭居民在這座紐西蘭最大城市的市區、河流、港灣與海灘中，與水之間天生緊密相連的動人瞬間。\n本展於松山文創園區年度原創基地節期間共同呈現。展覽將目光聚焦於北太平洋的島國台灣，以及同屬一片大洋南端的紐西蘭群島，串起一趟跨越海洋的文化與思潮交會之旅。本計畫透過攝影藝術，跨越國界與語言的藩籬，慶祝人類社會彼此緊密相連的深刻情誼。\nExhibition Introduction\nThe second exhibition of this year's Art Window Project at Songshan Cultural and Creative Park features a collaboration with the Auckland Festival of Photo…", "end": "2027-01-03", "id": "ex-songshan-0a51550c-418c-462f-8f38-c795418625b5", "place": "文創大街 北向製菸工廠窗框", "source": "ex-songshan", "start": "2026-11-06", "tab": "expo", "title": "松山文創園區藝術窗框計畫一海潮如息：水、土地與我們", "url": "https://www.songshanculturalpark.org/exhibition/activity/0a51550c-418c-462f-8f38-c795418625b5", "venue": "松山文創園區", "venueId": "songshan"},
     {"address": "臺南市安南區長和路一段250號", "city": "臺南市", "desc": "為推動公民史學、公民科學行動，臺南社大台江分校與臺史博共同合作，將第五回台江流域學習故事展移展至窩空間。本次台江流域學習故事展以「環境守護者」為題，展出社大、大學、高中、國中、小學及幼兒園、自學團台江流域學習探索實作的作品，呈現多年來以環境為本的教育實踐與學習成果。展出作品內容涵蓋「守護山海圳貝克氏…", "end": "2027-01-10", "id": "ex-nmth-264943", "kid": true, "kidWhy": "介紹提到「幼兒」", "place": "展示教育大樓1樓窩空間", "source": "ex-nmth", "start": "2026-11-06", "tab": "expo", "title": "第五回台江流域學習故事展「環境守護者」", "url": "https://www.nmth.gov.tw/News_Content2.aspx?n=4105&s=264943", "venue": "國立臺灣歷史博物館", "venueId": "nmth"},
-    {"address": "臺中市北區館前路1號", "city": "臺中市", "end": "2027-11-28", "hours": "定時解說場次 11:00、14:00（115/12/9起）", "id": "ex-nmns-Exhibition-000618", "kid": true, "kidWhy": "科博館特展（自然科學教育，適合親子）", "place": "生命科學廳/1F/第四特展室、陽光過道 (陽光過道11/6起，第四特展室12/2起)", "source": "ex-nmns", "start": "2026-11-06", "tab": "expo", "title": "流働的埊", "url": "https://www.nmns.edu.tw/ch/exhibitions/special-exhibitions/Exhibition-000618/", "venue": "國立自然科學博物館", "venueId": "nmns"},
+    {"address": "臺中市北區館前路1號", "city": "臺中市", "end": "2027-11-28", "hours": "定時解說場次 11:00、14:00", "id": "ex-nmns-Exhibition-000618", "kid": true, "kidWhy": "科博館特展（自然科學教育，適合親子）", "place": "生命科學廳/1F/第四特展室、陽光過道 (陽光過道11/6起，第四特展室12/2起)", "source": "ex-nmns", "start": "2026-11-06", "tab": "expo", "title": "流働的埊", "url": "https://www.nmns.edu.tw/ch/exhibitions/special-exhibitions/Exhibition-000618/", "venue": "國立自然科學博物館", "venueId": "nmns"},
     {"address": "臺北市士林區士商路189號", "city": "臺北市", "end": "2027-10-31", "id": "ex-ntsec-6173", "kid": true, "kidWhy": "科教館特展（以兒童與親子為主要對象）", "source": "ex-ntsec", "start": "2026-11-07", "tab": "expo", "title": "藥知道你是誰 — 探索藥與基因的科學解謎之旅", "url": "https://www.ntsec.gov.tw/article/detail.aspx?a=6173", "venue": "國立臺灣科學教育館", "venueId": "ntsec"},
     {"address": "臺北市士林區士商路189號", "city": "臺北市", "end": "2027-11-14", "id": "ex-ntsec-6182", "kid": true, "kidWhy": "科教館特展（以兒童與親子為主要對象）", "source": "ex-ntsec", "start": "2026-11-07", "tab": "expo", "title": "「想．玩：好奇球之旅」特展", "url": "https://www.ntsec.gov.tw/article/detail.aspx?a=6182", "venue": "國立臺灣科學教育館", "venueId": "ntsec"},
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "一張床、一張書桌、一個衣櫃、幾個室友，夠不夠成為大學生活的起點？✽115年11月18、19日中正紀念堂年度機電保養閉館2日不開放參觀✽大學宿舍，是臺灣許多人離家後，第一個學習獨自生活的地方。過去，大學宿舍常被視為提供床位的設施。擁擠的房間或許帶來緊密的室友情...", "end": "2027-01-31", "fee": "免費", "id": "ex-cksmh-61180", "place": "中央通廊", "source": "ex-cksmh", "start": "2026-11-10", "tab": "expo", "title": "「有這樣的宿舍，你幾點回家？」新宿舍運動展", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61180", "venue": "國立中正紀念堂", "venueId": "cksmh"},
@@ -241,6 +242,7 @@
     {"address": "臺北市中正區八德路一段1號", "city": "臺北市", "desc": "家扶寄養45週年特展《REST 家的休止符》\n我們總以為「家」像是一首熟悉的旋律，自然地順著節拍演奏下去。直到某天，旋律在失序與變調中突然停下，有些孩子不得不暫時離開原本的家…\n這些停頓讓人感到不知所措，卻忘了在樂譜上「休止符」也是樂章的一部分\n休止符不是結束，而是在停頓裡，重新找回呼吸的節奏，等待下一段旋律的到來\n而「寄養」，就像是這樣的休止符。在旋律暫停的同時，有人打開家門，讓孩子在停頓裡，依然擁有被照顧的日常\n今年為家扶提供寄養安置服務 45 週年，特別推出《REST 家的休止符》紀念特展，全展區打造如夢境般柔軟、舒心的場域，讓我們一起陪伴每一位孩子「安心入睡」。邀請您暫時放下忙碌，走進這座用愛圍繞的溫暖角落。在放鬆身心的同時，也能以最輕柔的方式，深刻體會寄養服務的溫暖與故事。\n走進夢境般的展區｜亮點搶先看\n「Taiwan Bar 臺灣吧」合作宣傳短片：用幽默生動的動畫打破迷思，帶…", "end": "2026-12-13", "hours": "(平日) 10:30 ~18:30 / (假日) 10:30 ~19:00", "id": "ex-huashan-6af52afcc0643a17c0a04e18", "place": "中7B館 維修工場", "source": "ex-huashan", "start": "2026-12-05", "tab": "expo", "title": "家扶基金會家庭寄養安置服務45週年特展", "url": "https://www.huashan1914.com/exhibition/%E5%AE%B6%E6%89%B6%E5%9F%BA%E9%87%91%E6%9C%83%E5%AE%B6%E5%BA%AD%E5%AF%84%E9%A4%8A%E5%AE%89%E7%BD%AE%E6%9C%8D%E5%8B%9945%E9%80%B1%E5%B9%B4%E7%89%B9%E5%B1%95", "venue": "華山1914文化創意產業園區", "venueId": "huashan"},
     {"address": "臺北市中正區八德路一段1號", "city": "臺北市", "desc": "2026 GAMFORCE 電競嘉年華 登場!!\n秉持「打造聚會 創造機會」的活動精神，以電腦為出發點創造無限可能的電競嘉年華展會！今年帶來更多AI應用挑戰、打造專屬電競房、多款遊戲體驗、攤位限定活動都在 2026 GAMFORCE。\n全台最大的電腦連鎖通路──原價屋\n不論是尋找最新產品還是升級電腦設備，原價屋攤位能滿足你的購物需求！還有每年都少不了的限量優惠及展場限定優惠，讓你甜甜價入手心儀產品~~\n活動開放免費參觀，購票入場者可以參加巡禮闖關抽獎及多項抽獎活動，再送你2026 GAMFORCE限定小鼠墊。", "end": "2026-12-13", "hours": "※12/10為Young Day，僅限學生入場，須出示學生證", "id": "ex-huashan-6b05351ffd5bae136c39e43b", "place": "東2A館、東2B館、東2C館、東2D館", "source": "ex-huashan", "start": "2026-12-10", "tab": "expo", "title": "2026 GAMFORCE 電競嘉年華", "url": "https://www.huashan1914.com/exhibition/2026%20GAMFORCE", "venue": "華山1914文化創意產業園區", "venueId": "huashan"},
     {"address": "臺中市北區館前路1號", "city": "臺中市", "desc": "想要了解東海岸舊石器時代八仙洞，新石器時代的卑南、麒麟文化及中部大坌坑、牛罵頭、大馬璘、營埔及番仔園文化嗎?科博館更新常設展區，推出《古代人說故事》，展覽內容生動活潑，並以動畫影像剪輯及多媒體互動方式呈現，除了認識歷史課本寫的考古學是什麼外，更能讓您親身體驗臺灣古代人的生活方式!\n目前中部地區是臺灣考古學研究的重心之一，近二十年來考古工作者在各地獲得豐碩的挖掘成果，因此科博館決定依據最新考古發掘資料，更新該常設展區，除了展示臺中安和遺址發現栽種的稻米、母與子、戴鯊魚牙玉飾的青年及南屯山仔腳出土完整的鐵刀， 此外還有民間蒐藏家蔡坤玉先生提供一件澎湖海溝帶人工鋸痕的鹿角，結合張鈞翔博士澎湖原人的研究，證明19至45萬年前就有獵人到臺灣。歡迎民眾踴躍參觀!", "end": "2028-12-31", "fee": "全票100元，半票70元。", "id": "ex-culture-5b3dd544aaa378d7ca9a2e9a", "kid": true, "kidWhy": "科博館特展（自然科學教育，適合親子）", "place": "人類文化廳二樓", "source": "ex-culture", "stale": true, "start": "2026-12-10", "tab": "expo", "title": "科博館《古代人說故事》南屯山仔腳遺址出土的鐵刀首亮相!", "url": "http://www.nmns.edu.tw/ch/visit/price.htm", "venue": "國立自然科學博物館", "venueId": "nmns"},
+    {"address": "臺北市信義區光復南路133號", "city": "臺北市", "desc": "2026 第九屆台北插畫藝術節將於 12 月 11 日至 13 日在松山文創園區登場。今年以「畫的不好又怎樣？」為主題，在充滿比較與標準答案的時代，重新思考創作的意義：畫畫不必追求完美，每一次嘗試、失誤與重新開始，都可能成為獨特的創作契機。\n本屆匯聚海內外插畫藝術家與創作者，呈現原創圖像、藝術出版及各式插畫衍生作品，打造創作者與觀眾直接交流的平台。由台灣插畫創作團隊 Troublelook 操刀主視覺，以幽默而富有個性的圖像呼應展會精神，鼓勵每個人勇敢表達、不受既定框架限制。\n展會亦規劃似顏繪等現場互動活動，讓觀眾在欣賞作品之外，親身參與圖像創作的樂趣。無論是插畫愛好者、收藏者，或對創作充滿好奇的朋友，都能在這裡發現不同的觀看方式與想像世界。\n活動資訊｜\n活動日期：2026/12/11（五）– 2026/12/13（日）\n活動時間：12/11（五）14:00–19:00；12/12（六）…", "end": "2026-12-13", "id": "ex-songshan-acfe80fb-c56a-4af1-aee2-7f074c4c580b", "place": "北向製菸工廠", "source": "ex-songshan", "start": "2026-12-11", "tab": "expo", "title": "2026 第九屆 台北插畫藝術節：「畫的不好又怎樣？」", "url": "https://www.songshanculturalpark.org/exhibition/activity/acfe80fb-c56a-4af1-aee2-7f074c4c580b", "venue": "松山文創園區", "venueId": "songshan"},
     {"address": "臺北市信義區光復南路133號", "city": "臺北市", "desc": "台灣公益聯盟與青湘學院共同呈現的「一生香遇」視障香氛職人培育成果展。展覽以十位視障學員的香氛創作為核心，每一支香水都是一段人生的縮影，邀請民眾用嗅覺，走進他們的生命故事。課程自 2026 年 3 月開始，歷時超過 6 個月，培訓時數超過 100 小時，十位學員從香氣理論、原料辨識到配方創作，一路學到取得國際調香師證照，成為專業的調香師。\n在看不見的世界裡，氣味是記憶最純粹的入口。學員們以嗅覺辨識各種原料，把腦海中的畫面、記憶裡的人與曾經走過的日子，慢慢調成一支香水。每一支香水都有前調、中調與後調，隨著時間逐層展開，如同一個人的故事，有開場，有沉澱，也有餘韻。\n展覽以「一生香遇」為名，副標為「一場氣味相投的邂逅」。展區以人生階段為軸線，從「新生」「童年」「年少」「壯年」到「暮年」，五個主題展區串連成一條走過一生的路。每個展區展出兩位學員的作品，觀眾可以透過聞香、書寫、抽籤與聲音等不同方式，…", "end": "2026-12-17", "id": "ex-songshan-5347b3aa-5d53-4148-8834-0176847b6e24", "place": "文創交流中心", "source": "ex-songshan", "start": "2026-12-11", "tab": "expo", "title": "一生香遇・一場氣味相投的邂逅", "url": "https://www.songshanculturalpark.org/exhibition/activity/5347b3aa-5d53-4148-8834-0176847b6e24", "venue": "松山文創園區", "venueId": "songshan"},
     {"address": "臺中市北區館前路1號", "city": "臺中市", "end": "2027-04-06", "id": "ex-nmns-Exhibition-000623", "kid": true, "kidWhy": "科博館特展（自然科學教育，適合親子）", "place": "地球環境廳/1F/必可飛劇場前廳", "source": "ex-nmns", "start": "2026-12-11", "tab": "expo", "title": "埔原新頁:平埔原住民族復權", "url": "https://www.nmns.edu.tw/ch/exhibitions/special-exhibitions/Exhibition-000623/", "venue": "國立自然科學博物館", "venueId": "nmns"},
     {"address": "臺北市中正區八德路一段1號", "city": "臺北市", "desc": "《Garmin Playground 運動生活遊樂場》12/12–12/13 華山登場！\n立刻報名體驗，跟著 Garmin 一起 Play Harder 認真玩！\n華山中4B館 將變身期間限定《Garmin Playground 運動生活遊樂場》，集結 七大免費互動體驗 × 九大跨界主題課程，從日常健康、城市路跑、戶外探索、混合訓練到多元運動生活，打造全能跨界遊樂場，限定主題課程讓你玩得更深入，從 Zumba®心率開趴、G/C/C 約騎、滑雪肌力、混合訓練到健康生活型態醫學講座，跟著專業講師戴上 Garmin，在週末一起認真玩一場！\n七大互動體驗免費玩！\n一次解鎖心率挑戰、跑感解密、戰鬥陀螺、自行車騎乘、高爾夫推桿、深海探索與海上娛樂等多元體驗。完成指定挑戰與社群打卡，還能兌換 Garmin 限量好禮、免費拍貼，並有機會抽中 Garmin 手錶！\n想玩得更深入，挑戰九大主題課程！\n集結瑜…", "end": "2026-12-13", "hours": "10:00 ~19:00（18:00最後入場）", "id": "ex-huashan-6b05696efd5bae136c39e7de", "place": "中4B館 米酒作業場", "source": "ex-huashan", "start": "2026-12-12", "tab": "expo", "title": "Garmin Playground 運動生活遊樂場", "url": "https://www.huashan1914.com/exhibition/Garmin%20Playground", "venue": "華山1914文化創意產業園區", "venueId": "huashan"},
