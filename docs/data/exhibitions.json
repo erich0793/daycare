@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T14:11:50+08:00",
+  "generatedAt": "2026-12-12T19:58:46+08:00",
   "today": "2026-12-12",
   "horizon": "2027-06-10",
   "sources": {
@@ -7,99 +7,99 @@
       "label": "文化部藝文活動開放資料（展覽）",
       "ok": true,
       "error": null,
-      "count": 89,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "count": 85,
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-tfam": {
       "label": "臺北市立美術館",
       "ok": true,
       "error": null,
       "count": 6,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-ntcam": {
       "label": "新北市美術館",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-juming": {
       "label": "朱銘美術館",
       "ok": true,
       "error": null,
       "count": 2,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-huashan": {
       "label": "華山1914文化創意產業園區",
       "ok": true,
       "error": null,
       "count": 9,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-songshan": {
       "label": "松山文創園區",
       "ok": true,
       "error": null,
       "count": 14,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-cksmh": {
       "label": "國立中正紀念堂",
       "ok": true,
       "error": null,
       "count": 9,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-ntsec": {
       "label": "國立臺灣科學教育館",
       "ok": true,
       "error": null,
       "count": 7,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-tmofa": {
       "label": "桃園市立美術館",
       "ok": true,
       "error": null,
       "count": 2,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-ntmofa": {
       "label": "國立臺灣美術館",
       "ok": true,
       "error": null,
       "count": 5,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-tcam": {
       "label": "臺中市立美術館",
       "ok": true,
       "error": null,
       "count": 6,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-nmns": {
       "label": "國立自然科學博物館",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-tnam": {
       "label": "臺南市美術館",
       "ok": true,
       "error": null,
       "count": 3,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     },
     "ex-nmth": {
       "label": "國立臺灣歷史博物館",
       "ok": true,
       "error": null,
       "count": 4,
-      "updatedAt": "2026-12-12T14:11:50+08:00"
+      "updatedAt": "2026-12-12T19:58:46+08:00"
     }
   },
   "exhibitions": [
@@ -229,11 +229,9 @@
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "安得烈慈善協會長期透過舉辦學藝競賽，建構一個讓脆弱家庭兒少得以展現潛能、看見自我價值的圓夢舞台。「第11屆全國學藝競賽」，吸引全台1,996件作品熱烈參賽，涵蓋繪畫、書法、作文及硬筆書法四大類，最終選拔出150位優秀學子。同學們透...", "end": "2026-12-21", "fee": "免費", "id": "ex-cksmh-61186", "kid": true, "kidWhy": "展名提到「孩子」", "place": "三樓藝廊", "source": "ex-cksmh", "start": "2026-11-20", "tab": "expo", "title": "第十一屆全國學藝競賽孩子的藝想世界公益畫展", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61186", "venue": "國立中正紀念堂", "venueId": "cksmh"},
     {"address": "臺中市西屯區中科路2201號（臺中綠美圖）", "city": "臺中市", "desc": "蠍子與青蛙：國巨基金會典藏展\nThe Scorpion and the Frog: Masterworks from the YAGEO Foundation Collection\n展覽時間｜2026/11/20(五)（開幕日14:00開放進場）－2027/4/4(日)\n展覽地點｜臺中市立美術館 展覽室D、E\n本展精選國巨基金會典藏中66件橫跨文藝復興至當代的東西方作品，其中55件為首度在臺灣公開展出。\n展覽由常駐紐約的策展人菲利普・拉瑞特－史密斯（Philip Larratt-Smith）策劃。他現任伊斯頓基金會（The Easton Foundation）策展人，負責路易絲・布爾喬亞（Louise Bourgeois）藝術遺產的相關策展工作。展名源自一則俄國寓言：蠍子請青蛙載牠渡河，卻因無法違背本性，在途中螫傷青蛙，最終雙雙沉沒。青蛙象徵理性與道德，蠍子則代表欲望、命運與人性。策展人…", "end": "2027-04-04", "id": "ex-tcam-thescorpionandthefrog", "place": "展覽室D、E", "source": "ex-tcam", "start": "2026-11-20", "tab": "art", "title": "蠍子與青蛙：國巨基金會典藏展", "url": "https://www.tcam.museum/zh/exhibition/thescorpionandthefrog", "venue": "臺中市立美術館", "venueId": "tcam"},
     {"address": "臺中市西區五權西路一段2號", "city": "臺中市", "desc": "國立臺灣美術館於今年11月首度隆重推出法國重要當代藝術家安妮特・梅薩潔（Annette Messager）大型個展「心計／心悸：安妮特・梅薩潔」，精選展出38組件作品，涵蓋複合媒材、裝置、聲音等多元形式，其中更包含一件專為本次展覽全新創作的作品，邀請觀眾深入探索藝術家獨特而迷人的創作世界。國立臺灣美...", "end": "2027-03-07", "id": "ex-ntmofa-60165", "place": "101展覽室(101 Gallery)", "source": "ex-ntmofa", "start": "2026-11-21", "tab": "art", "title": "「心計／心悸：安妮特．梅薩潔 Mind Games: Annette Messager」", "url": "https://event.culture.tw/mocweb/reg/NTMOFA/Detail.init.ctr?actId=60165", "venue": "國立臺灣美術館", "venueId": "ntmofa"},
-    {"address": "臺北市南海路四十七號", "city": "臺北市", "desc": "梓作坊是由斲琴大師林立正及一群熱愛古琴藝術的成員組成，追求傳統與創新並進的極致工藝之美。林老師是臺灣重要斲琴家，2023年獲認定為臺北市傳統工藝「斲琴」保存者。本展覽為近年梓作坊斲琴工藝傳習及師生創作成果。\nZiZuoFang Guqin Craft Studio is composed of master guqin maker Lin Li-Cheng and a group of members passionate about the art of the guqin, dedicated to pursuing the finest craftsmanship through a combination of tradition and innovation. Lin is a prominent guqin maker in Taiwan and was officially…", "end": "2026-12-13", "id": "ex-culture-6ae19da726b3245efc753730", "place": "第3展覽廳", "source": "ex-culture", "start": "2026-11-26", "tab": "art", "title": "傳承─梓作坊師生斲琴展", "url": "https://www.arte.gov.tw/pro1_exh_now.asp?KeyID=4607", "venue": "國立臺灣藝術教育館"},
     {"address": "臺北市信義區光復南路133號", "city": "臺北市", "desc": "ART SPACE B（S1 南向門轉角）\nTHE ART OF BLESSINGS 生肖文化．祝福的藝術\n十二生肖，承載千年東方文化與吉祥祝福。TALES 神話言以「祝福的藝術」為核心，融合吉祥文化與國際設計，衍伸各種主題創意，展現生肖多元創意美學，讓東方祝福化為世界共享的當代設計。\nZODIAC｜Eastern Blessings for the World 十二生肖・走向世界的東方祝福\n以經典青花瓷為主軸，融合十二生肖吉祥圖騰與守護寓意，演繹當代東方美學。\nZODIAC｜SANXING SHEEP 福祿壽全・吉羊獻瑞\n以福、祿、壽三隻靈羊，融合各種東方祥瑞圖騰與國際時尚設計，獻上人生三重祝福。\nZODIAC｜THREEFOLD BLESSINGS 國寶新創・開泰祝福\n取材故宮國寶郎世寧《開泰圖》，三羊相依、傳承大師中西藝術美學，創新演繹三陽開泰的吉祥寓意。\nZODIAC｜AUSPI…", "end": "2027-01-31", "id": "ex-songshan-0615ab13-a65d-4c72-974b-5b378a184a8d", "place": "藝思空間", "source": "ex-songshan", "start": "2026-11-26", "tab": "expo", "title": "THE ZODIAC｜十二生肖展", "url": "https://www.songshanculturalpark.org/exhibition/activity/0615ab13-a65d-4c72-974b-5b378a184a8d", "venue": "松山文創園區", "venueId": "songshan"},
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "臺灣女書法家學會開啟每三年一次的國際大展，今年適逢馬年，以「神馳」為題，邀集美、中、日、韓、阿拉伯聯合大公國及港澳等地書法家共襄盛舉。現場展出百餘件作品，涵蓋經典書法、篆刻、特殊構件作品與...", "end": "2026-12-13", "fee": "免費", "id": "ex-cksmh-61189", "place": "2、3展廳", "source": "ex-cksmh", "start": "2026-11-28", "tab": "expo", "title": "神馳──臺灣女書法家學會第五屆國際書藝交流展", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61189", "venue": "國立中正紀念堂", "venueId": "cksmh"},
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "「MAKAPAH」源自阿美族語「美、漂亮、令人讚嘆」，原民會自2013年開辦MAKAPAH美術獎，以攝影、繪畫及兒童創作記錄原住民族文化與生命故事。 「第11屆MAKAPAH美術...", "end": "2026-12-27", "fee": "免費", "id": "ex-cksmh-61191", "kid": true, "kidWhy": "展名提到「兒童」", "place": "一樓藝廊", "source": "ex-cksmh", "start": "2026-11-28", "tab": "expo", "title": "2026第11屆MAKAPAH美術獎及第17屆全國原住民族兒童繪畫創作比賽得獎作品展", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61191", "venue": "國立中正紀念堂", "venueId": "cksmh"},
-    {"address": "臺北市南海路四十七號", "city": "臺北市", "desc": "本展以臺灣水墨藝術教育的傳承與發展為核心，透過近代名家作品與黃光男教授的藝術創作，呈現水墨藝術在教學、創作與生命實踐中的多元面貌。從師法自然、寄情筆墨，到以物寓志、得意忘象，探索藝術家如何將生活經驗與情感思想轉化為獨特的心象表現，展現水墨藝術兼具審美與修身的精神內涵。藉由藝術教育與創作實踐的相互映照，引領觀眾理解傳統筆墨的當代轉化，並思考水墨藝術教育的文化價值與傳承意義。\nThis exhibition traces the transmission and development of ink art education in Taiwan. Through works by renowned modern artists and the artistic creations of Huang Kuang-Nan, it presents the diverse dimensions…", "end": "2026-12-27", "id": "ex-culture-6ae19da726b3245efc753732", "place": "第1、2展覽廳", "source": "ex-culture", "start": "2026-11-28", "tab": "art", "title": "藝教紀元—水墨藝術教育暨黃光男教授創作特展", "url": "https://www.arte.gov.tw/pro1_exh_now.asp?KeyID=4606", "venue": "國立臺灣藝術教育館"},
     {"address": "臺北市內湖區瑞光路548巷15號五樓", "city": "臺北市", "desc": "安卓藝術將於2026 年 11 月 28 日至2027年 1 月 8 日推出劉致宏個展「NOVAK – Object, Memory and Space」，並於11月28日下午3點舉行開幕酒會。展覽涵蓋單件與組作的展出形式，呈現紙上作品、物件與銅版畫等類型的最新創作。劉致宏將記憶視為一個不斷被持續重構的空間，並以此探問記憶如何依附於物件，空間如何承載生命經驗，而我們與一處地方的關係，又是如何隨著時間改變。「NOVAK」是克羅埃西亞小說家Slobodan Novak與斯洛維尼亞建築師Franc Novak的共同姓氏。前者在小說中回望拉布島的童年，後者透過都市規劃與公共建築，參與形塑家鄉穆爾斯卡索博塔的日常空間。劉致宏從兩人的創作出發，思考一處地方如何在生活經驗、情感與歷史的交會中成形。一段反覆被講起的家族故事、一件器物上的使用痕跡，或一個逐漸模糊、難以完整想起的場景，都可能牽動我們對同一處…", "end": "2027-01-08", "id": "ex-culture-6afe9cb5eb43b0845c061f7e", "source": "ex-culture", "start": "2026-11-28", "tab": "art", "title": "「NOVAK 」劉致宏", "url": "https://www.art-msac.com/exhibitions/157-novak-object-memory-and-space/overview/", "venue": "安卓藝術"},
     {"address": "臺北市內湖區瑞光路548巷15號五樓", "city": "臺北市", "desc": "安卓藝術將於初冬推出義大利藝術家薩維里奧．托諾利（Saverio Tonoli）的台灣首展「繪畫之重」（Painting Matters）。展覽探討影像、物質與空間的關係，將繪畫視為由水、色料、光、重力與時間共同形塑的物質事件。本次展覽與劉致宏個展「NOVAK」同期呈現，兩位藝術家的作品在展場透過物質和空間的不同詮釋形成進一步的對話，引領觀者穿梭其間，發現彼此的呼應與連結。展覽於 2026年11月28日至2027年1月8日之間舉行，並於11月28日下午三點舉辦開幕酒會，我們誠摯邀請您的蒞臨。\n托諾利的創作立足於「擴延繪畫」（expanded painting）的領域，持續探問繪畫如何超越表面、承載媒介與傳統展示方法的界限。他對影像生成的興趣，萌芽於童年時期父親的攝影暗房。父親是一位業餘攝影愛好者，暗房中的液體、化學反應，以及光影在相紙上逐漸顯現的時間過程，日後皆轉化為他的繪畫語彙。正如藝…", "end": "2027-01-08", "id": "ex-culture-6afe9ad8eb43b0845c061f7c", "source": "ex-culture", "start": "2026-11-28", "tab": "art", "title": "「繪畫之重」薩維里奧．托諾利", "url": "https://www.art-msac.com/exhibitions/158/overview/", "venue": "安卓藝術"},
     {"address": "新北市鶯歌區館前路300號", "city": "新北市", "desc": "歡迎光臨「藝術共感行動」！\n這是一場邀請大家一起探索地標的「套圈圈」遊戲。\n新北市美術館致力於打造一座傾聽、回應與協作的「全民美術館」，2026年啟動這項實驗性的公共協作計畫，嘗試超越傳統的觀看機制，招募來自不同社群與背景的共感員，透過為期一年的共學與共創，從日常生活中的視覺文化出發，重新發掘我們習以為常的城市景觀。\n首屆以「公共空間的藝術地標」為主題， 將夜市常見的「套圈圈」轉化為探索地標的身體行動。\n邀請你拿起一個圈，測量、拋擲、偏移與拾取，觀察這些取材自五金百貨的日常物件，感受材質、氣味、形狀與聲音，從平凡物件中開啟新的想像。\n在這裡，「命中」不是唯一目標，也沒有最大贏家，我們更關注的是拋擲後不可預期的偏移，以及每個落點代表的獨特觀點，共同構成一座持續生成的共感地景。拿起圈圈，拋出想法，一起圈出屬於你的地標。\n2026 套圈圈：藝術共感行動\n2026 Hooping: Art Co…", "end": "2027-03-21", "fee": "免費", "id": "ex-ntcam-H2611001", "kid": true, "kidWhy": "兒童展區：探索基地", "place": "探索基地 L4", "source": "ex-ntcam", "start": "2026-11-28", "tab": "art", "title": "2026 套圈圈：藝術共感行動", "url": "https://ntcart.museum/exhibition_content.aspx?id=H2611001", "venue": "新北市美術館", "venueId": "ntcam"},
@@ -247,11 +245,9 @@
     {"address": "臺北市信義區光復南路133號", "city": "臺北市", "desc": "台灣公益聯盟與青湘學院共同呈現的「一生香遇」視障香氛職人培育成果展。展覽以十位視障學員的香氛創作為核心，每一支香水都是一段人生的縮影，邀請民眾用嗅覺，走進他們的生命故事。課程自 2026 年 3 月開始，歷時超過 6 個月，培訓時數超過 100 小時，十位學員從香氣理論、原料辨識到配方創作，一路學到取得國際調香師證照，成為專業的調香師。\n在看不見的世界裡，氣味是記憶最純粹的入口。學員們以嗅覺辨識各種原料，把腦海中的畫面、記憶裡的人與曾經走過的日子，慢慢調成一支香水。每一支香水都有前調、中調與後調，隨著時間逐層展開，如同一個人的故事，有開場，有沉澱，也有餘韻。\n展覽以「一生香遇」為名，副標為「一場氣味相投的邂逅」。展區以人生階段為軸線，從「新生」「童年」「年少」「壯年」到「暮年」，五個主題展區串連成一條走過一生的路。每個展區展出兩位學員的作品，觀眾可以透過聞香、書寫、抽籤與聲音等不同方式，…", "end": "2026-12-17", "id": "ex-songshan-5347b3aa-5d53-4148-8834-0176847b6e24", "place": "文創交流中心", "source": "ex-songshan", "start": "2026-12-11", "tab": "expo", "title": "一生香遇・一場氣味相投的邂逅", "url": "https://www.songshanculturalpark.org/exhibition/activity/5347b3aa-5d53-4148-8834-0176847b6e24", "venue": "松山文創園區", "venueId": "songshan"},
     {"address": "臺中市北區館前路1號", "city": "臺中市", "end": "2027-04-06", "id": "ex-nmns-Exhibition-000623", "kid": true, "kidWhy": "科博館特展（自然科學教育，適合親子）", "place": "地球環境廳/1F/必可飛劇場前廳", "source": "ex-nmns", "start": "2026-12-11", "tab": "expo", "title": "埔原新頁:平埔原住民族復權", "url": "https://www.nmns.edu.tw/ch/exhibitions/special-exhibitions/Exhibition-000623/", "venue": "國立自然科學博物館", "venueId": "nmns"},
     {"address": "臺北市中正區八德路一段1號", "city": "臺北市", "desc": "《Garmin Playground 運動生活遊樂場》12/12–12/13 華山登場！\n立刻報名體驗，跟著 Garmin 一起 Play Harder 認真玩！\n華山中4B館 將變身期間限定《Garmin Playground 運動生活遊樂場》，集結 七大免費互動體驗 × 九大跨界主題課程，從日常健康、城市路跑、戶外探索、混合訓練到多元運動生活，打造全能跨界遊樂場，限定主題課程讓你玩得更深入，從 Zumba®心率開趴、G/C/C 約騎、滑雪肌力、混合訓練到健康生活型態醫學講座，跟著專業講師戴上 Garmin，在週末一起認真玩一場！\n七大互動體驗免費玩！\n一次解鎖心率挑戰、跑感解密、戰鬥陀螺、自行車騎乘、高爾夫推桿、深海探索與海上娛樂等多元體驗。完成指定挑戰與社群打卡，還能兌換 Garmin 限量好禮、免費拍貼，並有機會抽中 Garmin 手錶！\n想玩得更深入，挑戰九大主題課程！\n集結瑜…", "end": "2026-12-13", "hours": "10:00 ~19:00（18:00最後入場）", "id": "ex-huashan-6b05696efd5bae136c39e7de", "place": "中4B館 米酒作業場", "source": "ex-huashan", "start": "2026-12-12", "tab": "expo", "title": "Garmin Playground 運動生活遊樂場", "url": "https://www.huashan1914.com/exhibition/Garmin%20Playground", "venue": "華山1914文化創意產業園區", "venueId": "huashan"},
-    {"address": "臺北市南海路四十七號", "city": "臺北市", "desc": "民眾與社區關懷據點共享社區資源，並積極融入社區活動，創造各項歡樂無限的景象。本會鼓勵銀髮長者及學生透過畫筆創意揮灑，將社區舉辦歡樂藝文活動，化作藝術作品。本會將美術專家評選出100件得獎作品作定點展覽。\nMembers of the public and community care centers share community resources and actively participate in local activities, creating countless moments of joy. The Society encourages seniors and students to express their creativity through painting, transforming joyful community arts and cultural act…", "end": "2026-12-27", "id": "ex-culture-6b09562026b3245efc7538b3", "place": "美學空間", "source": "ex-culture", "start": "2026-12-12", "tab": "art", "title": "2026《社區共享．歡樂無限》繪畫得獎作品定點展覽", "url": "https://www.arte.gov.tw/pro1_exh_now.asp?KeyID=4614", "venue": "國立臺灣藝術教育館"},
     {"address": "臺北市民生東路二段24號", "city": "臺北市", "desc": "千活藝術中心\n12月12日∼27日\n內在的觀照，往往決定畫家在創作上表達的態度和方向，進而影響畫面的呈現。畫面的形與色蘊含著我多年來對藝術思想的體會和探\n索，透過寫生及觀察，讓心靈與自然產生最真摯的對話。\n漫步於台灣土地與歐洲文化風情之間，作品蘊藏著個人對景物的深刻情感和追求畫面優雅的詩意。此乃我對藝術生命的註解。不論是\n戶外現場寫生時捕捉的靈動流光，或是回到畫室，透過影像沉澱後在大幅畫布上對自然的重新詮釋，無一不源自數十年來的內心體會與\n思想建構。\n不追求外表形式的刻板複製，而是將對土地質量、幾何結構、大氣光影的洞察及內心深處的抽象情感，轉化為畫布上豐富的調子。在\n微妙的冷暖推移與層層色彩中，每一道紮實而富有力量的筆觸，皆是內心集結感受後的解答，也是多年來對藝術思考的自然流露。\n視線隨景而動，畫由心生。在光影與心境交織的世界裡，靜靜凝結成創作當下最純粹且真摯的生命能量。（文╱李萬全）", "end": "2026-12-27", "id": "ex-culture-6afe96fa647ad3bb538f97ac", "source": "ex-culture", "start": "2026-12-12", "tab": "art", "title": "留美旅法畫家 李萬全個展", "url": "https://www.leewanchuan.com/events", "venue": "千活藝術中心"},
     {"address": "臺北市信義區松高路79號", "city": "臺北市", "end": "2027-04-13", "id": "ex-culture-6ad7a1c526b3245efc7536cd", "source": "ex-culture", "start": "2026-12-12", "tab": "art", "title": "現代藝術百年：莫內到馬諦斯-托雷多美術館珍藏展II", "url": "https://www.opentix.life/program/2107772014162726913", "venue": "富邦美術館1樓"},
-    {"address": "臺中市北區館前路1號", "city": "臺中市", "desc": "想要了解東海岸舊石器時代八仙洞，新石器時代的卑南、麒麟文化及中部大坌坑、牛罵頭、大馬璘、營埔及番仔園文化嗎?科博館更新常設展區，推出《古代人說故事》，展覽內容生動活潑，並以動畫影像剪輯及多媒體互動方式呈現，除了認識歷史課本寫的考古學是什麼外，更能讓您親身體驗臺灣古代人的生活方式!\n目前中部地區是臺灣考古學研究的重心之一，近二十年來考古工作者在各地獲得豐碩的挖掘成果，因此科博館決定依據最新考古發掘資料，更新該常設展區，除了展示臺中安和遺址發現栽種的稻米、母與子、戴鯊魚牙玉飾的青年及南屯山仔腳出土完整的鐵刀， 此外還有民間蒐藏家蔡坤玉先生提供一件澎湖海溝帶人工鋸痕的鹿角，結合張鈞翔博士澎湖原人的研究，證明19至45萬年前就有獵人到臺灣。歡迎民眾踴躍參觀!", "end": "2028-12-31", "fee": "全票100元，半票70元。", "id": "ex-culture-5b3dd544aaa378d7ca9a2e9a", "kid": true, "kidWhy": "科博館特展（自然科學教育，適合親子）", "place": "人類文化廳二樓", "source": "ex-culture", "start": "2026-12-12", "tab": "expo", "title": "科博館《古代人說故事》南屯山仔腳遺址出土的鐵刀首亮相!", "url": "http://www.nmns.edu.tw/ch/visit/price.htm", "venue": "國立自然科學博物館", "venueId": "nmns"},
-    {"address": "臺北市南海路四十七號", "city": "臺北市", "desc": "人間有味是清歡。是創作者累積30多年畫筆生涯，堅持利用工作餘暇寄情藝術，展出有台灣鄉土溫情的兒童插畫、畫室裡的靜物寫生、旅途中的色彩光影，期望透過作品，邀您在繁華步調中放慢腳步，尋回生命最純粹的日常美好滋味。\n“Finding Joy in Life’s Simple Pleasures” reflects the artist’s more than 30 years of artistic dedication, during which she has consistently devoted her spare time to art. The exhibition features children’s illustrations imbued with the warmth of rural Taiwan, still-life paintings created in he…", "end": "2026-12-27", "id": "ex-culture-6b09562026b3245efc7538b4", "kid": true, "kidWhy": "介紹提到「兒童」", "place": "第3展覽廳", "source": "ex-culture", "start": "2026-12-16", "tab": "art", "title": "人間有味是清歡", "url": "https://www.arte.gov.tw/pro1_exh_now.asp?KeyID=4613", "venue": "國立臺灣藝術教育館"},
+    {"address": "臺中市北區館前路1號", "city": "臺中市", "desc": "想要了解東海岸舊石器時代八仙洞，新石器時代的卑南、麒麟文化及中部大坌坑、牛罵頭、大馬璘、營埔及番仔園文化嗎?科博館更新常設展區，推出《古代人說故事》，展覽內容生動活潑，並以動畫影像剪輯及多媒體互動方式呈現，除了認識歷史課本寫的考古學是什麼外，更能讓您親身體驗臺灣古代人的生活方式!\n目前中部地區是臺灣考古學研究的重心之一，近二十年來考古工作者在各地獲得豐碩的挖掘成果，因此科博館決定依據最新考古發掘資料，更新該常設展區，除了展示臺中安和遺址發現栽種的稻米、母與子、戴鯊魚牙玉飾的青年及南屯山仔腳出土完整的鐵刀， 此外還有民間蒐藏家蔡坤玉先生提供一件澎湖海溝帶人工鋸痕的鹿角，結合張鈞翔博士澎湖原人的研究，證明19至45萬年前就有獵人到臺灣。歡迎民眾踴躍參觀!", "end": "2028-12-31", "fee": "全票100元，半票70元。", "id": "ex-culture-5b3dd544aaa378d7ca9a2e9a", "kid": true, "kidWhy": "科博館特展（自然科學教育，適合親子）", "place": "人類文化廳二樓", "source": "ex-culture", "start": "2026-12-13", "tab": "expo", "title": "科博館《古代人說故事》南屯山仔腳遺址出土的鐵刀首亮相!", "url": "http://www.nmns.edu.tw/ch/visit/price.htm", "venue": "國立自然科學博物館", "venueId": "nmns"},
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "工筆花鳥畫家張克齊（1950–2025）辭世一週年紀念展，以其畫室「鳩安居」為題，展出110件花卉、禽鳥與走獸佳作，並呈現手稿及文房用具，帶領觀眾走進藝術家的創作日常。秉持「所畫之物，必所親見」的信念，張克齊透過細膩觀...", "end": "2027-01-05", "fee": "免費", "id": "ex-cksmh-61197", "place": "2展廳", "source": "ex-cksmh", "start": "2026-12-16", "tab": "expo", "title": "鳩安居歲月-張克齊藝術回顧展", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61197", "venue": "國立中正紀念堂", "venueId": "cksmh"},
     {"address": "臺北市信義區光復南路133號", "city": "臺北市", "desc": "《東東咚企》為國立東華大學藝術創意產業學系第十四屆畢業製作展，以岩石從山體崩落、彼此碰撞，最終匯入汪洋的過程作為創作意象，象徵個體在時間與環境的推移中不斷累積、轉變，並在相遇與交流之中形成新的樣貌。\n本屆學生以花蓮的地方文化、山海地景與人文特色為創作起點，透過藝術創作與視覺設計，探討藝術如何融入地方生活，並與在地產業產生連結。我們希望藉由不同媒材與創作形式，重新詮釋花蓮的地方特色，思考地方藝術如何跨越地理界線，走入更廣泛的大眾視野。同時，也嘗試將藝術與市場語彙結合，從商品設計、展示形式及文化轉譯等面向，探索藝術與地方產業結合的可能性，思考地方文化如何透過創意轉化，發展出更多元的產業價值。\n「東東咚企」以岩石碰撞的聲響作為展覽的核心意象，呈現青年創作者從個體出發，經由創作與集體交流，逐漸形成群體能量的過程。我們期望透過此次展覽，讓花蓮的地方文化與藝術創作走進城市空間，促進不同地域與觀眾之間…", "end": "2026-12-20", "id": "ex-songshan-60092425-ca17-4841-a059-23974460d8f6", "place": "北向製菸工廠一樓東側", "source": "ex-songshan", "start": "2026-12-17", "tab": "expo", "title": "《東東咚企》—國立東華大學藝術創意產業學系第十四屆畢業總展", "url": "https://www.songshanculturalpark.org/exhibition/activity/60092425-ca17-4841-a059-23974460d8f6", "venue": "松山文創園區", "venueId": "songshan"},
     {"address": "臺北市中山區林森北路 107 巷 10 號", "city": "臺北市", "desc": "人類自古以來，總在尋找超越內在矛盾與痛苦的方法。然而，痛苦真的是喜樂的對立面嗎？光明與黑暗之間，是否也存在著非二元對立的共生關係？\n「Abraxas（ΑΒΡΑΞΑΣ）」源自諾斯底教派，是統領一年 365 天守護精靈的神祇，其希臘字母數值總和恰好為 365，象徵著時間的循環與層層相疊的宇宙天界。在心理學與文學的詮釋中，Abraxas 代表著超越善惡、同時包覆神性與魔性的最高存在。正如作家赫曼·赫塞在《德米安》中所揭示的：人不能僅僅崇拜光明與善良，更必須正視內在的慾望、黑暗與衝動；唯有將兩者相融，才能走向完整的「自我」。\n本展以此為靈感，邀請觀者放下對「完美無瑕」的單一執著，轉而擁抱生命中那些相互衝突、彼此對立的特質。透過影像、繪畫與語言交織的空間敘事，我們將被壓抑的陰影重新整合，轉化為前行的生命能量。這是一場關於自我對話、療癒與重生的旅程，期待在這個空間裡，為您帶來一段觸動內心深處的靜謐時…", "end": "2026-12-20", "id": "ex-culture-6af88174eb43b0845c061f6d", "source": "ex-culture", "start": "2026-12-17", "tab": "expo", "title": "大人的童話 Abraxas, becoming", "url": "https://cloud.culture.tw/frontsite/inquiry/eventInquiryAction.do?method=showEventDetail&uid=6af88174eb43b0845c061f6d", "venue": "濕地｜venue"},
