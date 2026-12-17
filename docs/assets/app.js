@@ -273,7 +273,10 @@
     }
     // 只提醒目前分頁用到的來源
     const bad = Object.values(S.view === 'events' ? D.sources : D.expo.sources).filter(s => !s.ok && s.error !== 'skipped');
-    if (bad.length) alerts.push(`以下來源本次更新失敗，暫時顯示上次成功取得的資料：${bad.map(s => s.label).join('、')}。`);
+    const kept = bad.filter(s => !s.withheld);
+    if (kept.length) alerts.push(`以下來源本次更新失敗，暫時顯示上次成功取得的資料：${kept.map(s => s.label).join('、')}。`);
+    // 不沿用舊資料的來源（文化部資料不完整時）：顯示該來源自己的說明
+    for (const s of bad) if (s.withheld) alerts.push(s.notice || `${s.label}暫時無法更新，暫不列出。`);
     $('#alerts').innerHTML = alerts.map(a => `<p class="alert" role="status">${esc(a)}</p>`).join('');
   }
   function fmtStamp(iso) {
@@ -703,7 +706,8 @@
 
   function sourceItems(sources, unit) {
     return Object.values(sources).map(s => {
-      const [cls, text] = s.ok ? ['ok', '更新正常'] : s.error === 'skipped' ? ['bad', '尚未更新'] : ['bad', '本次更新失敗，沿用上次資料'];
+      const [cls, text] = s.ok ? ['ok', '更新正常'] : s.error === 'skipped' ? ['bad', '尚未更新']
+        : s.withheld ? ['bad', '暫時無法更新，暫不列出'] : ['bad', '本次更新失敗，沿用上次資料'];
       return `<li><b>${esc(s.label)}</b><span class="${cls}">${text}</span>` +
         `<span>${num(s.count || 0)} ${unit}，最後成功更新 ${esc(fmtStamp(s.updatedAt))}</span></li>`;
     }).join('');

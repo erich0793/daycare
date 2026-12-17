@@ -5,11 +5,12 @@ import hashlib
 import json
 import unittest
 import urllib.error
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
 from scraper import common, culture, hsinyi, newtaipei, taichung, taipei
+from scraper.common import TW
 from tests.fakes import FakeFetcher, fixture
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -501,6 +502,56 @@ class CultureTests(unittest.TestCase):
         events = culture.parse(items, LOCATIONS, 3.0, TODAY, date(2026, 12, 10))
         self.assertTrue(events)
         self.assertTrue(all(e["date"] <= "2026-12-10" for e in events))
+
+    def test_fetch_retries_when_data_is_incomplete(self):
+        """檔數不到上次成功時的一半：等一下重抓，最多 3 次；拿到完整的就用新的，仍不完整就失敗。"""
+        cfg = CONFIG["culture"]
+        full = json.loads(fixture("culture.json"))
+
+        class Sequence:
+            def __init__(self, *responses):
+                self.responses, self.calls = list(responses), 0
+
+            def get_json(self, url):
+                self.calls += 1
+                return self.responses.pop(0) if len(self.responses) > 1 else self.responses[0]
+
+        def attempt(fx, base):
+            sleeps, logs = [], []
+            try:
+                return culture.fetch(fx, cfg, base, logs.append, sleep=sleeps.append), sleeps, logs
+            except culture.IncompleteData as exc:
+                return exc, sleeps, logs
+
+        fx = Sequence(full[:1], full)
+        items, sleeps, logs = attempt(fx, 4)
+        self.assertEqual((items, fx.calls, sleeps), (full, 2, [120]), "the complete retry is used")
+        self.assertEqual(logs, ["  文化部只回傳 1 檔（上次 4 檔），120 秒後重抓（第 1/3 次）"])
+
+        fx = Sequence(full[:1])
+        exc, sleeps, logs = attempt(fx, 4)
+        self.assertIsInstance(exc, culture.IncompleteData)
+        self.assertEqual((fx.calls, sleeps, len(logs)), (4, [120, 120, 120], 3), "1 try + 3 retries")
+        self.assertIn("重抓 3 次仍只有 1 檔（上次成功時 4 檔）", str(exc))
+
+        for base, got in ((4, full[:2]), (None, full[:1]), (None, [])):
+            fx = Sequence(got)
+            self.assertEqual((attempt(fx, base)[0], fx.calls), (got, 1),
+                             f"base={base}, {len(got)} items: half, or no baseline, is accepted at once")
+
+        with self.assertRaises(ValueError):
+            culture.fetch(Sequence({"error": "x"}), cfg, 4, _log, sleep=lambda _s: None)
+
+    def test_baseline(self):
+        """比較檔數的基準：上次成功時的檔數；超過 7 天沒有成功就不比較，以免資料真的變少時一直無法更新。"""
+        cfg = CONFIG["culture"]
+        now = datetime(2026, 12, 17, 19, 0, tzinfo=TW)
+        recent = {"items": 54, "updatedAt": "2026-12-16T15:00:00+08:00"}
+        self.assertEqual(culture.baseline(recent, cfg, now), 54)
+        self.assertIsNone(culture.baseline({**recent, "updatedAt": "2026-12-09T15:00:00+08:00"}, cfg, now))
+        self.assertIsNone(culture.baseline({"updatedAt": recent["updatedAt"]}, cfg, now))
+        self.assertIsNone(culture.baseline({**recent, "updatedAt": "bad"}, cfg, now))
+        self.assertIsNone(culture.baseline({}, cfg, now))
 
 
 if __name__ == "__main__":

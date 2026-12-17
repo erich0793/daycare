@@ -2,7 +2,9 @@
 
 Each source runs independently. If one fails, its previous (still upcoming)
 records are kept and flagged as stale, so a temporary outage never empties
-the site.
+the site. The exception is 文化部親子展演: when its data stays incomplete after
+retries, nothing from it is listed and the page shows its notice instead
+(Sources.withheld), as the site owner asked.
 
 新北親子館的入館時段（kind=space，數量多、網頁預設不顯示）另存 spaces.json，
 網頁勾選「新北入館時段」時才下載；各館 7 天內可預約的時段數則先算好放在 venues.json（openSlots）。
@@ -97,6 +99,12 @@ class Sources:
         prev = self.prev_status.get(src) or {}
         self.status[src] = {"label": self.labels[src], "ok": False, "error": error,
                             "count": len(kept), "updatedAt": prev.get("updatedAt")}
+
+    def withheld(self, src: str, error: str, notice: str) -> None:
+        """抓取失敗且不沿用舊資料：這個來源的資料暫不列出，網站顯示 notice。"""
+        prev = self.prev_status.get(src) or {}
+        self.status[src] = {"label": self.labels[src], "ok": False, "error": error, "count": 0,
+                            "updatedAt": prev.get("updatedAt"), "withheld": True, "notice": notice}
 
     def skipped(self, src: str) -> None:
         """--sources 沒選到的來源：原樣沿用上次的資料與狀態，不當成失敗。"""
@@ -231,14 +239,21 @@ def run(args) -> int:
     ev.status["tc"]["count"] = len(tc_venues)  # 這個來源以場館數計
 
     # --- 文化部親子展演 -----------------------------------------------------
+    # 資料不完整時重抓；仍失敗就不列出文化部的活動（不沿用舊資料），網站顯示「文化部資料暫時無法更新」
     if "culture" in selected:
         log("文化部親子展演…")
+        prev_cu = ev.prev_status.get("culture") or {}
         try:
-            ev.succeeded("culture", culture.scrape(fx, cfg["culture"], locations, today, horizon, log))
+            cu_events, items = culture.scrape(fx, cfg["culture"], locations, today, horizon, log,
+                                              base=culture.baseline(prev_cu, cfg["culture"], now))
+            ev.succeeded("culture", cu_events)
+            ev.status["culture"]["items"] = items  # 下次判斷資料是否完整的基準
         except Exception as exc:  # noqa: BLE001
             log(f"  ! 文化部來源失敗：{exc}")
             failed.append("culture")
-            ev.failed("culture", str(exc))
+            ev.withheld("culture", str(exc), culture.FAIL_NOTICE)
+            if prev_cu.get("items"):
+                ev.status["culture"]["items"] = prev_cu["items"]  # 基準維持上次成功時的檔數
     else:
         ev.skipped("culture")
 
