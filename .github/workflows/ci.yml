@@ -21,7 +21,7 @@ jobs:
   live:
     name: 連線測試（GitHub 主機能否連到各官方網站）
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20  # 平常約 7 分鐘；文化部資料不完整時最多另等 3 × 2 分鐘重抓
     # 官方網站偶爾維護或限制海外連線；失敗只作提醒，不擋合併。
     continue-on-error: true
     steps:

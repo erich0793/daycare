@@ -297,7 +297,14 @@
   "culture": {
     "_comment": "文化部藝文活動開放資料（親子類 category=4），篩選距任一地點 radiusKm 內的場次。",
     "url": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=4",
-    "radiusKm": 3.0
+    "radiusKm": 3.0,
+    "_guardComment": "文化部的資料偶爾不完整（例如只回傳 19 檔，平常約 52–54 檔）：檔數不到上次成功時的 minRatio 倍（0.5 即一半）時，等 retryDelaySeconds 秒重抓，最多 retries 次；仍不完整就不列出文化部的活動、也不沿用舊資料，網站顯示「文化部資料暫時無法更新」。超過 baselineDays 天沒有成功時不再比較檔數，以免資料真的變少時一直無法更新。",
+    "guard": {
+      "minRatio": 0.5,
+      "retries": 3,
+      "retryDelaySeconds": 120,
+      "baselineDays": 7
+    }
   },
   "libraries": {
     "_comment": "公共圖書館的兒童、親子活動與親職講座：只收錄距離各地點 radiusKm 內的分館（與親子館相同的半徑）。",

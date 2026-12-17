@@ -25,7 +25,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30  # 平常約 7 分鐘；文化部資料不完整時最多另等 3 × 2 分鐘重抓
     permissions:
       contents: write
     steps:

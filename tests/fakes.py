@@ -22,10 +22,12 @@ class FakeFetcher:
     """Routes the URLs the scraper uses to fixture files.
 
     ``fail`` lists URL fragments that should raise, to simulate an outage of one source.
+    ``replace`` maps URL fragments to the body to serve instead, e.g. an incomplete response.
     """
 
-    def __init__(self, *args, fail: tuple[str, ...] = (), **kwargs):
+    def __init__(self, *args, fail: tuple[str, ...] = (), replace: dict[str, str] | None = None, **kwargs):
         self.fail = fail
+        self.replace = replace or {}
         self.count = 0
         self.calls: list[str] = []
 
@@ -34,6 +36,9 @@ class FakeFetcher:
         self.calls.append(url)
         if any(f in url for f in self.fail):
             raise RuntimeError(f"simulated outage: {url}")
+        for fragment, body in self.replace.items():
+            if fragment in url:
+                return body
         # 臺北市
         if url.endswith("/ParentChildActivity_A_01"):
             return fixture("taipei_list.html") if (form or {}).get("pfid") == "1022" else ""

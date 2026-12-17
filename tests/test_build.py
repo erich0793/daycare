@@ -8,10 +8,10 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from scraper import build
+from scraper import build, culture
 from scraper.common import TW
 from scraper.exhibitions import CITIES
-from tests.fakes import FakeFetcher
+from tests.fakes import FakeFetcher, fixture
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((ROOT / "config" / "sites.json").read_text(encoding="utf-8"))
@@ -20,9 +20,10 @@ FROZEN_DAY = date(2026, 12, 3)
 FROZEN_NOW = datetime(2026, 12, 3, 12, 40, tzinfo=TW)
 
 
-def run_build(out_dir: Path, *extra: str, fail: tuple[str, ...] = (), config: Path | None = None) -> int:
+def run_build(out_dir: Path, *extra: str, fail: tuple[str, ...] = (), config: Path | None = None,
+              replace: dict[str, str] | None = None) -> int:
     def make_fetcher(*args, **kwargs):
-        return FakeFetcher(fail=fail)
+        return FakeFetcher(fail=fail, replace=replace)
 
     with mock.patch.object(build, "Fetcher", make_fetcher), \
             mock.patch.object(build, "today_tw", return_value=FROZEN_DAY), \
@@ -284,6 +285,39 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(build.pick_sources("", events, expo), {"taipei", "ntpc", "ex-culture", "ex-tfam"})
         self.assertEqual(build.pick_sources("exhibitions", events, expo), {"ex-culture", "ex-tfam"})
         self.assertEqual(build.pick_sources("events, ex-tfam", events, expo), {"taipei", "ntpc", "ex-tfam"})
+
+    def test_incomplete_culture_data_is_withheld(self):
+        """文化部資料不完整：重抓後仍不完整就不列出文化部的活動（不沿用舊資料），網站改顯示提示；恢復後照常更新。"""
+        cfg = json.loads(json.dumps(CONFIG))
+        cfg["culture"]["guard"]["retryDelaySeconds"] = 0
+        path = self.out / "sites-test.json"
+        path.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+
+        self.assertEqual(run_build(self.out, config=path), 0)
+        first = self.load("events.json")
+        self.assertEqual(first["sources"]["culture"]["items"], 4, "the item count is kept as the baseline")
+        self.assertTrue([e for e in first["events"] if e["source"] == "culture"])
+
+        truncated = json.dumps(json.loads(fixture("culture.json"))[:1])
+        self.assertEqual(run_build(self.out, config=path, replace={"category=4": truncated}), 0)
+        doc = self.load("events.json")
+        status = doc["sources"]["culture"]
+        self.assertEqual((status["ok"], status["count"], status.get("withheld"), status["items"]), (False, 0, True, 4))
+        self.assertTrue(status["notice"].startswith("文化部資料暫時無法更新"))
+        self.assertIn("重抓 3 次仍只有 1 檔", status["error"])
+        self.assertEqual(status["updatedAt"], first["sources"]["culture"]["updatedAt"], "last success time is kept")
+        self.assertFalse([e for e in doc["events"] if e["source"] == "culture"], "neither old nor incomplete data")
+        self.assertTrue(doc["sources"]["taipei"]["ok"], "other sources are unaffected")
+
+        self.assertEqual(run_build(self.out, "--sources", "ntpc", config=path), 0)
+        self.assertEqual(self.load("events.json")["sources"]["culture"], status, "a partial run keeps the notice")
+
+        self.assertEqual(run_build(self.out, config=path), 0)
+        doc = self.load("events.json")
+        self.assertEqual((doc["sources"]["culture"]["ok"], doc["sources"]["culture"]["items"]), (True, 4))
+        self.assertNotIn("withheld", doc["sources"]["culture"])
+        self.assertEqual([e for e in doc["events"] if e["source"] == "culture"],
+                         [e for e in first["events"] if e["source"] == "culture"], "complete data is listed again")
 
     def test_strict_and_total_failure_exit_codes(self):
         self.assertEqual(run_build(self.out, "--strict", fail=("store.kimy.com.tw",)), 1)
