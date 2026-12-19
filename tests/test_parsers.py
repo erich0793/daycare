@@ -9,7 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
-from scraper import common, culture, friendly, hsinyi, ncfm, newtaipei, taichung, taipei
+from scraper import common, culture, friendly, hsinyi, ncfm, newtaipei, taichung, taipei, toybank
 from scraper.common import TW
 from tests.fakes import FakeFetcher, fixture
 
@@ -801,6 +801,128 @@ class NcfmTests(unittest.TestCase):
                                 datetime(2026, 12, 3, 9, 0, tzinfo=TW), logs.append)
         self.assertEqual(venues[0]["lastOpenDay"], "2027-01-31")
         self.assertTrue(venues[0]["hours"].endswith("；最後開館日 1/31（日）"))
+
+
+class ToybankTests(unittest.TestCase):
+    """新北市玩具銀行「玩聚窩」：入館須知、主題特展與活動報報。"""
+
+    VENUE = CONFIG["toybank"]["venue"]
+
+    def page(self) -> dict:
+        return json.loads(fixture("toybank_playground.json"))["result"][0]
+
+    def rows(self) -> list[dict]:
+        return json.loads(fixture("toybank_events.json"))["result"]
+
+    def rules(self) -> dict:
+        return toybank.parse_rules(toybank.html_lines(self.page()["pg_rule_content"]))
+
+    def test_rules(self):
+        r = self.rules()
+        self.assertEqual(r["days"], ["三", "六", "日"])
+        self.assertEqual(r["sessions"], [
+            {"label": "上午場", "start": "09:00", "end": "12:00", "last": "11:00"},
+            {"label": "下午場", "start": "14:00", "end": "17:00", "last": "16:00"}])
+        self.assertEqual((r["online"], r["onsite"], r["post"], r["noRefill"], r["socks"]),
+                         (200, 50, "每週二晚上 8 點", True, True))
+        self.assertEqual(r["address"], "新北市板橋區縣民大道二段88號3樓")
+        # 設定檔的備用文字與官網目前的入館須知一致
+        self.assertEqual((toybank.hours_text(r), toybank.reg_text(r)), (self.VENUE["hours"], self.VENUE["regRule"]))
+        logs = []
+        toybank.compare_rules(r, self.VENUE, logs.append)
+        self.assertEqual(logs, [])
+
+    def test_changed_rules_are_logged_and_used(self):
+        lines = [x.replace("14:00-17:00", "13:30-17:00").replace("200 人", "180 人")
+                 for x in toybank.html_lines(self.page()["pg_rule_content"])]
+        r = toybank.parse_rules(lines)
+        logs = []
+        toybank.compare_rules(r, self.VENUE, logs.append)
+        self.assertEqual(len(logs), 2, "hours and booking differ from the config")
+        v = toybank.build_venue(self.VENUE, r, None, TODAY)
+        self.assertIn("下午場 13:30–17:00", v["hours"])
+        self.assertIn("每場網路預約 180 人", v["regRule"])
+        self.assertIsNone(v["checked"])
+
+    def test_unreadable_rules_fall_back_to_config(self):
+        self.assertEqual(toybank.parse_rules(["玩聚窩改版中"]), {"noRefill": False, "socks": False})
+        v = toybank.build_venue(self.VENUE, {}, None, TODAY)
+        self.assertEqual((v["hours"], v["regRule"], v["checked"]),
+                         (self.VENUE["hours"], self.VENUE["regRule"], self.VENUE["checked"]))
+        logs = []
+        toybank.compare_rules({}, self.VENUE, logs.append)
+        self.assertEqual(len(logs), 2)
+
+    def test_venue_card(self):
+        v = toybank.build_venue(self.VENUE, self.rules(), None, TODAY)
+        self.assertEqual((v["id"], v["source"], v["type"], v["city"], v["kindLabel"], v["near"]),
+                         ("toybank-playground", "toybank", "public", "新北市", "玩具銀行", ["banqiao"]))
+        self.assertEqual(v["booking"], "https://www.facebook.com/toybankntpc")
+        self.assertEqual(v["links"][0], {"label": "預約表單（玩具銀行臉書粉專）", "url": v["booking"]},
+                         "the booking button takes the label of the matching link")
+        self.assertIn("穿襪子", v["hint"])
+
+    def test_theme(self):
+        theme = toybank.parse_theme(toybank.html_lines(self.page()["pg_class_content"]))
+        self.assertEqual((theme["title"], theme["start"], theme["end"]),
+                         ("《跟著玩具車一起遊新北》", date(2026, 5, 2), date(2026, 12, 13)))
+        self.assertEqual(toybank.theme_text(theme, TODAY),
+                         "主題特展《跟著玩具車一起遊新北》（2026/5/2–12/13）；主題導覽 每月第一週的週三、六、日 上午 10:30；"
+                         "共玩課程 每週三、六、日上午 10:30、下午 15:30（名額有限，入館時向服務台報名）")
+        self.assertIsNone(toybank.theme_text(theme, date(2026, 12, 14)), "the theme has ended")
+        self.assertIsNone(toybank.parse_theme(["主題更換中"]))
+
+    def test_events(self):
+        logs = []
+        now = datetime(2026, 7, 1, 10, 0, tzinfo=TW)
+        events = toybank.build_events(self.rows(), self.VENUE, ["三", "六", "日"], date(2026, 7, 1),
+                                      date(2026, 9, 1), now, logs.append)
+        (e,) = events
+        self.assertEqual((e["id"], e["venueId"], e["title"], e["date"], e["start"], e["end"]),
+                         ("tb-142-2026-08-01-1500", "toybank-playground", "親子感統體能認知遊戲課",
+                          "2026-08-01", "15:00", "16:00"))
+        self.assertEqual((e["status"], e["statusText"], e["fee"], e["feeText"]), ("onsite", "現場報名", 0, "免費"))
+        self.assertIn("入館資格", e["condition"])
+        self.assertTrue(e["url"].endswith("event.php?id=142&page=content"))
+        self.assertNotIn("http", e["desc"])
+        # 4/11–7/11 的系列課程沒有逐日場次；物流中心的市集、宣傳活動不收錄
+        self.assertEqual(logs, ["  ! 玩聚窩：活動期間超過 14 天，沒有逐日的場次，未列出：收納小達人養成班"])
+
+    def test_multi_day_activities_use_open_days(self):
+        row = dict(self.rows()[0], ev_type=3, ev_address="玩聚窩", ev_dateStart="2026-12-02 00:00:00",
+                   ev_dateEnd="2026-12-06 23:00:00", ev_content="免費參加")
+        events = toybank.build_events([row], self.VENUE, ["三", "六", "日"], TODAY, HORIZON,
+                                      datetime(2026, 12, 1, tzinfo=TW), _log)
+        self.assertEqual([(e["date"], e["start"], e["end"]) for e in events],
+                         [("2026-12-05", None, None), ("2026-12-06", None, None)],
+                         "12/2 is before today; 12/3–12/4 are closed days")
+
+    def test_status(self):
+        now = datetime(2026, 12, 3, 12, 0)
+        base = {"ev_sign_up": 1, "ev_sign_up_way": 0, "ev_signStart": "2026-12-01 00:00:00",
+                "ev_signEnd": "2026-12-10 23:59:00", "count": 5}
+        self.assertEqual(toybank.status_of(base, now), ("open", "報名中", 5))
+        self.assertEqual(toybank.status_of(base, now.replace(tzinfo=TW)), ("open", "報名中", 5),
+                         "the build passes Taiwan time with a time zone")
+        self.assertEqual(toybank.status_of(dict(base, count=0), now), ("full", "額滿", 0))
+        self.assertEqual(toybank.status_of(dict(base, ev_signStart="2026-12-05 00:00:00"), now)[0], "upcoming")
+        self.assertEqual(toybank.status_of(dict(base, ev_signEnd="2026-12-02 23:59:00"), now)[0], "closed")
+        self.assertEqual(toybank.status_of({"ev_sign_up": 0, "ev_sign_up_way": 1}, now), ("onsite", "現場報名", None))
+        self.assertEqual(toybank.status_of({"ev_sign_up": 0, "ev_sign_up_way": 0}, now), ("info", "不用報名", None))
+        self.assertEqual(toybank.status_of({"ev_sign_up": 0, "ev_sign_up_way": 2}, now), ("info", "詳見公告", None))
+
+    def test_scrape_and_bad_responses(self):
+        logs = []
+        fx = FakeFetcher()
+        venues, events = toybank.scrape(fx, CONFIG["toybank"], TODAY, HORIZON,
+                                        datetime(2026, 12, 3, 12, 0), logs.append)
+        self.assertEqual(([v["id"] for v in venues], events), (["toybank-playground"], []))
+        self.assertEqual(fx.count, 2)
+        self.assertIn("主題特展《跟著玩具車一起遊新北》", venues[0]["notes"])
+        self.assertEqual(logs[-1], "  玩聚窩：活動報報 5 則，近期場次 0 場")
+        with self.assertRaises(ValueError):
+            toybank.scrape(FakeFetcher(replace={"model_event.php": '{"status": 0, "message": "error"}'}),
+                           CONFIG["toybank"], TODAY, HORIZON, datetime(2026, 12, 3), _log)
 
 
 if __name__ == "__main__":

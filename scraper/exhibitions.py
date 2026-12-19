@@ -245,9 +245,9 @@ def in_window(items: list[dict], today: date, horizon: date) -> list[dict]:
 # ---------------------------------------------------------------- records
 
 # 與展期、地點欄位重複，或只是工作人員名單的短行；以及只有段落標題的行
-_DESC_LABEL = re.compile(r"^(?:日期|展期|展覽期間|展覽日期|時間|地點|地址|策展人|策展團隊|展覽顧問|展覽監督|主辦單位|協辦單位|"
-                         r"指導單位|承辦單位|贊助單位)\s*[：:]")
-_DESC_HEADING = re.compile(r"^(?:展覽概述|展覽簡介|展覽介紹|展覽總說|展覽總論)\s*[：:]?\s*")
+_DESC_LABEL = re.compile(r"^(?:日期|展期|展覽期間|展覽日期|展出時間|時間|地點|展覽地點|地址|策展人|策展團隊|展覽顧問|展覽監督|"
+                         r"主辦單位|協辦單位|指導單位|承辦單位|贊助單位)\s*[：:｜]")
+_DESC_HEADING = re.compile(r"^(?:展覽概述|展覽簡介|展覽介紹|展覽總說|展覽總論)\s*[：:｜]?\s*")
 
 
 def clean_desc(text: str | None) -> str | None:
@@ -779,6 +779,57 @@ def parse_juming(page: str, venue: dict) -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------- 新板藝廊（新北市文化局）
+
+_XB_ITEM = re.compile(r'<div class="cat"><span>分類：</span>\s*([^<]*?)\s*</div>\s*<div class="title">\s*'
+                      r'<a href="([^"]*xceventsnews/cont\?[^"]*)"[^>]*?\stitle="([^"]*)"', re.S)
+_XB_PERIOD = re.compile(r'活動期間：</span>\s*<span class="cont">\s*([^<]+?)\s*</span>')
+_XB_BODY = re.compile(r'<div class="editable_content[^"]*"[^>]*>(.*?)<div class="(?:content_info|post_info)', re.S)
+_XB_PREVIEW = re.compile(r"^【[^】]{0,6}預告】\s*")  # 「【展覽預告】Prism14+…」
+
+
+def parse_xinban_list(page: str, base: str) -> list[dict]:
+    """新北市文化局附屬館園的列表頁（當期展覽、展演訊息）-> [{sid, category, title, url}]。"""
+    if "ListPicText" not in page:
+        raise ValueError("新板藝廊列表格式改變")
+    out = []
+    for m in _XB_ITEM.finditer(page):
+        cat, href, title = m.groups()
+        href = href.replace("&amp;", "&")
+        sid = re.search(r"[?&]sid=([^&]+)", href)
+        if sid:
+            out.append({"sid": sid.group(1), "category": squash(cat), "url": urllib.parse.urljoin(base, href),
+                        "title": zh_title(_XB_PREVIEW.sub("", _text(title)))})
+    return out
+
+
+def parse_xinban_detail(page: str) -> dict:
+    """內文頁：「活動期間：2026-11-27 ~ 2027-01-24」與介紹文字。"""
+    m = _XB_PERIOD.search(page)
+    start, end = parse_period(m.group(1)) if m else (None, None)
+    body = _XB_BODY.search(page)
+    return {"start": start, "end": end, "desc": strip_tags(body.group(1)) if body else None}
+
+
+def scrape_xinban(fx: Fetcher, venue: dict, log) -> list[dict]:
+    """當期展覽列表的每一檔，加上展演訊息裡分類為「展覽資訊」的展覽預告（與當期展覽同名的不重複讀取）。"""
+    rows = parse_xinban_list(fx.request(venue["url"]), venue["url"])
+    if venue.get("noticesUrl"):
+        cats = venue.get("noticeCategories") or ["展覽資訊"]
+        for r in parse_xinban_list(fx.request(venue["noticesUrl"]), venue["noticesUrl"]):
+            if r["category"] in cats and not any(same_title(r["title"], x["title"]) for x in rows):
+                rows.append(r)
+    out = []
+    for r in rows:
+        detail = parse_xinban_detail(fx.request(r["url"]))
+        if not detail["start"] and not detail["end"]:
+            log(f"  ! 新板藝廊：看不出展期，未列出：{r['title']}")
+            continue
+        out.append(make(venue, "ex-xinban", r["sid"], r["title"], start=detail["start"], end=detail["end"],
+                        desc=detail["desc"], url=r["url"], fee=venue.get("fee"), hours=venue.get("hours")))
+    return out
+
+
 # ---------------------------------------------------------------- 國立自然科學博物館
 
 def parse_nmns(page: str, venue: dict, base: str) -> list[dict]:
@@ -1027,6 +1078,8 @@ def scrape(src: str, fx: Fetcher, cfg: dict, today: date, horizon: date, log) ->
             items = scrape_ntcam(fx, venue, log)
         elif vid == "juming":
             items = parse_juming(fx.request(venue["url"]), venue)
+        elif vid == "xinban":
+            items = scrape_xinban(fx, venue, log)
         elif vid == "nmns":
             items = parse_nmns(fx.request(venue["url"]), venue, venue["url"])
         elif vid == "tnam":
