@@ -26,7 +26,7 @@
   /* 「類型」篩選的全部選項；新增類型時，舊的篩選設定會自動勾選預設開啟的新類型（見 loadState） */
   const KINDS = ['activity', 'course', 'show', 'library', 'adult', 'space'];
   const OLD_KINDS = ['activity', 'course', 'show', 'adult', 'space'];
-  const DEFAULTS = { view: 'events', loc: 'all', range: '30', groups: ['avail', 'upcoming', 'full'], kinds: ['activity', 'course', 'show', 'library', 'adult'], kindsKnown: KINDS, birth: '', dist: '', q: '', free: false, day: '', venue: '', xcity: '', xall: false, xq: '' };
+  const DEFAULTS = { view: 'events', loc: 'all', range: '30', groups: ['avail', 'upcoming', 'full'], kinds: ['activity', 'course', 'show', 'library', 'adult'], kindsKnown: KINDS, birth: '', q: '', free: false, day: '', venue: '', xcity: '', xall: false, xq: '' };
   const VIEWS = [{ id: 'events', name: '親子活動' }, { id: 'expo', name: '展覽' }, { id: 'art', name: '藝術館' }];
   const VTYPE = { public: 0, library: 1, paid: 2 };
   const XTAB = {
@@ -72,6 +72,7 @@
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
     const st = { ...DEFAULTS, ...saved, day: '', venue: '' };
+    delete st.dist;  // 舊版的「距離」篩選已移除
     for (const k of ['groups', 'kinds']) if (!Array.isArray(st[k])) st[k] = DEFAULTS[k].slice();
     // 之前儲存的設定沒看過的類型（例如新加入的圖書館活動）依預設勾選；使用者取消勾選過的類型維持不變
     const known = Array.isArray(saved.kindsKnown) ? saved.kindsKnown : Array.isArray(saved.kinds) ? OLD_KINDS : KINDS;
@@ -132,7 +133,7 @@
     const ven = venueById[x.venueId] || null;
     const k = x.adultOnly ? 'adult' : (x.kind || 'activity');
     const hay = [x.title, ven ? ven.name : x.venueName, x.category, x.place, x.speaker, x.desc, x.condition].filter(Boolean).join(' ').toLowerCase();
-    return { ...x, ven, near: ven ? ven.near : (x.near || []), k, g: GROUP[x.status] || 'avail', hay, approx: ven ? !!ven.approx : false };
+    return { ...x, ven, near: ven ? ven.near : (x.near || []), k, g: GROUP[x.status] || 'avail', hay };
   }
   function prepare(v, e) {
     const locs = v.locations || [];
@@ -190,14 +191,10 @@
 
   /* ---------- filtering ---------- */
   const locName = id => (D.locById[id] ? D.locById[id].name : '');
-  /* 以行政區界定的地點（臺中市區）：距離自中心點起算 */
+  /* 以行政區界定的地點（臺中市區） */
   const isArea = id => !!(D.locById[id] && D.locById[id].districts);
-  const locLabel = id => (isArea(id) ? `${locName(id)}中心` : locName(id));
-  function nearHit(near) {
-    if (S.loc === 'all') return !S.dist || near.some(n => n.km <= Number(S.dist));
-    const n = near.find(x => x.loc === S.loc);
-    return !!n && (!S.dist || n.km <= Number(S.dist));
-  }
+  /* near：場館或活動屬於哪些地點分頁（資料檔不含距離與地點座標） */
+  const nearHit = near => S.loc === 'all' || near.includes(S.loc);
   function matches(x, { loc = true, day = true } = {}) {
     if (x.date < NOW.date) return false;
     if (day) {
@@ -293,7 +290,6 @@
     const range = { 7: '7 天內', 14: '14 天內', 30: '30 天內', all: '全部日期' }[S.range] || '';
     const parts = [S.day ? `只看 ${md(S.day)}` : range, `狀態 ${S.groups.length} 項`, `類型 ${S.kinds.length} 項`];
     if (S.birth) parts.push('依孩子年齡');
-    if (S.dist) parts.push(`${S.dist} 公里內`);
     if (S.free) parts.push('只看免費');
     if (S.q.trim()) parts.push(`關鍵字「${S.q.trim()}」`);
     $('#fsum').textContent = parts.join('，');
@@ -304,8 +300,8 @@
     for (const l of D.locs) counts[l.id] = 0;
     for (const x of D.events) {
       if (!matches(x, { loc: false })) continue;
-      if (!S.dist || x.near.some(n => n.km <= Number(S.dist))) counts.all++;
-      for (const n of x.near) if (n.loc in counts && (!S.dist || n.km <= Number(S.dist))) counts[n.loc]++;
+      counts.all++;
+      for (const id of x.near) if (id in counts) counts[id]++;
     }
     const items = [{ id: 'all', name: '全部地點' }, ...D.locs];
     $('#locs').innerHTML = items.map(l => {
@@ -409,8 +405,6 @@
 
   function row(x) {
     const where = x.ven ? x.ven.name : (x.venueName || '');
-    const n = S.loc !== 'all' ? x.near.find(v => v.loc === S.loc) : x.near[0];
-    const dist = n ? `${S.loc === 'all' || isArea(n.loc) ? `距${locLabel(n.loc)} ` : ''}${x.approx ? '約 ' : ''}${n.km.toFixed(1)} km` : '';
     const left = x.remaining != null ? Math.max(0, x.remaining) : null;
     const seats = left != null && x.capacity ? `剩 ${left}／${x.capacity} 名` : left != null ? `剩 ${left} 名` : x.capacity ? `名額 ${x.capacity}` : '';
     const tags = [...new Set([x.ageText, x.feeText, seats, x.category && x.category !== x.title ? x.category : '', x.k === 'adult' ? '親職講座' : ''].filter(Boolean))];
@@ -421,7 +415,7 @@
     return `<article class="ev g-${x.g}${past ? ' past' : ''}${x.status === 'cancelled' ? ' cx' : ''}">` +
       `<p class="tm"><b>${esc(x.start || '全天')}</b>${x.end ? `<span>至 ${esc(x.end)}</span>` : ''}</p>` +
       `<div class="bd"><h4>${esc(x.title)}</h4>` +
-      `<p class="wh"><span>${linkCell(where, where ? eventVenueMap(x) : '')}</span>${dist ? `<span class="km">${esc(dist)}</span>` : ''}</p>` +
+      `<p class="wh"><span>${linkCell(where, where ? eventVenueMap(x) : '')}</span></p>` +
       `<p class="tg">${tags.map(t => `<span>${esc(t)}</span>`).join('')}${x.stale ? '<span class="stale">上次資料</span>' : ''}</p>` +
       `${detail(x)}</div>` +
       `<div class="st"><span class="pill p-${x.g}${pillAlt}">${esc(statusText(x))}</span>` +
@@ -548,8 +542,8 @@
   }
 
   function venueCard(v) {
-    const near = S.loc === 'all' ? v.near.slice(0, 2) : v.near.filter(n => n.loc === S.loc);
-    const dist = near.map(n => (n.km < 0.05 ? `${locLabel(n.loc)}（同地點）` : `${locLabel(n.loc)} ${v.approx ? '約 ' : ''}${n.km.toFixed(1)} km`)).join('、');
+    // 「全部地點」時註明屬於哪些地點分頁；不顯示距離
+    const tabs = S.loc === 'all' ? v.near.map(locName).filter(Boolean).join('、') : '';
     const evs = D.events.filter(x => x.venueId === v.id && x.date >= NOW.date && x.date <= END && x.k !== 'space');
     const open = evs.filter(x => x.g === 'avail').length;
     // 入館時段另外存放，先用場館資料裡各日的可預約時段數
@@ -559,7 +553,7 @@
     const closures = v.closures.filter(c => c.date >= NOW.date).slice(0, 3).map(c => `${md(c.date)} ${c.text}`).join('、');
     const rows = [['地址', v.address, v.address ? venueMap(v) : ''], ['電話', v.phone], ['開放', v.hours], ['費用', v.fee], ['報名', v.regRule], ['休館', closures], ['營運', v.operator], ['特色', v.notes]].filter(r => r[1]);
     const lib = v.type === 'library';
-    const type = v.type === 'paid' ? '自費場館' : `${v.city || ''}${lib ? '公共圖書館' : '公共親子館'}`;
+    const type = v.type === 'paid' ? '自費場館' : `${v.city || ''}${lib ? '公共圖書館' : v.kindLabel || '公共親子館'}`;
     const links = [];
     const book = safeUrl(v.booking);
     // 報名網址也列在連結裡時（例如圖書館的活動報名網），只放一顆按鈕並沿用連結的名稱
@@ -583,7 +577,7 @@
       ? '<span>現場或線上購票，無固定場次</span>'
       : `<span><b>${num(evs.length)}</b> 場活動</span><span><b>${num(open)}</b> 場${lib ? '可報名／參加' : '可報名'}</span>${slots ? `<span><b>${num(slots)}</b> 個入館時段可預約（7 天內）</span>` : ''}`;
     return `<article class="vc"><header><h3>${esc(v.name)}</h3><span class="tag${v.type === 'paid' ? ' paid' : lib ? ' lib' : ''}">${esc(type)}</span></header>` +
-      `${dist ? `<p class="vd">距 ${esc(dist)}</p>` : ''}<p class="vn">${counts}</p>` +
+      `${tabs ? `<p class="vd">鄰近 ${esc(tabs)}</p>` : ''}<p class="vn">${counts}</p>` +
       `<dl>${rows.map(([k, val, href]) => `<dt>${esc(k)}</dt><dd>${linkCell(val, href)}</dd>`).join('')}</dl>` +
       `${v.checked ? `<p class="hint">票價與時間為參考資訊，查核日期 ${esc(v.checked)}。</p>` : ''}` +
       `${v.hint ? `<p class="hint">${esc(v.hint)}</p>` : ''}` +
@@ -592,18 +586,22 @@
 
   function renderVenues() {
     const list = venuesInScope(true).slice();
-    const km = v => {
-      const n = S.loc === 'all' ? v.near[0] : v.near.find(x => x.loc === S.loc);
-      return n ? n.km : 99;
-    };
     const order = v => VTYPE[v.type] ?? 0;
-    list.sort((a, b) => order(a) - order(b) || km(a) - km(b));
+    // 依類型（公共親子館、育兒友善園等其他公共場館、圖書館、自費場館）與館名排列，不依遠近，以免透露各地點的位置
+    const rank = v => order(v) * 2 + (v.kindLabel ? 1 : 0);
+    list.sort((a, b) => rank(a) - rank(b) || (a.kindLabel || '').localeCompare(b.kindLabel || '', 'zh-Hant-TW')
+      || a.name.localeCompare(b.name, 'zh-Hant-TW'));
     const n = t => list.filter(v => order(v) === VTYPE[t]).length;
     const libs = n('library');
     const where = S.loc === 'all' ? '全部地點周邊' : isArea(S.loc) ? `${locName(S.loc)}內` : `${locName(S.loc)}周邊`;
     const paid = n('paid');
-    $('#ven-sub').textContent = `${where}：公共親子館 ${n('public')} 間${libs ? `、公共圖書館 ${libs} 間（近期有親子活動的分館）` : ''}${paid || S.loc === 'all' ? `、自費場館 ${paid} 間` : ''}`;
-    // 場館多時先顯示最近的幾館（手機 6 館、電腦 9 館），其餘按按鈕展開
+    // 育兒友善園、國家兒童未來館也是公共場館（kindLabel 標示種類），各自計數
+    const kinds = {};
+    for (const v of list) if (order(v) === VTYPE.public && v.kindLabel) kinds[v.kindLabel] = (kinds[v.kindLabel] || 0) + 1;
+    const other = Object.values(kinds).reduce((a, b) => a + b, 0);
+    const kindText = Object.entries(kinds).map(([k, c]) => `、${k} ${c} 間`).join('');
+    $('#ven-sub').textContent = `${where}：公共親子館 ${n('public') - other} 間${kindText}${libs ? `、公共圖書館 ${libs} 間（近期有親子活動的分館）` : ''}${paid || S.loc === 'all' ? `、自費場館 ${paid} 間` : ''}`;
+    // 場館多時先顯示前幾館（手機 6 館、電腦 9 館），其餘按按鈕展開
     const limit = window.matchMedia && window.matchMedia('(max-width: 600px)').matches ? 6 : 9;
     const fold = list.length > limit + 3;
     const all = !fold || venuesAll === S.loc;
@@ -723,7 +721,6 @@
   function syncControls() {
     $('#f-range').value = S.range;
     $('#f-birth').value = S.birth;
-    $('#f-dist').value = S.dist;
     $('#f-q').value = S.q;
     $('#f-free').checked = !!S.free;
     for (const el of $$('input[name=g]')) el.checked = S.groups.includes(el.value);
@@ -742,7 +739,6 @@
     $('#filters').addEventListener('submit', e => e.preventDefault());
     $('#f-range').addEventListener('change', e => { S.range = e.target.value; S.day = ''; changed(); });
     $('#f-birth').addEventListener('change', e => { const v = e.target.value; S.birth = /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= NOW.date ? v : ''; changed(); });
-    $('#f-dist').addEventListener('change', e => { S.dist = e.target.value; changed(); });
     let t = 0;
     $('#f-q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { S.q = e.target.value; changed(); }, 200); });
     $('#f-free').addEventListener('change', e => { S.free = e.target.checked; changed(); });

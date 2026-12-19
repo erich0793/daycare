@@ -17,16 +17,18 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from . import culture, exhibitions, hsinyi, library, newtaipei, taichung, taipei
-from .common import Fetcher, all_distances, nearby, now_tw, today_tw
+from . import culture, exhibitions, friendly, hsinyi, library, ncfm, newtaipei, taichung, taipei
+from .common import Fetcher, nearby, now_tw, today_tw
 
 ROOT = Path(__file__).resolve().parent.parent
 SPACE_KIND = "space"
 SOURCE_LABELS = {
     "taipei": "台北育兒網（臺北市親子館）",
+    "friendly": "台北育兒網（臺北市育兒友善園，不含活動）",
     "ntpc": "新北育兒資訊網（新北市親子館）",
     "hsinyi": "信誼好好生活廣場（信誼小太陽親子館、台中信誼親子書房）",
     "tc": "臺中市政府資料開放平台（臺中市親子館名冊，不含活動）",
+    "ncfm": "國家兒童未來館籌備處（願景館、活動公告）",
     "culture": "文化部藝文活動開放資料（親子展演）",
     "lib-ntpc": "新北市立圖書館（活動報名網、說故事公告）",
     "lib-tpml": "臺北市立圖書館（每月藝文活動表）",
@@ -131,17 +133,30 @@ def pick_sources(arg: str, event_ids, expo_ids) -> set[str]:
     return picked
 
 
+# 公開的資料檔只寫出地點的名稱與各館屬於哪些地點分頁：不寫地點座標、半徑與距離，
+# 也不依遠近排序，避免有人由距離或遠近順序推算出各地點的位置。
+PUBLIC_LOCATION_KEYS = ("id", "name", "fullName", "districts")
+VENUE_ORDER = {"public": 0, "library": 1, "paid": 2}
+
+
+def public_locations(locations: list[dict]) -> list[dict]:
+    return [{k: loc[k] for k in PUBLIC_LOCATION_KEYS if k in loc} for loc in locations]
+
+
+def public_near(near, order: list[str]) -> list[str]:
+    """[{"loc": "east", "km": 1.2}, …] 或舊資料的地點代號 → 依設定檔地點順序排列的地點代號。"""
+    ids = {n["loc"] if isinstance(n, dict) else n for n in near or []}
+    return [loc for loc in order if loc in ids]
+
+
 def paid_venue(cfg_v: dict, locations: list[dict]) -> dict:
-    dist = all_distances(locations, cfg_v["lat"], cfg_v["lng"])
-    wanted = set(cfg_v.get("locations") or [])
     venue = {k: v for k, v in cfg_v.items() if k != "locations"}
     venue.update({
         "source": "static",
         "type": "paid",
         "calendars": [],
         "closures": [],
-        "distances": dist,
-        "near": [d for d in dist if d["loc"] in wanted],
+        "near": cfg_v.get("locations") or [],  # 自費場館顯示在哪些地點由設定檔指定
     })
     return venue
 
@@ -238,6 +253,35 @@ def run(args) -> int:
         ev.skipped("tc")
     ev.status["tc"]["count"] = len(tc_venues)  # 這個來源以場館數計
 
+    # --- 臺北市育兒友善園（只有場館，沒有活動）------------------------------------
+    fp_venues = [v for v in prev_venues.get("venues") or [] if v.get("source") == "friendly"]
+    if "friendly" in selected and "friendly" in cfg:
+        log("臺北市育兒友善園…")
+        try:
+            fp_venues = friendly.scrape(fx, cfg["friendly"], locations, log)
+            ev.succeeded("friendly", [])
+        except Exception as exc:  # noqa: BLE001
+            log(f"  ! 育兒友善園來源失敗：{exc}")
+            failed.append("friendly")
+            ev.failed("friendly", str(exc))  # 沿用上次的場館資料
+    else:
+        ev.skipped("friendly")
+
+    # --- 國家兒童未來館籌備處（願景館與活動公告）-----------------------------------
+    nc_venues = [v for v in prev_venues.get("venues") or [] if v.get("source") == "ncfm"]
+    if "ncfm" in selected and "ncfm" in cfg:
+        log("國家兒童未來館籌備處…")
+        try:
+            nc_venues, items = ncfm.scrape(fx, cfg["ncfm"], today, horizon, now, log)
+            ev.succeeded("ncfm", items)
+        except Exception as exc:  # noqa: BLE001
+            log(f"  ! 國家兒童未來館來源失敗：{exc}")
+            failed.append("ncfm")
+            ev.failed("ncfm", str(exc))  # 沿用上次的活動
+            nc_venues = ncfm.carry_over(nc_venues, cfg["ncfm"])  # 場館依目前的設定檔重建
+    else:
+        ev.skipped("ncfm")
+
     # --- 文化部親子展演 -----------------------------------------------------
     # 資料不完整時重抓；仍失敗就不列出文化部的活動（不沿用舊資料），網站顯示「文化部資料暫時無法更新」
     if "culture" in selected:
@@ -299,24 +343,36 @@ def run(args) -> int:
     # --- assemble -------------------------------------------------------------
     venues = []
     for v in tp_venues + nt_venues:
-        v["distances"] = all_distances(locations, v["lat"], v["lng"])
         v["near"] = nearby(locations, v["lat"], v["lng"])
         venues.append(v)
     for v in tc_venues:  # 臺中市區以地址的行政區判斷
-        v["distances"] = all_distances(locations, v["lat"], v["lng"])
         v["near"] = nearby(locations, v["lat"], v["lng"], address=v.get("address"))
         if v["near"]:
+            venues.append(v)
+    for v in fp_venues:  # 沿用上次的資料時，地點設定可能已經改了
+        v["near"] = nearby(locations, v["lat"], v["lng"])
+        if v["near"]:
+            venues.append(v)
+    ev.status["friendly"]["count"] = sum(1 for v in venues if v["source"] == "friendly")  # 以實際列出的園數計
+    for v in nc_venues:  # 國家兒童未來館願景館：地點分頁由設定檔指定，最後開館日過了就不列出
+        if (v.get("lastOpenDay") or "9999-12-31") >= today.isoformat():
             venues.append(v)
     used = {e.get("venueId") for e in ev.records}
     for v in lib_venues:  # 圖書館只列出有收錄活動的分館
         if v["id"] in used and v["id"] not in {x["id"] for x in venues}:
-            v["distances"] = all_distances(locations, v["lat"], v["lng"])
             v["near"] = nearby(locations, v["lat"], v["lng"])
             venues.append(v)
     venues.extend(paid_venue(p, locations) for p in cfg["paidVenues"])
+    order = [loc["id"] for loc in locations]
+    for v in venues:  # 只留下各館屬於哪些地點分頁（見 public_near）
+        v.pop("distances", None)
+        v["near"] = public_near(v.get("near"), order)
+    venues.sort(key=lambda v: (VENUE_ORDER.get(v.get("type"), 0), v["id"]))
 
     unique: dict[str, dict] = {}
     for e in ev.records:
+        if "near" in e:  # 文化部展演沒有場館，自己帶著所屬的地點分頁
+            e["near"] = public_near(e["near"], order)
         unique.setdefault(e["id"], e)
     names = {v["id"]: v["name"] for v in venues}
     ordered = sorted(unique.values(), key=lambda e: (
@@ -341,7 +397,7 @@ def run(args) -> int:
         "horizon": space_horizon.isoformat(),
         "events": spaces,
     }
-    venues_doc = {"generatedAt": stamp, "locations": locations, "venues": venues}
+    venues_doc = {"generatedAt": stamp, "locations": public_locations(locations), "venues": venues}
     expo_doc = {
         "generatedAt": stamp,
         "today": today.isoformat(),
@@ -377,7 +433,7 @@ def main(argv=None) -> int:
     p.add_argument("--config", default=str(ROOT / "config" / "sites.json"))
     p.add_argument("--out", default=str(ROOT / "docs" / "data"))
     p.add_argument("--sources", default="",
-                   help="逗號分隔的來源：taipei,ntpc,hsinyi,tc,culture,lib-ntpc,lib-tpml 與展覽 ex-culture,ex-tfam,"
+                   help="逗號分隔的來源：taipei,friendly,ntpc,hsinyi,tc,ncfm,culture,lib-ntpc,lib-tpml 與展覽 ex-culture,ex-tfam,"
                         "ex-ntcam,ex-juming,ex-huashan,ex-songshan,ex-cksmh,ex-ntsec,ex-tmofa,ex-ntmofa,ex-tcam,"
                         "ex-nmns,ex-tnam,ex-nmth；events、exhibitions 代表整組（預設全部）")
     p.add_argument("--delay", type=float, default=0.6, help="同一主機兩次請求的最小間隔秒數")

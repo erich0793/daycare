@@ -9,7 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
-from scraper import common, culture, hsinyi, newtaipei, taichung, taipei
+from scraper import common, culture, friendly, hsinyi, ncfm, newtaipei, taichung, taipei
 from scraper.common import TW
 from tests.fakes import FakeFetcher, fixture
 
@@ -206,8 +206,7 @@ class NewTaipeiTests(unittest.TestCase):
         ids = [v["orgid"] for v in selected]
         self.assertEqual(set(ids), {"Z0035", "Z0056", "Z0011", "Z0062"})
         self.assertNotIn("Z0048", ids, "林口 is far from every location")
-        kms = [v["distances"][0]["km"] for v in selected]
-        self.assertEqual(kms, sorted(kms))
+        self.assertEqual(ids, sorted(ids), "listed by code, not by distance")
 
     def test_registration_rule(self):
         self.assertEqual(newtaipei.registration_open(date(2027, 1, 2), 15, "12:00"), "2026-12-15T12:00")
@@ -552,6 +551,256 @@ class CultureTests(unittest.TestCase):
         self.assertIsNone(culture.baseline({"updatedAt": recent["updatedAt"]}, cfg, now))
         self.assertIsNone(culture.baseline({**recent, "updatedAt": "bad"}, cfg, now))
         self.assertIsNone(culture.baseline({}, cfg, now))
+
+
+class FriendlyTests(unittest.TestCase):
+    """臺北市育兒友善園：台北育兒網「各園介紹」。"""
+
+    def test_parse(self):
+        parks = friendly.parse(fixture("friendly.html"))
+        self.assertEqual(len(parks), 12)
+        by = {p["name"]: p for p in parks}
+        self.assertEqual(by["和平Kids Care館"], {
+            "name": "和平Kids Care館", "pfid": "1030", "address": "臺北市大安區和平東路二段24號（後棟愛鄰樓2F）",
+            "phone": "(02)2362-3022分機8220", "hours": "週二至週六：上午09:00–12:00；下午14:00–17:00",
+            "facebook": "https://www.facebook.com/llckcnew/"})
+        self.assertEqual(by["親子手語故事屋"]["address"], "臺北市大同區錦西街38巷32-1號2樓", "the village name is dropped")
+        self.assertEqual(by["FUN鬆玩育兒友善園"]["address"], "臺北市北投區明德路136巷18號1樓", "postal code dropped")
+        self.assertEqual(by["幸福童心屋育兒友善園"]["phone"], "(02)2823-2802")
+        self.assertIsNone(by["幸福童心屋育兒友善園"]["facebook"], "share links are not used")
+        self.assertEqual(by["愛Fun電友善園"]["facebook"], "https://www.facebook.com/profile.php?id=61572318410315",
+                         "tracking parameters are removed")
+        self.assertEqual(by["娃娃藝術探索屋"]["facebook"], "https://www.facebook.com/babyhouse1234")
+        self.assertTrue(all(p["pfid"] for p in parks), "every park has its code from the selector")
+        self.assertFalse(any("@" in str(p) for p in parks), "e-mail addresses are not collected")
+
+    def test_clean_hours(self):
+        cases = {
+            "週二至週六9:00-12:00、14:00-17:00": "週二至週六 9:00–12:00、14:00–17:00",
+            "二、五：14:00~17:00 & 18:00~21:00，三、四、六：9:00~12:00 & 14:00~17:00":
+                "週二、五：14:00–17:00、18:00–21:00，週三、四、六：9:00–12:00、14:00–17:00",
+            "每週日~週四上午9:00到下午5:00，中午12點~下午2點為消毒與清場。":
+                "每週日至週四上午9:00到下午5:00，中午12點至下午2點為消毒與清場",
+            "每周二~周六 早上9:00-12:00 下午2:00-5:00": "每週二至週六 早上9:00–12:00 下午2:00–5:00",
+            "週二~六：上午0900-1200；下午1400-1700": "週二至週六：上午09:00–12:00；下午14:00–17:00",
+            "週二至週六 上午09：00-12：00下午14：00-17：00": "週二至週六 上午09:00–12:00 下午14:00–17:00",
+        }
+        for raw, want in cases.items():
+            self.assertEqual(friendly.clean_hours(raw), want, raw)
+        self.assertIsNone(friendly.clean_hours("  "))
+
+    def test_facebook_url(self):
+        self.assertEqual(friendly.facebook_url("https://zh-tw.facebook.com/owl0200/"), "https://www.facebook.com/owl0200/")
+        self.assertEqual(friendly.facebook_url("https://www.facebook.com/groups/csmkids999/"),
+                         "https://www.facebook.com/groups/csmkids999/")
+        for bad in ("https://www.facebook.com/share/1FbBjKwKD6/", "https://example.com/page",
+                    "https://www.facebook.com/profile.php?id=abc", "javascript:void(0)", "#map1", None):
+            self.assertIsNone(friendly.facebook_url(bad), bad)
+
+    def test_scrape_lists_nearby_parks_with_config_coordinates(self):
+        logs = []
+        venues = friendly.scrape(FakeFetcher(), CONFIG["friendly"], LOCATIONS, logs.append)
+        self.assertEqual([v["name"] for v in venues],
+                         ["娃娃藝術探索屋", "和平Kids Care館", "大安小古意歡樂園", "親子手語故事屋", "愛Fun電友善園"],
+                         "parks within a location's radius, in config order (not by distance)")
+        kids = next(v for v in venues if v["name"] == "和平Kids Care館")
+        self.assertEqual((kids["id"], kids["source"], kids["type"], kids["kindLabel"], kids["district"]),
+                         ("fp-1030", "friendly", "public", "育兒友善園", "大安區"))
+        self.assertEqual([n["loc"] for n in kids["near"]], ["daan", "east", "zhongzheng"])
+        self.assertEqual(kids["links"], [{"label": "最新活動（臉書）", "url": "https://www.facebook.com/llckcnew/"}])
+        self.assertTrue(kids["noEvents"] and kids["operator"].endswith("台北靈糧堂辦理"))
+        self.assertEqual((kids["booking"], kids["bookingLabel"]), (CONFIG["friendly"]["url"], "各園介紹（台北育兒網）"))
+        self.assertNotIn("approx", kids, "door-plate coordinates are official")
+        self.assertIn("  設定檔有、台北育兒網目前沒有列出：逗逗仔育兒友善園", logs)
+
+    def test_scrape_skips_parks_without_coordinates(self):
+        cfg = json.loads(json.dumps(CONFIG["friendly"]))
+        cfg["parks"] = [p for p in cfg["parks"] if p.get("pfid") != "1019"]
+        logs = []
+        venues = friendly.scrape(FakeFetcher(), cfg, LOCATIONS, logs.append)
+        self.assertNotIn("娃娃藝術探索屋", [v["name"] for v in venues])
+        self.assertTrue(any("沒有這些園的座標" in m and "娃娃藝術探索屋" in m for m in logs))
+        # 館別代碼對不上時改用園名
+        cfg["parks"].append({"name": "娃娃藝術探索屋", "lat": 25.047417, "lng": 121.540549})
+        self.assertIn("娃娃藝術探索屋", [v["name"] for v in friendly.scrape(FakeFetcher(), cfg, LOCATIONS, _log)])
+
+    def test_layout_change_raises(self):
+        with self.assertRaises(ValueError):
+            friendly.parse("<html><body>改版了</body></html>")
+        with self.assertRaises(ValueError):
+            friendly.parse('<div id="profile"><h2>各園介紹</h2></div>')
+
+
+class NcfmTests(unittest.TestCase):
+    """國家兒童未來館籌備處：活動公告與願景館參觀資訊。"""
+
+    VENUES = {"願景館": "ncfm-vision", "漢生東路64號": "ncfm-vision"}
+
+    def row(self, sid: str) -> dict:
+        return next(r for r in ncfm.parse_list(fixture("ncfm_list.html")) if r["id"] == sid)
+
+    def events(self, sid: str, now: datetime, logs=None) -> list[dict]:
+        today = now.date()
+        return ncfm.build_events(self.row(sid), fixture(f"ncfm_{sid}.html"), self.VENUES, today,
+                                 date(today.year + 1, 1, 1), now, (logs if logs is not None else []).append)
+
+    def test_parse_list(self):
+        rows = ncfm.parse_list(fixture("ncfm_list.html"))
+        self.assertEqual(len(rows), 10)
+        self.assertEqual(rows[0], {
+            "id": "263736", "title": "專題講座｜不瘋不要辦，要辦就要瘋！富邦美術館兒童教育的想像與實踐",
+            "category": "公告，活動", "published": date(2026, 10, 19),
+            "url": "https://www.ncfm.gov.tw/News_Content.aspx?n=8024&s=263736"})
+        self.assertEqual([r["published"] for r in rows], sorted((r["published"] for r in rows), reverse=True))
+        self.assertEqual(ncfm.parse_list('<table class="CCMS_jGridView"></table>'), [])
+        with self.assertRaises(ValueError):
+            ncfm.parse_list("<html><body>改版了</body></html>")
+
+    def test_last_open_day(self):
+        self.assertEqual(ncfm.parse_last_day(fixture("ncfm_visit.html")), date(2026, 12, 27))
+        self.assertIsNone(ncfm.parse_last_day("<p>一般開放日：每週六、日</p>"))
+
+    def test_workshop(self):
+        logs = []
+        (ev,) = self.events("261939", datetime(2026, 9, 22, 10, 0, tzinfo=TW), logs)
+        self.assertEqual(logs, [])
+        self.assertEqual({k: ev[k] for k in ("id", "source", "venueId", "kind", "title", "category", "date", "start",
+                                             "end", "ageText", "ageMin", "ageMax", "adultOnly", "fee", "feeText",
+                                             "status", "regStart", "regEnd", "place", "url")}, {
+            "id": "nc-261939-2026-10-03-1000", "source": "ncfm", "venueId": "ncfm-vision", "kind": "activity",
+            "title": "《一起長大的世界》兒童數位藝術共創工作坊｜未來島嶼生活", "category": "工作坊",
+            "date": "2026-10-03", "start": "10:00", "end": "16:00", "ageText": "9–12歲", "ageMin": 108, "ageMax": 155,
+            "adultOnly": False, "fee": 0, "feeText": "免費", "status": "open",
+            "regStart": "2026-09-21T12:00", "regEnd": "2026-09-27T23:59", "place": None,
+            "url": "https://www.ncfm.gov.tw/News_Content.aspx?n=8024&s=261939"})
+        self.assertIn("兒童獨立參與（家長不陪同）", ev["condition"])
+        self.assertIn("報名人數超過名額時抽籤", ev["condition"])
+        self.assertTrue(ev["desc"].startswith("本計劃以藝術為媒介"))
+        self.assertNotIn("@", json.dumps(ev, ensure_ascii=False), "e-mail addresses are not collected")
+        # 報名前、截止後
+        (ev,) = self.events("261939", datetime(2026, 9, 21, 9, 0, tzinfo=TW))
+        self.assertEqual((ev["status"], ev["statusText"]), ("upcoming", "尚未開放報名"))
+        (ev,) = self.events("261939", datetime(2026, 9, 28, 9, 0, tzinfo=TW))
+        self.assertEqual((ev["status"], ev["statusText"]), ("closed", "報名截止"))
+        # 活動過了就不列出
+        self.assertEqual(self.events("261939", datetime(2026, 10, 4, 9, 0, tzinfo=TW)), [])
+
+    def test_times_per_day(self):
+        evs = self.events("259713", datetime(2026, 8, 1, 9, 0, tzinfo=TW))
+        self.assertEqual([(e["date"], e["start"], e["end"]) for e in evs],
+                         [("2026-08-15", "13:30", "16:30"), ("2026-08-30", "09:00", "17:00")])
+        self.assertEqual({(e["status"], e["regStart"], e["regEnd"], e["ageText"], e["place"]) for e in evs},
+                         {("open", "2026-07-30T16:00", "2026-08-07T15:00", "9–12歲", "願景館及尋夢之森")})
+        self.assertEqual(evs[0]["title"], "【Playyyyyy！嘩啦嘩啦實驗室】場次5、6｜小工程師的造河任務：奇幻水道自造營")
+        self.assertIn("須連續參加各日", evs[0]["condition"])
+
+    def test_sessions_and_year_inference(self):
+        (ev,) = self.events("260929", datetime(2026, 8, 27, 9, 0, tzinfo=TW))
+        self.assertEqual((ev["date"], ev["start"], ev["end"]), ("2026-09-05", "13:00", "16:30"), "「9月5日」 has no year")
+        self.assertIn("分 2 個時段：13:00–14:30、15:00–16:30", ev["condition"])
+        self.assertEqual((ev["status"], ev["statusText"]), ("info", "詳見公告"))
+
+    def test_lecture_is_for_adults(self):
+        (ev,) = self.events("263736", datetime(2026, 10, 20, 9, 0, tzinfo=TW))
+        self.assertEqual((ev["date"], ev["start"], ev["end"], ev["category"]), ("2026-10-31", "14:00", "16:00", "專題講座"))
+        self.assertTrue(ev["adultOnly"], "the site lists lectures under 親職講座")
+        self.assertEqual((ev["ageText"], ev["fee"], ev["place"]), (None, None, None))
+
+    def test_event_elsewhere_is_not_listed(self):
+        page = fixture("ncfm_261939.html").replace("活動地點｜國家兒童未來館 願景館", "活動地點｜臺南市立美術館")
+        logs = []
+        events = ncfm.build_events(self.row("261939"), page, self.VENUES, date(2026, 9, 22), date(2027, 1, 1),
+                                   datetime(2026, 9, 22, 9, 0, tzinfo=TW), logs.append)
+        self.assertEqual(events, [])
+        self.assertTrue(any("活動不在願景館" in m and "臺南市立美術館" in m for m in logs))
+        logs = []
+        events = ncfm.build_events(self.row("261939"), '<div class="essay"><p>相關說明請見附件。</p></div>', self.VENUES,
+                                   date(2026, 9, 22), date(2027, 1, 1), datetime(2026, 9, 22, 9, 0, tzinfo=TW), logs.append)
+        self.assertEqual(events, [])
+        self.assertTrue(any("看不出活動日期" in m for m in logs))
+
+    def test_parse_dates(self):
+        ref = date(2026, 12, 1)
+        cases = {
+            "2026年6月27日（六）、6月28日（日）": ["2026-06-27", "2026-06-28"],
+            "115.6.27(六)、6.28(日)；須連續參加2日工作坊。": ["2026-06-27", "2026-06-28"],
+            "2026.3.28（六）－3.29（日）": ["2026-03-28", "2026-03-29"],
+            "2026/10/3（六）": ["2026-10-03"],
+            "12月31日（四）、1月2日（六）": ["2026-12-31", "2027-01-02"],
+            "1月9日（六）": ["2027-01-09"],
+            "2026年12月5日（六）至12月8日（二）": ["2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08"],
+            "8月15日（六） 13:30－16:30、8月30日（日）": ["2026-08-15", "2026-08-30"],
+            "每週六": [],
+        }
+        for text, want in cases.items():
+            self.assertEqual([d.isoformat() for d in ncfm.parse_dates(text, ref)], want, text)
+        self.assertIsNone(ncfm.parse_dates("2026年12月1日至2027年2月28日", ref), "a long period is not a session")
+
+    def test_parse_reg(self):
+        ref = date(2026, 12, 1)
+        cases = {
+            "2026年7月 30日（四） 16:00 起至2026年8月7日（五）15:00 止": ("2026-07-30T16:00", "2026-08-07T15:00"),
+            "2026/9/21(一)12:00—9/27(日) 23:59截止": ("2026-09-21T12:00", "2026-09-27T23:59"),
+            "2026年4月14日（二）起至2026年4月23日（四）晚間23:59止（採網路報名）": ("2026-04-14T00:00", "2026-04-23T23:59"),
+            "即日起至12月20日（日）止": (None, "2026-12-20T23:59"),
+            "12月5日（六）下午2:00起開放報名": ("2026-12-05T14:00", None),
+            "即日起額滿為止": (None, None),
+        }
+        for text, want in cases.items():
+            self.assertEqual(ncfm.parse_reg(text, ref), want, text)
+
+    def test_small_parsers(self):
+        self.assertEqual(ncfm.clean_title("兒童創意工作坊｜動一動，捏一捏！把感覺變成形狀－即日起開始報名"),
+                         "兒童創意工作坊｜動一動，捏一捏！把感覺變成形狀")
+        self.assertEqual(ncfm.clean_title("【Playyyyyy！嘩啦嘩啦實驗室】場次3｜出航吧！小小船長的夏日冒險　開放報名中！"),
+                         "【Playyyyyy！嘩啦嘩啦實驗室】場次3｜出航吧！小小船長的夏日冒險")
+        self.assertEqual(ncfm.clean_title("《Playyyyyy！來玩吧》3/28、3/29即將登場｜活動內容公告"), "《Playyyyyy！來玩吧》3/28、3/29即將登場")
+        self.assertEqual(ncfm.parse_ages("本活動建議年齡為8 –10 歲。"), (96, 131, "8–10歲"))
+        self.assertEqual(ncfm.parse_ages("國小四至六年級（9-12歲；包含應屆畢業生）"), (108, 155, "9–12歲"))
+        self.assertEqual(ncfm.parse_ages("6歲以上兒童"), (72, None, "6歲以上"))
+        self.assertEqual(ncfm.parse_ages("一般民眾"), (None, None, None))
+        self.assertEqual(ncfm.parse_fee("自由入場，僅部分活動有人數限制"), (0, "免費"))
+        self.assertEqual(ncfm.parse_fee("每人 1,200 元"), (1200, "NT$1200"))
+        self.assertEqual(ncfm.clean_place("國家兒童未來館願景館及老樹廣場（新北市板橋區漢生東路64號)"), "願景館及老樹廣場")
+        self.assertIsNone(ncfm.clean_place("國家兒童未來館 願景館"))
+        self.assertEqual(ncfm.parse_times(["14:00－16:30（13:30開放報到）"], date(2026, 10, 1)),
+                         ({}, [("14:00", "16:30")]))
+        self.assertEqual(ncfm.parse_times(["13:30－16:30（16:30-17:00 為換裝收尾時間）"], date(2026, 7, 1)),
+                         ({}, [("13:30", "16:30")]), "times in brackets are notes, not sessions")
+        self.assertEqual(ncfm.parse_times(["2026年5月2日（六）下午14:00–16:00"], date(2026, 4, 15)),
+                         ({date(2026, 5, 2): ("14:00", "16:00")}, []))
+
+    def test_scrape(self):
+        logs = []
+        fx = FakeFetcher()
+        venues, events = ncfm.scrape(fx, CONFIG["ncfm"], TODAY, HORIZON, datetime(2026, 12, 3, 9, 0, tzinfo=TW),
+                                     logs.append)
+        self.assertEqual(events, [], "the fixture announcements are all in the past")
+        (v,) = venues
+        self.assertEqual({k: v[k] for k in ("id", "source", "type", "kindLabel", "name", "address", "lastOpenDay", "near")}, {
+            "id": "ncfm-vision", "source": "ncfm", "type": "public", "kindLabel": "國家兒童未來館",
+            "name": "國家兒童未來館願景館", "address": "新北市板橋區漢生東路64號", "lastOpenDay": "2026-12-27",
+            "near": ["banqiao"]})
+        self.assertTrue(v["hours"].endswith("；最後開館日 12/27（日）"))
+        self.assertEqual(v["booking"], CONFIG["ncfm"]["listUrl"])
+        self.assertFalse(v.get("noEvents"), "the site reads its activities")
+        # 列表、參觀資訊，以及 90 天內發布的 4 則公告
+        self.assertEqual(len(fx.calls), 6)
+        self.assertIn("  國家兒童未來館：活動公告 10 則，近 90 天發布 4 則，近期場次 0 場", logs)
+        self.assertIn("  國家兒童未來館願景館：最後開館日 2026-12-27", logs)
+
+    def test_last_day_falls_back_to_config(self):
+        logs = []
+        venues, _ = ncfm.scrape(FakeFetcher(fail=("cp.aspx",)), CONFIG["ncfm"], TODAY, HORIZON,
+                                datetime(2026, 12, 3, 9, 0, tzinfo=TW), logs.append)
+        self.assertEqual(venues[0]["lastOpenDay"], CONFIG["ncfm"]["venue"]["lastOpenDay"])
+        self.assertTrue(any("讀不到願景館參觀資訊" in m for m in logs))
+        # 參觀資訊延後最後開館日：以參觀資訊為準
+        later = fixture("ncfm_visit.html").replace("115年12月27日", "116年1月31日")
+        venues, _ = ncfm.scrape(FakeFetcher(replace={"cp.aspx": later}), CONFIG["ncfm"], TODAY, HORIZON,
+                                datetime(2026, 12, 3, 9, 0, tzinfo=TW), logs.append)
+        self.assertEqual(venues[0]["lastOpenDay"], "2027-01-31")
+        self.assertTrue(venues[0]["hours"].endswith("；最後開館日 1/31（日）"))
 
 
 if __name__ == "__main__":
