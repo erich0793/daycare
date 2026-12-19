@@ -394,6 +394,37 @@
       }
     ]
   },
+  "ncfm": {
+    "_comment": "國家兒童未來館籌備處：每次更新時讀取官網「新聞與公告」的活動類別（listUrl，第 1 頁）與願景館參觀資訊（visitUrl）。只讀最近 lookbackDays 天內發布的活動公告，從「活動日期｜」「時間｜」「地點｜」「報名時間｜」這類標籤行讀出場次；地點含 venue.keywords 的活動歸到願景館，其他地點的活動不列出並在更新紀錄提示。願景館的開放時間、費用等為人工查核（venue.checked）；最後開館日以參觀資訊頁為準，讀不到時用 venue.lastOpenDay，過了就不再列出這館。venue.locations 指定這館顯示在哪些地點分頁；lat、lng 取自官網的園區地圖連結。",
+    "listUrl": "https://www.ncfm.gov.tw/News.aspx?n=8024&sms=15745&_CSN=452",
+    "visitUrl": "https://www.ncfm.gov.tw/cp.aspx?n=9003",
+    "lookbackDays": 90,
+    "venue": {
+      "id": "ncfm-vision",
+      "name": "國家兒童未來館願景館",
+      "kindLabel": "國家兒童未來館",
+      "district": "板橋區",
+      "address": "新北市板橋區漢生東路64號",
+      "phone": "(02)8521-6170 分機 210（籌備處客服，週一至五 09:00–17:00）",
+      "lat": 25.016534,
+      "lng": 121.462865,
+      "hours": "每週六、日 10:00–16:30（12:00–13:00 場地清潔，暫不開放）",
+      "fee": "免費",
+      "regRule": "一般開放日現場入館，人多時排隊管制；團體參觀限每週三（10:00–12:00、14:00–16:00），在藝文活動平台預約",
+      "booking": "https://www.ncfm.gov.tw/News.aspx?n=8024&sms=15745&_CSN=452",
+      "links": [
+        {"label": "活動公告（國家兒童未來館籌備處）", "url": "https://www.ncfm.gov.tw/News.aspx?n=8024&sms=15745&_CSN=452"},
+        {"label": "願景館參觀資訊", "url": "https://www.ncfm.gov.tw/cp.aspx?n=9003"},
+        {"label": "閉館公告", "url": "https://www.ncfm.gov.tw/News_Content.aspx?n=8024&s=265960"}
+      ],
+      "operator": "國家兒童未來館籌備處",
+      "hint": "願景館在最後開館日之後結束現階段營運服務，網站屆時不再列出這館。推車（含嬰兒車、滑板車）請停放在指定區域，展示區內禁止飲食。",
+      "checked": "2026-12-19",
+      "lastOpenDay": "2026-12-27",
+      "keywords": ["願景館", "漢生東路64號"],
+      "locations": ["banqiao"]
+    }
+  },
   "culture": {
     "_comment": "文化部藝文活動開放資料（親子類 category=4），篩選距任一地點 radiusKm 內的場次。",
     "url": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=4",

@@ -141,6 +141,16 @@ class FakeFetcher:
             return fixture("lib_ntpc_posts.html") if (form or {}).get("categoryCode") == "006" else ""
         if "www.library.ntpc.gov.tw/singlehtml/ActvInfo?cntId=" in url:
             return fixture(f"lib_post_{url.rsplit('=', 1)[1]}.html")  # 沒有樣本的公告不應被讀取
+        # 國家兒童未來館籌備處：活動列表、參觀資訊；有樣本的公告回傳樣本，其餘公告模擬為沒有活動資訊的內文
+        if url.startswith("https://www.ncfm.gov.tw/News.aspx?n=8024&sms=15745&_CSN=452"):
+            return fixture("ncfm_list.html")
+        if url.startswith("https://www.ncfm.gov.tw/cp.aspx?n=9003"):
+            return fixture("ncfm_visit.html")
+        if url.startswith("https://www.ncfm.gov.tw/News_Content.aspx?n=8024&s="):
+            name = f"ncfm_{url.rsplit('=', 1)[1]}.html"
+            if (FIXTURES / name).exists():
+                return fixture(name)
+            return '<html><body><div class="essay"><p>相關說明請見附件。</p></div></body></html>'
         # 臺北市立圖書館
         if "data.taipei/api/dataset/43772803-6504-469c-894d-35904342a53b/" in url:
             return fixture("lib_tpml_branches.csv")

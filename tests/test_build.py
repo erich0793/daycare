@@ -169,6 +169,39 @@ class BuildTests(unittest.TestCase):
         status = self.load("events.json")["sources"]["friendly"]
         self.assertEqual((status["ok"], status["count"]), (True, 5), "the source recovers")
 
+    def test_ncfm_vision_pavilion(self):
+        """國家兒童未來館願景館：設定檔指定地點分頁；願景館的活動掛在這館；最後開館日過了就不列出。"""
+        self.assertEqual(run_build(self.out), 0)
+        status = self.load("events.json")["sources"]["ncfm"]
+        self.assertEqual((status["ok"], status["count"]), (True, 0), "the fixture announcements are all in the past")
+        (v,) = [v for v in self.load("venues.json")["venues"] if v["source"] == "ncfm"]
+        self.assertEqual((v["id"], v["type"], v["kindLabel"], v["near"], v["lastOpenDay"]),
+                         ("ncfm-vision", "public", "國家兒童未來館", ["banqiao"], "2026-12-27"))
+        self.assertNotIn("distances", v)
+
+        # 願景館的近期活動（把樣本公告的日期改到 12 月）
+        page = (fixture("ncfm_261939.html").replace("2026/10/3（六）", "2026/12/12（六）")
+                .replace("2026/9/21(一)12:00&mdash;9/27(日) 23:59截止", "2026/12/1(二)12:00&mdash;12/7(一) 23:59截止"))
+        self.assertEqual(run_build(self.out, replace={"s=261939": page}), 0)
+        events = [e for e in self.load("events.json")["events"] if e["source"] == "ncfm"]
+        self.assertEqual([(e["id"], e["venueId"], e["status"]) for e in events],
+                         [("nc-261939-2026-12-12-1000", "ncfm-vision", "open")])
+        self.assertNotIn("near", events[0], "the event takes its tabs from the venue")
+        self.assertEqual(self.load("events.json")["sources"]["ncfm"]["count"], 1)
+
+        # 官網讀不到：沿用上次的活動，場館依設定檔重建
+        self.assertEqual(run_build(self.out, fail=("www.ncfm.gov.tw",)), 0)
+        status = self.load("events.json")["sources"]["ncfm"]
+        self.assertEqual((status["ok"], status["count"]), (False, 1))
+        self.assertEqual([v["lastOpenDay"] for v in self.load("venues.json")["venues"] if v["source"] == "ncfm"],
+                         ["2026-12-27"])
+
+        # 參觀資訊的最後開館日已過：不再列出這館
+        closed = fixture("ncfm_visit.html").replace("115年12月27日", "115年12月1日")
+        self.assertEqual(run_build(self.out, replace={"cp.aspx": closed}), 0)
+        self.assertFalse([v for v in self.load("venues.json")["venues"] if v["source"] == "ncfm"])
+        self.assertTrue(self.load("events.json")["sources"]["ncfm"]["ok"])
+
     def test_published_data_hides_location_positions(self):
         """公開的資料檔不含地點的座標、半徑與距離；各館只記得屬於哪些地點分頁，依設定檔的地點順序排列。"""
         self.assertEqual(run_build(self.out), 0)
@@ -390,7 +423,7 @@ class BuildTests(unittest.TestCase):
                       "www.tfam.museum", "ntcart.museum", "juming.org.tw", "huashan1914.com",
                       "songshanculturalpark.org", "cksmh.gov.tw", "ntsec.gov.tw", "library.ntpc.gov.tw",
                       "data.taipei", "newdatacenter.taichung.gov.tw", "tmofa.tycg.gov.tw", "ntmofa.gov.tw",
-                      "tcam.museum", "nmns.edu.tw", "tnam.museum", "nmth.gov.tw")
+                      "tcam.museum", "nmns.edu.tw", "tnam.museum", "nmth.gov.tw", "www.ncfm.gov.tw")
         self.assertEqual(run_build(self.out, fail=everything), 2)
         self.assertEqual(run_build(self.out, "--sources", "ex-tfam", fail=("www.tfam.museum",)), 2,
                          "every selected source failed")

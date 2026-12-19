@@ -587,15 +587,20 @@
   function renderVenues() {
     const list = venuesInScope(true).slice();
     const order = v => VTYPE[v.type] ?? 0;
-    // 依類型（公共親子館、育兒友善園、圖書館、自費場館）與館名排列，不依遠近，以免透露各地點的位置
+    // 依類型（公共親子館、育兒友善園等其他公共場館、圖書館、自費場館）與館名排列，不依遠近，以免透露各地點的位置
     const rank = v => order(v) * 2 + (v.kindLabel ? 1 : 0);
-    list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'zh-Hant-TW'));
+    list.sort((a, b) => rank(a) - rank(b) || (a.kindLabel || '').localeCompare(b.kindLabel || '', 'zh-Hant-TW')
+      || a.name.localeCompare(b.name, 'zh-Hant-TW'));
     const n = t => list.filter(v => order(v) === VTYPE[t]).length;
     const libs = n('library');
     const where = S.loc === 'all' ? '全部地點周邊' : isArea(S.loc) ? `${locName(S.loc)}內` : `${locName(S.loc)}周邊`;
     const paid = n('paid');
-    const fp = list.filter(v => v.kindLabel === '育兒友善園').length;  // 臺北市育兒友善園也是公共場館，另外計數
-    $('#ven-sub').textContent = `${where}：公共親子館 ${n('public') - fp} 間${fp ? `、育兒友善園 ${fp} 間` : ''}${libs ? `、公共圖書館 ${libs} 間（近期有親子活動的分館）` : ''}${paid || S.loc === 'all' ? `、自費場館 ${paid} 間` : ''}`;
+    // 育兒友善園、國家兒童未來館也是公共場館（kindLabel 標示種類），各自計數
+    const kinds = {};
+    for (const v of list) if (order(v) === VTYPE.public && v.kindLabel) kinds[v.kindLabel] = (kinds[v.kindLabel] || 0) + 1;
+    const other = Object.values(kinds).reduce((a, b) => a + b, 0);
+    const kindText = Object.entries(kinds).map(([k, c]) => `、${k} ${c} 間`).join('');
+    $('#ven-sub').textContent = `${where}：公共親子館 ${n('public') - other} 間${kindText}${libs ? `、公共圖書館 ${libs} 間（近期有親子活動的分館）` : ''}${paid || S.loc === 'all' ? `、自費場館 ${paid} 間` : ''}`;
     // 場館多時先顯示前幾館（手機 6 館、電腦 9 館），其餘按按鈕展開
     const limit = window.matchMedia && window.matchMedia('(max-width: 600px)').matches ? 6 : 9;
     const fold = list.length > limit + 3;
