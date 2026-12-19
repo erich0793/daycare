@@ -89,7 +89,7 @@ def select_venues(directory: list[dict], cfg: dict, locations: list[dict]) -> li
         v = build_venue(org, cfg, locations)
         if v and nearby(locations, v["lat"], v["lng"]):
             out.append(v)
-    out.sort(key=lambda v: v["distances"][0]["km"])
+    out.sort(key=lambda v: v["orgid"])  # 依館別代碼，不依遠近：公開的更新紀錄依這個順序列出各館
     return out
 
 

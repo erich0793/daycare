@@ -77,10 +77,10 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("tp-1008", by_id, "北投 is not near any location")
         self.assertEqual(by_id["tp-1020"]["calendars"][0]["month"], "2026-12")
         self.assertEqual(by_id["paid-hsinyi-sun"]["type"], "paid")
-        self.assertEqual([n["loc"] for n in by_id["paid-papark-tucheng"]["near"]], ["tucheng", "banqiao"])
+        self.assertEqual(by_id["paid-papark-tucheng"]["near"], ["banqiao", "tucheng"], "tabs in config order")
         # 信誼的台中場課程歸台中信誼親子書房，只出現在臺中市區
         bookroom = by_id["paid-hsinyi-taichung"]
-        self.assertEqual((bookroom["type"], [n["loc"] for n in bookroom["near"]]), ("paid", ["taichung"]))
+        self.assertEqual((bookroom["type"], bookroom["near"]), ("paid", ["taichung"]))
         hsinyi_venues = {e["venueId"] for e in events["events"] if e["source"] == "hsinyi"}
         self.assertEqual(hsinyi_venues, {"paid-hsinyi-sun", "paid-hsinyi-taichung"})
         self.assertTrue(all(e["venueId"] in by_id for e in events["events"] if e.get("venueId")),
@@ -100,11 +100,11 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(run_build(self.out, config=path), 0)
         status = self.load("events.json")["sources"]["tc"]
         self.assertEqual((status["ok"], status["count"]), (True, 4), "the source is counted in venues")
-        tc = [v for v in self.load("venues.json")["venues"] if v["source"] == "tc"]
-        self.assertEqual([v["name"] for v in tc], names, "a venue missing from the roster comes from the config")
-        self.assertTrue(all([n["loc"] for n in v["near"]] == ["taichung"] and v["noEvents"] for v in tc))
-        self.assertEqual([v.get("approx", False) for v in tc], [False, True, False, False], "false values are omitted")
-        self.assertEqual([bool(v.get("hint")) for v in tc], [False, True, False, False])
+        tc = {v["name"]: v for v in self.load("venues.json")["venues"] if v["source"] == "tc"}
+        self.assertEqual(sorted(tc), sorted(names), "a venue missing from the roster comes from the config")
+        self.assertTrue(all(v["near"] == ["taichung"] and v["noEvents"] for v in tc.values()))
+        self.assertEqual({n for n, v in tc.items() if v.get("approx", False)}, {"補充測試館"}, "false values are omitted")
+        self.assertEqual({n for n, v in tc.items() if v.get("hint")}, {"補充測試館"})
 
         # 名冊抓不到：名冊上的館沿用上次的資料，設定檔的修改（例如新增臉書連結）照樣生效
         fb = [{"label": "最新活動（臉書）", "url": "https://www.facebook.com/example/"}]
@@ -114,10 +114,10 @@ class BuildTests(unittest.TestCase):
         status = self.load("events.json")["sources"]["tc"]
         self.assertEqual((status["ok"], status["count"]), (False, 4))
         kept = {v["name"]: v for v in self.load("venues.json")["venues"] if v["source"] == "tc"}
-        self.assertEqual(list(kept), names, "the previous list is kept")
+        self.assertEqual(sorted(kept), sorted(names), "the previous list is kept")
         self.assertEqual(kept["補充測試館"]["links"], fb)
-        self.assertEqual([kept[n] for n in names if n != "補充測試館"], [v for v in tc if v["name"] != "補充測試館"],
-                         "roster venues are carried over unchanged")
+        self.assertEqual({n: v for n, v in kept.items() if n != "補充測試館"},
+                         {n: v for n, v in tc.items() if n != "補充測試館"}, "roster venues are carried over unchanged")
 
         self.assertEqual(run_build(self.out, "--sources", "ntpc", config=path), 0)
         status = self.load("events.json")["sources"]["tc"]
@@ -129,7 +129,8 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(run_build(self.out, fail=("newdatacenter.taichung.gov.tw",), config=path), 0)
         self.assertEqual(self.load("events.json")["sources"]["tc"]["count"], 3)
         kept = [v["name"] for v in self.load("venues.json")["venues"] if v["source"] == "tc"]
-        self.assertEqual(kept, ["北區親子館", "西屯親子館", "南區親子館"], "a venue removed from the config is dropped")
+        self.assertEqual(sorted(kept), sorted(["北區親子館", "西屯親子館", "南區親子館"]),
+                         "a venue removed from the config is dropped")
 
     def test_friendly_parks(self):
         """臺北市育兒友善園：只有場館（以園數計），只列出鄰近地點的園；抓不到時沿用上次的園。"""
@@ -168,6 +169,34 @@ class BuildTests(unittest.TestCase):
         status = self.load("events.json")["sources"]["friendly"]
         self.assertEqual((status["ok"], status["count"]), (True, 5), "the source recovers")
 
+    def test_published_data_hides_location_positions(self):
+        """公開的資料檔不含地點的座標、半徑與距離；各館只記得屬於哪些地點分頁，依設定檔的地點順序排列。"""
+        self.assertEqual(run_build(self.out), 0)
+        venues_doc = self.load("venues.json")
+        self.assertEqual(venues_doc["locations"],
+                         [{k: loc[k] for k in ("id", "name", "fullName", "districts") if k in loc} for loc in LOCATIONS],
+                         "only the tab names are published")
+
+        def walk(node):
+            if isinstance(node, dict):
+                for key, val in node.items():
+                    self.assertNotIn(key, ("km", "distances", "radiusKm"))
+                    walk(val)
+            elif isinstance(node, list):
+                for val in node:
+                    walk(val)
+
+        for name in ("events.json", "spaces.json", "venues.json", "exhibitions.json"):
+            walk(self.load(name))
+        order = [loc["id"] for loc in LOCATIONS]
+        events = [e for e in self.load("events.json")["events"] if "near" in e]
+        self.assertTrue(events, "文化部展演 carry their tabs")
+        for r in venues_doc["venues"] + events:
+            self.assertTrue(r["near"] and all(isinstance(n, str) for n in r["near"]), r["id"])
+            self.assertEqual(r["near"], sorted(r["near"], key=order.index), "tabs in config order, not by distance")
+        keys = [(build.VENUE_ORDER[v["type"]], v["id"]) for v in venues_doc["venues"]]
+        self.assertEqual(keys, sorted(keys), "venues are listed by type and id, not by distance")
+
     def test_library_venues(self):
         self.assertEqual(run_build(self.out), 0)
         venues = self.load("venues.json")["venues"]
@@ -176,8 +205,7 @@ class BuildTests(unittest.TestCase):
         self.assertIn("新北市立圖書館總館", libs)
         self.assertIn("臺北市立圖書館總館", libs)
         main = libs["新北市立圖書館總館"]
-        self.assertEqual([n["loc"] for n in main["near"]], ["banqiao"], "the 板橋 tab lists 新北市立圖書館總館")
-        self.assertEqual(len(main["distances"]), len(LOCATIONS))
+        self.assertEqual(main["near"], ["banqiao"], "the 板橋 tab lists 新北市立圖書館總館")
         used = {e.get("venueId") for e in events["events"]}
         self.assertTrue(all(v["id"] in used for v in libs.values()), "only branches with activities are listed")
         self.assertEqual(events["sources"]["lib-ntpc"]["label"], "新北市立圖書館（活動報名網、說故事公告）")

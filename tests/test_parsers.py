@@ -206,8 +206,7 @@ class NewTaipeiTests(unittest.TestCase):
         ids = [v["orgid"] for v in selected]
         self.assertEqual(set(ids), {"Z0035", "Z0056", "Z0011", "Z0062"})
         self.assertNotIn("Z0048", ids, "林口 is far from every location")
-        kms = [v["distances"][0]["km"] for v in selected]
-        self.assertEqual(kms, sorted(kms))
+        self.assertEqual(ids, sorted(ids), "listed by code, not by distance")
 
     def test_registration_rule(self):
         self.assertEqual(newtaipei.registration_open(date(2027, 1, 2), 15, "12:00"), "2026-12-15T12:00")
@@ -602,9 +601,9 @@ class FriendlyTests(unittest.TestCase):
         logs = []
         venues = friendly.scrape(FakeFetcher(), CONFIG["friendly"], LOCATIONS, logs.append)
         self.assertEqual([v["name"] for v in venues],
-                         ["和平Kids Care館", "娃娃藝術探索屋", "大安小古意歡樂園", "愛Fun電友善園", "親子手語故事屋"],
-                         "parks within a location's radius, nearest first")
-        kids = venues[0]
+                         ["娃娃藝術探索屋", "和平Kids Care館", "大安小古意歡樂園", "親子手語故事屋", "愛Fun電友善園"],
+                         "parks within a location's radius, in config order (not by distance)")
+        kids = next(v for v in venues if v["name"] == "和平Kids Care館")
         self.assertEqual((kids["id"], kids["source"], kids["type"], kids["kindLabel"], kids["district"]),
                          ("fp-1030", "friendly", "public", "育兒友善園", "大安區"))
         self.assertEqual([n["loc"] for n in kids["near"]], ["daan", "east", "zhongzheng"])

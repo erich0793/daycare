@@ -160,11 +160,10 @@ def match(parks: list[dict], cfg: dict) -> tuple[list[tuple[dict, dict]], list[s
 
 
 def scrape(fx: Fetcher, cfg: dict, locations: list[dict], log) -> list[dict]:
-    """鄰近任一地點的育兒友善園（依最近地點的距離排序）。"""
+    """鄰近任一地點的育兒友善園，依設定檔的順序（不依遠近：公開的更新紀錄依這個順序列出各園）。"""
     parks = parse(fx.request(cfg["url"]))
     pairs, missing, unlisted = match(parks, cfg)
     venues = [v for v in (build_venue(p, e, cfg, locations) for p, e in pairs) if v["near"]]
-    venues.sort(key=lambda v: v["near"][0]["km"])
     log(f"  育兒友善園：台北育兒網列出 {len(parks)} 園，鄰近地點 {len(venues)} 園（{'、'.join(v['name'] for v in venues)}）")
     if missing:
         log(f"  ! 設定檔 friendly.parks 沒有這些園的座標，暫不列出：{'、'.join(missing)}")

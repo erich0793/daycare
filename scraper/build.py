@@ -18,7 +18,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from . import culture, exhibitions, friendly, hsinyi, library, newtaipei, taichung, taipei
-from .common import Fetcher, all_distances, nearby, now_tw, today_tw
+from .common import Fetcher, nearby, now_tw, today_tw
 
 ROOT = Path(__file__).resolve().parent.parent
 SPACE_KIND = "space"
@@ -132,17 +132,30 @@ def pick_sources(arg: str, event_ids, expo_ids) -> set[str]:
     return picked
 
 
+# 公開的資料檔只寫出地點的名稱與各館屬於哪些地點分頁：不寫地點座標、半徑與距離，
+# 也不依遠近排序，避免有人由距離或遠近順序推算出各地點的位置。
+PUBLIC_LOCATION_KEYS = ("id", "name", "fullName", "districts")
+VENUE_ORDER = {"public": 0, "library": 1, "paid": 2}
+
+
+def public_locations(locations: list[dict]) -> list[dict]:
+    return [{k: loc[k] for k in PUBLIC_LOCATION_KEYS if k in loc} for loc in locations]
+
+
+def public_near(near, order: list[str]) -> list[str]:
+    """[{"loc": "east", "km": 1.2}, …] 或舊資料的地點代號 → 依設定檔地點順序排列的地點代號。"""
+    ids = {n["loc"] if isinstance(n, dict) else n for n in near or []}
+    return [loc for loc in order if loc in ids]
+
+
 def paid_venue(cfg_v: dict, locations: list[dict]) -> dict:
-    dist = all_distances(locations, cfg_v["lat"], cfg_v["lng"])
-    wanted = set(cfg_v.get("locations") or [])
     venue = {k: v for k, v in cfg_v.items() if k != "locations"}
     venue.update({
         "source": "static",
         "type": "paid",
         "calendars": [],
         "closures": [],
-        "distances": dist,
-        "near": [d for d in dist if d["loc"] in wanted],
+        "near": cfg_v.get("locations") or [],  # 自費場館顯示在哪些地點由設定檔指定
     })
     return venue
 
@@ -314,16 +327,13 @@ def run(args) -> int:
     # --- assemble -------------------------------------------------------------
     venues = []
     for v in tp_venues + nt_venues:
-        v["distances"] = all_distances(locations, v["lat"], v["lng"])
         v["near"] = nearby(locations, v["lat"], v["lng"])
         venues.append(v)
     for v in tc_venues:  # 臺中市區以地址的行政區判斷
-        v["distances"] = all_distances(locations, v["lat"], v["lng"])
         v["near"] = nearby(locations, v["lat"], v["lng"], address=v.get("address"))
         if v["near"]:
             venues.append(v)
     for v in fp_venues:  # 沿用上次的資料時，地點設定可能已經改了
-        v["distances"] = all_distances(locations, v["lat"], v["lng"])
         v["near"] = nearby(locations, v["lat"], v["lng"])
         if v["near"]:
             venues.append(v)
@@ -331,13 +341,19 @@ def run(args) -> int:
     used = {e.get("venueId") for e in ev.records}
     for v in lib_venues:  # 圖書館只列出有收錄活動的分館
         if v["id"] in used and v["id"] not in {x["id"] for x in venues}:
-            v["distances"] = all_distances(locations, v["lat"], v["lng"])
             v["near"] = nearby(locations, v["lat"], v["lng"])
             venues.append(v)
     venues.extend(paid_venue(p, locations) for p in cfg["paidVenues"])
+    order = [loc["id"] for loc in locations]
+    for v in venues:  # 只留下各館屬於哪些地點分頁（見 public_near）
+        v.pop("distances", None)
+        v["near"] = public_near(v.get("near"), order)
+    venues.sort(key=lambda v: (VENUE_ORDER.get(v.get("type"), 0), v["id"]))
 
     unique: dict[str, dict] = {}
     for e in ev.records:
+        if "near" in e:  # 文化部展演沒有場館，自己帶著所屬的地點分頁
+            e["near"] = public_near(e["near"], order)
         unique.setdefault(e["id"], e)
     names = {v["id"]: v["name"] for v in venues}
     ordered = sorted(unique.values(), key=lambda e: (
@@ -362,7 +378,7 @@ def run(args) -> int:
         "horizon": space_horizon.isoformat(),
         "events": spaces,
     }
-    venues_doc = {"generatedAt": stamp, "locations": locations, "venues": venues}
+    venues_doc = {"generatedAt": stamp, "locations": public_locations(locations), "venues": venues}
     expo_doc = {
         "generatedAt": stamp,
         "today": today.isoformat(),

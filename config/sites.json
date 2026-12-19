@@ -3,7 +3,7 @@
   "timezone": "Asia/Taipei",
   "horizonDays": 60,
   "spaceHorizonDays": 21,
-  "_locationsNote": "地點中心點為約 1 公里格點的區域代表點（大安森林公園為公園中心點）；radiusKm 為搜尋半徑，決定涵蓋哪些親子館與展演。設定 districts 的地點（臺中市區）改以地址的行政區界定範圍，地址看不出行政區時才用 radiusKm；距離則自中心點起算。",
+  "_locationsNote": "lat、lng 與 radiusKm 只在更新資料時用來判斷各館、各場次屬於哪些地點分頁；網站與 docs/data 只寫出地點名稱與分頁歸屬，不寫座標、半徑與距離，也不依遠近排序。這個設定檔位於公開的 repository，座標請使用公共地標（例如區公所、車站、公園）。設定 districts 的地點（臺中市區）改以地址的行政區界定範圍，地址看不出行政區時才用 radiusKm。",
   "locations": [
     {
       "id": "banqiao",
@@ -68,7 +68,7 @@
     {
       "id": "taichung",
       "name": "臺中市區",
-      "fullName": "臺中市區：原臺中市 8 區（中、東、南、西、北、北屯、西屯、南屯區），距離自市區概略中心點起算",
+      "fullName": "臺中市區：原臺中市 8 區（中、東、南、西、北、北屯、西屯、南屯區）",
       "city": "臺中市",
       "address": "臺中市中區",
       "lat": 24.15,

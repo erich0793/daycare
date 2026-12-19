@@ -187,6 +187,8 @@ def carry_over(prev: list[dict], cfg: dict, locations: list[dict], log) -> list[
     """名冊抓不到時：名冊上的館沿用上次的資料；設定檔補上的館不依賴名冊，依目前的設定重新產生（設定改了也會生效）。"""
     roster = [v for v in prev if not v.get("approx")]  # 補上的館一律標示「約」；名冊的館使用官方座標
     log(f"  沿用上次的名冊資料：鄰近地點 {len(roster)} 館")
+    # 公開的資料只記得各館屬於哪些地點分頁（沒有距離），依目前的地點設定重新計算
+    roster = [dict(v, near=nearby(locations, v["lat"], v["lng"], address=v.get("address"))) for v in roster]
     rows = [{"辦理單位": v.get("name"), "地址": v.get("address") or ""} for v in roster]
     return with_extras(roster, rows, cfg, locations, log)
 
