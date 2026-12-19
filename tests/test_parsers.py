@@ -9,7 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
-from scraper import common, culture, hsinyi, newtaipei, taichung, taipei
+from scraper import common, culture, friendly, hsinyi, newtaipei, taichung, taipei
 from scraper.common import TW
 from tests.fakes import FakeFetcher, fixture
 
@@ -552,6 +552,84 @@ class CultureTests(unittest.TestCase):
         self.assertIsNone(culture.baseline({"updatedAt": recent["updatedAt"]}, cfg, now))
         self.assertIsNone(culture.baseline({**recent, "updatedAt": "bad"}, cfg, now))
         self.assertIsNone(culture.baseline({}, cfg, now))
+
+
+class FriendlyTests(unittest.TestCase):
+    """臺北市育兒友善園：台北育兒網「各園介紹」。"""
+
+    def test_parse(self):
+        parks = friendly.parse(fixture("friendly.html"))
+        self.assertEqual(len(parks), 12)
+        by = {p["name"]: p for p in parks}
+        self.assertEqual(by["和平Kids Care館"], {
+            "name": "和平Kids Care館", "pfid": "1030", "address": "臺北市大安區和平東路二段24號（後棟愛鄰樓2F）",
+            "phone": "(02)2362-3022分機8220", "hours": "週二至週六：上午09:00–12:00；下午14:00–17:00",
+            "facebook": "https://www.facebook.com/llckcnew/"})
+        self.assertEqual(by["親子手語故事屋"]["address"], "臺北市大同區錦西街38巷32-1號2樓", "the village name is dropped")
+        self.assertEqual(by["FUN鬆玩育兒友善園"]["address"], "臺北市北投區明德路136巷18號1樓", "postal code dropped")
+        self.assertEqual(by["幸福童心屋育兒友善園"]["phone"], "(02)2823-2802")
+        self.assertIsNone(by["幸福童心屋育兒友善園"]["facebook"], "share links are not used")
+        self.assertEqual(by["愛Fun電友善園"]["facebook"], "https://www.facebook.com/profile.php?id=61572318410315",
+                         "tracking parameters are removed")
+        self.assertEqual(by["娃娃藝術探索屋"]["facebook"], "https://www.facebook.com/babyhouse1234")
+        self.assertTrue(all(p["pfid"] for p in parks), "every park has its code from the selector")
+        self.assertFalse(any("@" in str(p) for p in parks), "e-mail addresses are not collected")
+
+    def test_clean_hours(self):
+        cases = {
+            "週二至週六9:00-12:00、14:00-17:00": "週二至週六 9:00–12:00、14:00–17:00",
+            "二、五：14:00~17:00 & 18:00~21:00，三、四、六：9:00~12:00 & 14:00~17:00":
+                "週二、五：14:00–17:00、18:00–21:00，週三、四、六：9:00–12:00、14:00–17:00",
+            "每週日~週四上午9:00到下午5:00，中午12點~下午2點為消毒與清場。":
+                "每週日至週四上午9:00到下午5:00，中午12點至下午2點為消毒與清場",
+            "每周二~周六 早上9:00-12:00 下午2:00-5:00": "每週二至週六 早上9:00–12:00 下午2:00–5:00",
+            "週二~六：上午0900-1200；下午1400-1700": "週二至週六：上午09:00–12:00；下午14:00–17:00",
+            "週二至週六 上午09：00-12：00下午14：00-17：00": "週二至週六 上午09:00–12:00 下午14:00–17:00",
+        }
+        for raw, want in cases.items():
+            self.assertEqual(friendly.clean_hours(raw), want, raw)
+        self.assertIsNone(friendly.clean_hours("  "))
+
+    def test_facebook_url(self):
+        self.assertEqual(friendly.facebook_url("https://zh-tw.facebook.com/owl0200/"), "https://www.facebook.com/owl0200/")
+        self.assertEqual(friendly.facebook_url("https://www.facebook.com/groups/csmkids999/"),
+                         "https://www.facebook.com/groups/csmkids999/")
+        for bad in ("https://www.facebook.com/share/1FbBjKwKD6/", "https://example.com/page",
+                    "https://www.facebook.com/profile.php?id=abc", "javascript:void(0)", "#map1", None):
+            self.assertIsNone(friendly.facebook_url(bad), bad)
+
+    def test_scrape_lists_nearby_parks_with_config_coordinates(self):
+        logs = []
+        venues = friendly.scrape(FakeFetcher(), CONFIG["friendly"], LOCATIONS, logs.append)
+        self.assertEqual([v["name"] for v in venues],
+                         ["和平Kids Care館", "娃娃藝術探索屋", "大安小古意歡樂園", "愛Fun電友善園", "親子手語故事屋"],
+                         "parks within a location's radius, nearest first")
+        kids = venues[0]
+        self.assertEqual((kids["id"], kids["source"], kids["type"], kids["kindLabel"], kids["district"]),
+                         ("fp-1030", "friendly", "public", "育兒友善園", "大安區"))
+        self.assertEqual([n["loc"] for n in kids["near"]], ["daan", "east", "zhongzheng"])
+        self.assertEqual(kids["links"], [{"label": "最新活動（臉書）", "url": "https://www.facebook.com/llckcnew/"}])
+        self.assertTrue(kids["noEvents"] and kids["operator"].endswith("台北靈糧堂辦理"))
+        self.assertEqual((kids["booking"], kids["bookingLabel"]), (CONFIG["friendly"]["url"], "各園介紹（台北育兒網）"))
+        self.assertNotIn("approx", kids, "door-plate coordinates are official")
+        self.assertIn("  設定檔有、台北育兒網目前沒有列出：逗逗仔育兒友善園", logs)
+
+    def test_scrape_skips_parks_without_coordinates(self):
+        cfg = json.loads(json.dumps(CONFIG["friendly"]))
+        cfg["parks"] = [p for p in cfg["parks"] if p.get("pfid") != "1019"]
+        logs = []
+        venues = friendly.scrape(FakeFetcher(), cfg, LOCATIONS, logs.append)
+        self.assertNotIn("娃娃藝術探索屋", [v["name"] for v in venues])
+        self.assertTrue(any("沒有這些園的座標" in m and "娃娃藝術探索屋" in m for m in logs))
+        # 館別代碼對不上時改用園名
+        cfg["parks"].append({"name": "娃娃藝術探索屋", "lat": 25.047417, "lng": 121.540549})
+        self.assertIn("娃娃藝術探索屋", [v["name"] for v in friendly.scrape(FakeFetcher(), cfg, LOCATIONS, _log)])
+
+    def test_layout_change_raises(self):
+        with self.assertRaises(ValueError):
+            friendly.parse("<html><body>改版了</body></html>")
+        with self.assertRaises(ValueError):
+            friendly.parse('<div id="profile"><h2>各園介紹</h2></div>')
 
 
 if __name__ == "__main__":

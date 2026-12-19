@@ -51,6 +51,8 @@ class FakeFetcher:
             if (form or {}).get("id") == "1020":
                 return fixture("taipei_calendar.json")
             return json.dumps({"GetSettingResultModel": None, "GetBannerResultModels": []})
+        if url.endswith("/FriendlyChild/FriendlyChildcareAboutUs"):  # 育兒友善園
+            return fixture("friendly.html")
         # 新北市
         if url.endswith("/Org/GetCOrgAndImgList"):
             return fixture("ntpc_directory.json")

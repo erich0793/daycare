@@ -559,7 +559,7 @@
     const closures = v.closures.filter(c => c.date >= NOW.date).slice(0, 3).map(c => `${md(c.date)} ${c.text}`).join('、');
     const rows = [['地址', v.address, v.address ? venueMap(v) : ''], ['電話', v.phone], ['開放', v.hours], ['費用', v.fee], ['報名', v.regRule], ['休館', closures], ['營運', v.operator], ['特色', v.notes]].filter(r => r[1]);
     const lib = v.type === 'library';
-    const type = v.type === 'paid' ? '自費場館' : `${v.city || ''}${lib ? '公共圖書館' : '公共親子館'}`;
+    const type = v.type === 'paid' ? '自費場館' : `${v.city || ''}${lib ? '公共圖書館' : v.kindLabel || '公共親子館'}`;
     const links = [];
     const book = safeUrl(v.booking);
     // 報名網址也列在連結裡時（例如圖書館的活動報名網），只放一顆按鈕並沿用連結的名稱
@@ -602,7 +602,8 @@
     const libs = n('library');
     const where = S.loc === 'all' ? '全部地點周邊' : isArea(S.loc) ? `${locName(S.loc)}內` : `${locName(S.loc)}周邊`;
     const paid = n('paid');
-    $('#ven-sub').textContent = `${where}：公共親子館 ${n('public')} 間${libs ? `、公共圖書館 ${libs} 間（近期有親子活動的分館）` : ''}${paid || S.loc === 'all' ? `、自費場館 ${paid} 間` : ''}`;
+    const fp = list.filter(v => v.kindLabel === '育兒友善園').length;  // 臺北市育兒友善園也是公共場館，另外計數
+    $('#ven-sub').textContent = `${where}：公共親子館 ${n('public') - fp} 間${fp ? `、育兒友善園 ${fp} 間` : ''}${libs ? `、公共圖書館 ${libs} 間（近期有親子活動的分館）` : ''}${paid || S.loc === 'all' ? `、自費場館 ${paid} 間` : ''}`;
     // 場館多時先顯示最近的幾館（手機 6 館、電腦 9 館），其餘按按鈕展開
     const limit = window.matchMedia && window.matchMedia('(max-width: 600px)').matches ? 6 : 9;
     const fold = list.length > limit + 3;

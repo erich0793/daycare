@@ -131,6 +131,43 @@ class BuildTests(unittest.TestCase):
         kept = [v["name"] for v in self.load("venues.json")["venues"] if v["source"] == "tc"]
         self.assertEqual(kept, ["北區親子館", "西屯親子館", "南區親子館"], "a venue removed from the config is dropped")
 
+    def test_friendly_parks(self):
+        """臺北市育兒友善園：只有場館（以園數計），只列出鄰近地點的園；抓不到時沿用上次的園。"""
+        names = ["和平Kids Care館", "娃娃藝術探索屋", "大安小古意歡樂園", "愛Fun電友善園", "親子手語故事屋"]
+        self.assertEqual(run_build(self.out), 0)
+        status = self.load("events.json")["sources"]["friendly"]
+        self.assertEqual((status["ok"], status["count"]), (True, 5), "the source is counted in parks")
+        parks = [v for v in self.load("venues.json")["venues"] if v["source"] == "friendly"]
+        self.assertEqual(sorted(v["name"] for v in parks), sorted(names))
+        for v in parks:
+            self.assertEqual((v["type"], v["kindLabel"], v["city"]), ("public", "育兒友善園", "臺北市"))
+            self.assertTrue(v["noEvents"] and v["operator"] and v["hours"] and v["phone"] and v["near"])
+            self.assertEqual(v["links"][0]["label"], "最新活動（臉書）")
+        self.assertFalse([e for e in self.load("events.json")["events"] if str(e.get("venueId")).startswith("fp-")])
+
+        self.assertEqual(run_build(self.out, replace={"FriendlyChildcareAboutUs": "<html>改版了</html>"}), 0)
+        status = self.load("events.json")["sources"]["friendly"]
+        self.assertEqual((status["ok"], status["count"]), (False, 5))
+        self.assertEqual([v for v in self.load("venues.json")["venues"] if v["source"] == "friendly"], parks,
+                         "the previous parks are kept")
+
+        self.assertEqual(run_build(self.out, "--sources", "ntpc"), 0)
+        self.assertEqual(self.load("events.json")["sources"]["friendly"], status, "a partial run carries the status over")
+
+        # 地點設定改了：沿用的園依目前的地點重新判斷遠近
+        cfg = json.loads(json.dumps(CONFIG))
+        cfg["locations"] = [loc for loc in cfg["locations"] if loc["id"] != "east"]
+        path = self.out / "sites-test.json"
+        path.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(run_build(self.out, fail=("FriendlyChild",), config=path), 0)
+        kept = [v["name"] for v in self.load("venues.json")["venues"] if v["source"] == "friendly"]
+        self.assertEqual(sorted(kept), sorted(n for n in names if n != "親子手語故事屋"))
+        self.assertEqual(self.load("events.json")["sources"]["friendly"]["count"], 4, "only listed parks are counted")
+
+        self.assertEqual(run_build(self.out), 0)
+        status = self.load("events.json")["sources"]["friendly"]
+        self.assertEqual((status["ok"], status["count"]), (True, 5), "the source recovers")
+
     def test_library_venues(self):
         self.assertEqual(run_build(self.out), 0)
         venues = self.load("venues.json")["venues"]
