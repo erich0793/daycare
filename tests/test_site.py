@@ -96,9 +96,11 @@ class SiteTest(unittest.TestCase):
         subset = set(query["text"][0])
         views = re.findall(r"name: '([^']+)'", re.search(r"const VIEWS = \[(.*?)\];", APP).group(1))
         tabs = re.findall(r"\w+: \{ name: '([^']+)', lead:", APP)
+        subs = re.findall(r"name: '([^']+)'", re.search(r"const SUBS = \[(.*?)\];", APP).group(1))
         self.assertEqual(views, ["親子館與圖書館", "自費場館", "展覽", "藝術館"])
+        self.assertEqual(subs, ["活動排程", "場館資訊"])
         self.assertTrue(tabs)
-        needed = set("".join(PAGE.headings + views + tabs) + DYNAMIC) - set(" \n\t ")
+        needed = set("".join(PAGE.headings + views + tabs + subs) + DYNAMIC) - set(" \n\t ")
         missing = sorted(needed - subset)
         self.assertFalse(missing, f"粉圓體的 text= 缺少這些字（標題會混用兩種字型）：{''.join(missing)}")
         self.assertIn('media="print" onload="this.media=\'all\'"', INDEX, "字型樣式表不能擋住畫面顯示")
@@ -109,6 +111,15 @@ class SiteTest(unittest.TestCase):
         views = re.findall(r"\{ id: '([^']+)', name: '([^']+)' \}", re.search(r"const VIEWS = \[(.*?)\];", APP).group(1))
         expected = [("#all" if vid == "events" else "#paid/all" if vid == "paid" else f"#{vid}", name) for vid, name in views]
         self.assertEqual(placeholders, expected, "index.html 預先放好的分頁要和 app.js 的 VIEWS 一致（順序、名稱、連結）")
+
+    def test_sub_switch_placeholder_matches_app(self):
+        """「活動排程｜場館資訊」切換列的佔位要和 app.js 的 SUBS 一致；場館資訊的網址結尾是 /venues"""
+        nav = re.search(r'<nav class="subs ev-only" id="subs"[^>]*>(.*?)</nav>', INDEX, re.S).group(1)
+        placeholders = re.findall(r'<a class="sub" data-sub="([^"]+)" href="([^"]+)"><b>([^<]+)</b>', nav)
+        subs = re.findall(r"\{ id: '([^']+)', name: '([^']+)' \}", re.search(r"const SUBS = \[(.*?)\];", APP).group(1))
+        expected = [(sid, "#all/venues" if sid == "venues" else "#all", name) for sid, name in subs]
+        self.assertEqual(placeholders, expected)
+        self.assertIn("venues$/", INDEX, "<head> 要先依網址決定顯示活動排程或場館資訊，避免載入後版面跳動")
 
     def test_paid_venues_complete(self):
         """「自費場館」分頁的周邊場館卡片：所屬分頁、種類與查核日期都要有，連結只用 https"""

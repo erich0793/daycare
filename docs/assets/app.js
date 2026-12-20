@@ -20,7 +20,7 @@
     : esc(text));
   const num = n => Number(n).toLocaleString('zh-TW');
   const WD = ['日', '一', '二', '三', '四', '五', '六'];
-  const PAGE = 120;
+  const PAGE = 40;  // 活動列表一次顯示的場數，其餘按「再顯示」
   const STORE = 'daycare-filters-v1';
   const GROUP = { open: 'avail', onsite: 'avail', phone: 'avail', info: 'avail', upcoming: 'upcoming', full: 'full', closed: 'ended', cancelled: 'ended' };
   /* 「類型」篩選的全部選項；新增類型時，舊的篩選設定會自動勾選預設開啟的新類型（見 loadState） */
@@ -31,6 +31,10 @@
   /* 活動排程版面的兩個分頁：免費的公共親子館、圖書館、玩具銀行、育兒友善園等放「親子館與圖書館」；
      信誼等自費場館的活動，以及沒有場館資料的售票親子展演（標明免費的除外）放「自費場館」 */
   const isAct = v => v === 'events' || v === 'paid';
+  /* 兩個活動分頁各有「活動排程」與「場館資訊」（近期休館、周邊場館）；名稱要和 index.html 的切換列佔位一致 */
+  const SUBS = [{ id: 'list', name: '活動排程' }, { id: 'venues', name: '場館資訊' }];
+  /* 活動分頁的網址：#板橋、#paid/板橋，場館資訊再加 /venues（地點用 id） */
+  const actHash = (view = S.view, loc = S.loc, sub = S.sub) => `${view === 'paid' ? 'paid/' : ''}${loc}${sub === 'venues' ? '/venues' : ''}`;
   const viewName = id => (VIEWS.find(v => v.id === id) || VIEWS[0]).name;
   const paidView = (view = S.view) => view === 'paid';
   /* 這些來源的活動在「自費場館」分頁，更新失敗時只在那個分頁提醒；其餘活動來源屬於「親子館與圖書館」 */
@@ -91,10 +95,11 @@
     if (!CITIES.includes(st.xcity)) st.xcity = '';
     if (typeof st.xq !== 'string') st.xq = '';
     st.xall = !!st.xall;
+    st.sub = 'list';  // 不記住「場館資訊」，沒有指定網址時一律從活動排程開始
     return st;
   }
   function saveState() {
-    const { day, venue, ...keep } = S;
+    const { day, venue, sub, ...keep } = S;
     try { localStorage.setItem(STORE, JSON.stringify(keep)); } catch (e) { /* storage unavailable */ }
   }
 
@@ -107,6 +112,7 @@
   let shown = PAGE;
   let current = [];
   let showAllReminders = false;
+  let showAllClosures = false;
   let perDay = {};
   let venuesAll = '';  // 已展開全部場館的分頁與地點；換到其他分頁或地點時恢復收合
   let expoStarted = false;
@@ -240,6 +246,7 @@
     const act = isAct(S.view);
     document.documentElement.dataset.view = act ? 'events' : 'expo';  // 由 CSS 切換顯示的區塊
     document.documentElement.dataset.tab = S.view;  // 兩個活動分頁各自的說明文字
+    document.documentElement.dataset.sub = act ? S.sub : 'list';  // 活動排程或場館資訊
     document.documentElement.classList.add('ready');
     document.title = S.view === 'events' ? TITLE : `${viewName(S.view)}｜${TITLE}`;
     if (!act) ensureExpo();
@@ -247,6 +254,8 @@
     renderViews();
     if (act) {
       renderKinds();
+      renderSubs();
+      placeClosures();
       renderFilterSummary();
       renderLocs();
       renderStrip();
@@ -269,7 +278,7 @@
     const sub = { events: `${acts('events')} 場活動`, paid: `${acts('paid')} 場活動`, expo: xsub('expo'), art: xsub('art') };
     $('#views').innerHTML = VIEWS.map(v => {
       const on = S.view === v.id;
-      const href = v.id === 'events' ? `#${S.loc}` : v.id === 'paid' ? `#paid/${S.loc}` : `#${v.id}`;
+      const href = isAct(v.id) ? `#${actHash(v.id)}` : `#${v.id}`;  // 換分頁時保留地點與活動排程／場館資訊
       return `<a class="view${on ? ' on' : ''}" href="${esc(href)}"${on ? ' aria-current="page"' : ''}><b>${esc(v.name)}</b><small>${esc(sub[v.id])}</small></a>`;
     }).join('');
   }
@@ -305,6 +314,32 @@
     return `${md(date)}（${wd(date)}）${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
   }
 
+  /* 「活動排程｜場館資訊」切換列：活動排程的數字與分頁上的相同，場館資訊為周邊場館的館數 */
+  function renderSubs() {
+    const count = { list: `${num(current.length)} 場`, venues: `${num(venuesInScope(true).length)} 間` };
+    $('#seg').innerHTML = SUBS.map(t => {
+      const on = S.sub === t.id;
+      return `<a class="sub" data-sub="${t.id}" href="#${esc(actHash(S.view, S.loc, t.id))}"${on ? ' aria-current="page"' : ''}><b>${esc(t.name)}</b><small>${esc(count[t.id])}</small></a>`;
+    }).join('');
+  }
+  /* 近期休館：活動排程時在側欄（手機在活動列表後面），場館資訊時移到周邊場館旁（手機在上方） */
+  function placeClosures() {
+    const panel = $('.cl-panel');
+    const host = S.sub === 'venues' ? $('#vside') : $('#evview .side');
+    if (panel.parentNode !== host) host.appendChild(panel);
+  }
+  /* 從場館資訊回到活動排程（點日期或「只看這館活動」時）；新增一筆瀏覽紀錄，按上一頁可回到場館資訊 */
+  function showList() {
+    if (S.sub !== 'venues') return;
+    S.sub = 'list';
+    history.pushState(null, '', `#${actHash()}`);
+  }
+  /* 在畫面下方點切換列時，換到新內容的開頭（切換列固定在畫面上方） */
+  function toContentTop() {
+    const y = Math.round($('header.top').getBoundingClientRect().bottom + window.scrollY);
+    if (window.scrollY > y) window.scrollTo(0, y);
+  }
+
   /* 「類型」只顯示這個分頁有的活動類型；新北入館時段另外讀取，固定在「親子館與圖書館」分頁顯示 */
   let kindsHere = new Set(KINDS);
   function renderKinds() {
@@ -331,10 +366,9 @@
       for (const id of x.near) if (id in counts) counts[id]++;
     }
     const items = [{ id: 'all', name: '全部地點' }, ...D.locs];
-    const pre = paidView() ? 'paid/' : '';
     $('#locs').innerHTML = items.map(l => {
       const on = S.loc === l.id;
-      return `<a class="loc${on ? ' on' : ''}" href="#${pre}${esc(l.id)}"${on ? ' aria-current="page"' : ''} title="${esc(l.fullName || l.name)}"><span>${esc(l.name)}</span><b>${num(counts[l.id] || 0)}</b></a>`;
+      return `<a class="loc${on ? ' on' : ''}" href="#${esc(actHash(S.view, l.id))}"${on ? ' aria-current="page"' : ''} title="${esc(l.fullName || l.name)}"><span>${esc(l.name)}</span><b>${num(counts[l.id] || 0)}</b></a>`;
     }).join('');
   }
 
@@ -472,7 +506,8 @@
   function renderList() {
     const box = $('#list');
     if (!current.length) {
-      box.innerHTML = `<p class="empty">目前沒有符合條件的活動。可以放寬「狀態」「類型」「期間」，清除生日或關鍵字，或改選其他地點。${paidView() ? '自費場館多半沒有固定場次，可看下方「周邊場館」的票價、營業時間與官網。' : ''}</p>`;
+      const venues = `<a href="#${esc(actHash(S.view, S.loc, 'venues'))}">場館資訊</a>`;
+      box.innerHTML = `<p class="empty">目前沒有符合條件的活動。可以放寬「狀態」「類型」「期間」，清除生日或關鍵字，或改選其他地點。${paidView() ? `自費場館多半沒有固定場次，票價、營業時間與官網請看${venues}。` : `各館的地址、開放時間與官網請看${venues}。`}</p>`;
       $('#more').hidden = true;
       return;
     }
@@ -600,7 +635,14 @@
     const to = addDays(NOW.date, 30);
     const by = closuresByDay(venuesInScope(false), NOW.date, to);
     const days = Object.keys(by).sort();
-    $('#closures').innerHTML = days.length ? days.map(d => {
+    // 手機與平板先列最近 3 天，場館資訊的周邊場館不會被推到很下面；電腦的側欄全部列出
+    const base = window.matchMedia && window.matchMedia('(max-width: 999px)').matches ? 3 : days.length;
+    const fold = days.length > base + 1;
+    const btn = $('#cl-more');
+    btn.hidden = !fold;
+    btn.textContent = showAllClosures ? '收合' : `顯示其餘 ${days.length - base} 天`;
+    btn.setAttribute('aria-expanded', String(showAllClosures));
+    $('#closures').innerHTML = days.length ? (fold && !showAllClosures ? days.slice(0, base) : days).map(d => {
       const groups = {};
       for (const { v, text } of by[d]) (groups[text] = groups[text] || []).push(v.name);
       const lines = Object.entries(groups).map(([t, names]) => `${esc(t)}：${esc(nameList(names))}`).join('<br>');
@@ -822,6 +864,7 @@
       const b = e.target.closest('[data-day]');
       if (!b) return;
       S.day = S.day === b.dataset.day ? '' : b.dataset.day;
+      showList();
       changed();
       if (S.day) scrollToResults();
     });
@@ -837,6 +880,7 @@
       if (!b) return;
       S.venue = b.dataset.venue;
       S.day = '';
+      showList();
       changed();
       $('#results').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     });
@@ -849,6 +893,7 @@
       if (closing) e.currentTarget.scrollIntoView({ block: 'center' });  // 收合後清單變短，把按鈕捲回畫面中
     });
     $('#rm-more').addEventListener('click', () => { showAllReminders = !showAllReminders; renderReminders(); });
+    $('#cl-more').addEventListener('click', () => { showAllClosures = !showAllClosures; renderClosures(); });
     // 展覽分頁
     $('#x-filters').addEventListener('submit', e => e.preventDefault());
     for (const el of $$('input[name=xc]')) el.addEventListener('change', () => { S.xcity = el.value; render(); });
@@ -860,6 +905,9 @@
     let h = location.hash.slice(1);
     try { h = decodeURIComponent(h); } catch (e) { /* 網址片段格式錯誤時當成沒有指定 */ }
     const isLoc = id => id === 'all' || D.locs.some(l => l.id === id);
+    // 結尾的 /venues 表示「場館資訊」；沒有就是「活動排程」
+    S.sub = /(^|\/)venues$/.test(h) ? 'venues' : 'list';
+    h = h.replace(/(^|\/)venues$/, '');
     if (h === 'expo' || h === 'art') S.view = h;
     else if (h === 'paid' || h.startsWith('paid/')) { S.view = 'paid'; if (isLoc(h.slice(5))) S.loc = h.slice(5); }
     else if (isLoc(h)) { S.view = 'events'; S.loc = h; }
@@ -908,7 +956,12 @@
     render();
     // 展覽資料等第一個畫面畫好之後再讀
     if (!expoStarted) requestAnimationFrame(() => setTimeout(ensureExpo, 0));
-    window.addEventListener('hashchange', () => { readHash(); changed(); });
+    window.addEventListener('hashchange', () => {
+      const sub = S.sub;
+      readHash();
+      changed();
+      if (S.sub !== sub) toContentTop();
+    });
     setInterval(() => {
       const n = twNow();
       if (n.date !== NOW.date) { NOW = n; syncControls(); render(); } else if (n.time !== NOW.time) { NOW = n; renderReminders(); }
