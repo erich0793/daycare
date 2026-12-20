@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 INDEX = (DOCS / "index.html").read_text(encoding="utf-8")
 APP = (DOCS / "assets" / "app.js").read_text(encoding="utf-8")
-LOCATIONS = json.loads((ROOT / "config" / "sites.json").read_text(encoding="utf-8"))["locations"]
+CONFIG = json.loads((ROOT / "config" / "sites.json").read_text(encoding="utf-8"))
+LOCATIONS = CONFIG["locations"]
 
 # app.js 填入、以粉圓體顯示的文字（style.css 裡用 var(--round) 的地方）：
 # 日期與時間（.dayh、.tm b、.rd b、.day .dh b、.closures li b）、數字（.dn b、.vn b）、
@@ -95,12 +96,35 @@ class SiteTest(unittest.TestCase):
         subset = set(query["text"][0])
         views = re.findall(r"name: '([^']+)'", re.search(r"const VIEWS = \[(.*?)\];", APP).group(1))
         tabs = re.findall(r"\w+: \{ name: '([^']+)', lead:", APP)
-        self.assertEqual(views, ["親子活動", "展覽", "藝術館"])
+        self.assertEqual(views, ["親子館與圖書館", "自費場館", "展覽", "藝術館"])
         self.assertTrue(tabs)
         needed = set("".join(PAGE.headings + views + tabs) + DYNAMIC) - set(" \n\t ")
         missing = sorted(needed - subset)
         self.assertFalse(missing, f"粉圓體的 text= 缺少這些字（標題會混用兩種字型）：{''.join(missing)}")
         self.assertIn('media="print" onload="this.media=\'all\'"', INDEX, "字型樣式表不能擋住畫面顯示")
+
+    def test_view_placeholders_match_app(self):
+        nav = re.search(r'<nav class="views" id="views"[^>]*>(.*?)</nav>', INDEX, re.S).group(1)
+        placeholders = re.findall(r'<a class="view" href="([^"]+)"><b>([^<]+)</b>', nav)
+        views = re.findall(r"\{ id: '([^']+)', name: '([^']+)' \}", re.search(r"const VIEWS = \[(.*?)\];", APP).group(1))
+        expected = [("#all" if vid == "events" else "#paid/all" if vid == "paid" else f"#{vid}", name) for vid, name in views]
+        self.assertEqual(placeholders, expected, "index.html 預先放好的分頁要和 app.js 的 VIEWS 一致（順序、名稱、連結）")
+
+    def test_paid_venues_complete(self):
+        """「自費場館」分頁的周邊場館卡片：所屬分頁、種類與查核日期都要有，連結只用 https"""
+        loc_ids = {l["id"] for l in LOCATIONS}
+        ids = [v["id"] for v in CONFIG["paidVenues"]]
+        self.assertEqual(len(ids), len(set(ids)), "場館 id 不可重複")
+        for v in CONFIG["paidVenues"]:
+            with self.subTest(v["id"]):
+                self.assertTrue(v["id"].startswith("paid-"))
+                for key in ("name", "city", "address", "kindLabel"):
+                    self.assertTrue(v.get(key), key)
+                self.assertTrue(v["locations"] and set(v["locations"]) <= loc_ids, v["locations"])
+                self.assertRegex(v["checked"], r"^\d{4}-\d{2}-\d{2}$")
+                urls = [v.get("booking")] + [l["url"] for l in v.get("links", [])]
+                for u in filter(None, urls):
+                    self.assertTrue(u.startswith("https://"), u)
 
     def test_strip_placeholder_matches_dot_limit(self):
         placeholder = re.search(r"new Array\((\d+)\)\.join\('<i class=\"dot\"></i>'\)", INDEX)

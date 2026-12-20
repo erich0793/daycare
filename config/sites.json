@@ -838,6 +838,7 @@
     {
       "id": "paid-hsinyi-sun",
       "name": "信誼小太陽親子館",
+      "kindLabel": "自費親子館",
       "city": "臺北市",
       "address": "臺北市中正區重慶南路二段51號1樓（信誼好好生活廣場，近捷運中正紀念堂站2號出口）",
       "phone": "(02)2395-1345 分機1588",
@@ -875,6 +876,7 @@
     {
       "id": "paid-hsinyi-taichung",
       "name": "台中信誼親子書房",
+      "kindLabel": "自費親子館",
       "city": "臺中市",
       "address": "臺中市西區中興街183號B1-1（勤美市民廣場旁，下樓到B1）",
       "phone": "(04)2302-4020",
@@ -899,6 +901,7 @@
     {
       "id": "paid-papark-tucheng",
       "name": "PaPark 爬爬客親子樂園（土城日月光店）",
+      "kindLabel": "室內遊戲場",
       "city": "新北市",
       "address": "新北市土城區學府路二段210號B2（日月光廣場）",
       "phone": "(02)8262-5898",
@@ -920,6 +923,7 @@
     {
       "id": "paid-qihuandao-banqiao",
       "name": "追風奇幻島「花語森林」（板橋遠百中山店 8F）",
+      "kindLabel": "室內遊戲場",
       "city": "新北市",
       "address": "新北市板橋區中山路一段152號8樓（遠東百貨板橋中山店）",
       "phone": "(02)2956-5386",
@@ -941,6 +945,7 @@
     {
       "id": "paid-enjoyinjoy-honhui",
       "name": "享樂園 ENJOY in JOY（新莊宏匯廣場 4–5F）",
+      "kindLabel": "室內遊戲場",
       "city": "新北市",
       "address": "新北市新莊區新北大道四段3號5樓（宏匯廣場，機場捷運新莊副都心站步行約5分鐘）",
       "phone": "(02)8521-8166",
@@ -961,6 +966,7 @@
     {
       "id": "paid-yukids-a8",
       "name": "遊戲愛樂園 YUKIDS（新光三越台北信義 A8 5F）",
+      "kindLabel": "室內遊戲場",
       "city": "臺北市",
       "address": "臺北市信義區松高路12號5樓（新光三越台北信義新天地 A8）",
       "phone": "",
@@ -978,6 +984,79 @@
       "links": [],
       "notes": "約 850㎡、13 個主題遊戲區（球池、滑梯、仿真超市）",
       "checked": "2026-12-03"
+    },
+    {
+      "id": "paid-gymboree-banqiao",
+      "name": "健寶園 Gymboree 板橋中心",
+      "kindLabel": "親子課程",
+      "city": "新北市",
+      "address": "新北市板橋區文化路一段30號5樓",
+      "phone": "(02)2272-3080",
+      "locations": [
+        "banqiao",
+        "tucheng"
+      ],
+      "hours": "09:00–18:00；週一公休",
+      "fee": "課程費用依課程與方案而定，請洽中心或官網",
+      "regRule": "依課表上課，需事先報名；試上與報名請洽中心或官網",
+      "booking": "https://www.gymboree.com.tw/",
+      "links": [
+        {
+          "label": "健寶園官網",
+          "url": "https://www.gymboree.com.tw/"
+        }
+      ],
+      "noEvents": true,
+      "notes": "0–5 歲幼兒的親子課程（遊戲、音樂等），依各中心課表上課",
+      "checked": "2026-12-20"
+    },
+    {
+      "id": "paid-gymboree-heping",
+      "name": "健寶園 Gymboree 和平中心",
+      "kindLabel": "親子課程",
+      "city": "臺北市",
+      "address": "臺北市大安區樂業街87號2樓（近基隆路、捷運六張犁站）",
+      "phone": "(02)2377-0123",
+      "locations": [
+        "daan",
+        "east"
+      ],
+      "fee": "課程費用依課程與方案而定，請洽中心或官網",
+      "regRule": "依課表上課，需事先報名；試上與報名請洽中心或官網",
+      "booking": "https://www.gymboree.com.tw/",
+      "links": [
+        {
+          "label": "健寶園官網",
+          "url": "https://www.gymboree.com.tw/"
+        }
+      ],
+      "noEvents": true,
+      "notes": "0–5 歲幼兒的親子課程（遊戲、音樂等），依各中心課表上課",
+      "checked": "2026-12-20"
+    },
+    {
+      "id": "paid-gymboree-dunbei",
+      "name": "健寶園 Gymboree 敦北中心",
+      "kindLabel": "親子課程",
+      "city": "臺北市",
+      "address": "臺北市南京東路三段210號4樓（近捷運南京復興站3號出口）",
+      "phone": "(02)2778-1353",
+      "locations": [
+        "east",
+        "daan"
+      ],
+      "fee": "課程費用依課程與方案而定，請洽中心或官網",
+      "regRule": "依課表上課，需事先報名；試上與報名請洽中心或官網",
+      "booking": "https://www.gymboree.com.tw/",
+      "links": [
+        {
+          "label": "健寶園官網",
+          "url": "https://www.gymboree.com.tw/"
+        }
+      ],
+      "noEvents": true,
+      "notes": "0–5 歲幼兒的親子課程（遊戲、音樂等），依各中心課表上課",
+      "checked": "2026-12-20"
     }
   ]
 }
