@@ -186,6 +186,7 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .rd small { font-size: 13px; color: var(--muted); }
 .rt { font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .rt time { font-variant-numeric: tabular-nums; }
+.rt .rl { text-underline-offset: 3px; }  /* 「活動報名開放」等字樣連到官方報名頁 */
 .rel { font-size: 13px; padding: 1px 8px; border-radius: 999px; background: var(--grey-bg); color: var(--ink); font-weight: 700; }
 .rel.soon { background: var(--hot); color: var(--on-hot); }
 .rv, .re { font-size: 14px; }

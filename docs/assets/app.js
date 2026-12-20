@@ -481,8 +481,8 @@
     const add = (date, time, label, v, ev) => {
       const key = `${date}T${time || '99:99'}|${label}|${v.city || ''}`;
       let r = map.get(key);
-      if (!r) map.set(key, (r = { date, time, label, city: v.city || '', venues: [], events: [] }));
-      if (!r.venues.includes(v.name)) r.venues.push(v.name);
+      if (!r) map.set(key, (r = { date, time, label, city: v.city || '', venues: [], vens: [], events: [] }));
+      if (!r.venues.includes(v.name)) { r.venues.push(v.name); r.vens.push(v); }
       if (ev) r.events.push(ev);
     };
     const future = (date, time) => date >= NOW.date && date <= end && !(date === NOW.date && time && time <= NOW.time);
@@ -507,6 +507,38 @@
   function nameList(names) {
     return names.length > 4 ? `${names.slice(0, 3).join('、')} 等 ${names.length} 館` : names.join('、');
   }
+  /* 場館的官方報名／預約頁；沒有報名網址時改用場館的第一個官方連結 */
+  const venueRegUrl = v => safeUrl(v.booking) || (v.links || []).map(l => safeUrl(l.url)).find(Boolean) || '';
+  /* 提醒要開的是哪一種頁面（用在連結的說明文字） */
+  const pageKind = label => (/預約/.test(label) ? '預約頁' : /報名/.test(label) ? '報名頁' : '官方頁面');
+  /* 報名提醒要開的官方頁：
+     1. 提醒裡的活動都在同一個報名頁（例如同一活動的多個場次）→ 該活動的報名頁
+     2. 只有一館，或各館共用同一個報名頁 → 該館的報名頁（同一館的多個活動也開這裡）
+     3. 各館的報名頁不同 → 第一場活動（沒有活動時為第一館）的報名頁，各館名稱另外連到各館的報名頁 */
+  function remindTarget(r) {
+    const kind = pageKind(r.label);
+    const evUrls = [...new Set(r.events.map(x => safeUrl(x.url)))];
+    if (r.events.length && evUrls.length === 1 && evUrls[0]) return { url: evUrls[0], what: `「${r.events[0].title}」的${kind}` };
+    const venUrls = [...new Set(r.vens.map(venueRegUrl))];
+    if (venUrls.length === 1 && venUrls[0]) {
+      return { url: venUrls[0], what: r.vens.length === 1 ? `${r.vens[0].name}的${kind}` : `${kind}（${nameList(r.venues)}）` };
+    }
+    const x = r.events.find(e => safeUrl(e.url || e.ven.booking));
+    if (x) return { url: safeUrl(x.url || x.ven.booking), what: `「${x.title}」的${kind}` };
+    const v = r.vens.find(venueRegUrl);
+    return v ? { url: venueRegUrl(v), what: `${v.name}的${kind}` } : null;
+  }
+  /* 報名提醒的館名：各館的報名頁不同時，館名各自連到該館的報名頁 */
+  function remindVenues(r) {
+    if (r.vens.length < 2 || new Set(r.vens.map(venueRegUrl)).size < 2) return esc(nameList(r.venues));
+    const kind = pageKind(r.label);
+    const shown = r.vens.length > 4 ? r.vens.slice(0, 3) : r.vens;
+    const html = shown.map(v => {
+      const u = venueRegUrl(v);
+      return u ? `<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(`開啟${v.name}的${kind}`)}">${esc(v.name)}</a>` : esc(v.name);
+    }).join('、');
+    return r.vens.length > 4 ? `${html} 等 ${r.vens.length} 館` : html;
+  }
 
   function renderReminders() {
     const list = reminders();
@@ -516,9 +548,15 @@
       const rel = diffDays(NOW.date, r.date);
       const evs = r.events;
       const sample = evs.length ? `已公告 ${num(evs.length)} 場，例如「${evs[0].title}」` : '';
+      // 「活動報名開放」等字樣連到官方報名頁（見 remindTarget）
+      const t = remindTarget(r);
+      const tip = t ? `${r.label}：開啟${t.what}` : '';
+      const label = t
+        ? `<a class="rl" href="${esc(t.url)}" target="_blank" rel="noopener" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(r.label)}</a>`
+        : `<span>${esc(r.label)}</span>`;
       return `<li class="rm"><p class="rd"><b>${md(r.date)}</b><small>星期${wd(r.date)}</small></p><div>` +
-        `<p class="rt">${r.time ? `<time>${esc(r.time)}</time>` : ''}<span>${esc(r.label)}</span><span class="rel${rel <= 1 ? ' soon' : ''}">${relText(r.date)}</span></p>` +
-        `<p class="rv">${esc(r.city ? r.city + '：' : '')}${esc(nameList(r.venues))}</p>${sample ? `<p class="re">${esc(sample)}</p>` : ''}</div></li>`;
+        `<p class="rt">${r.time ? `<time>${esc(r.time)}</time>` : ''}${label}<span class="rel${rel <= 1 ? ' soon' : ''}">${relText(r.date)}</span></p>` +
+        `<p class="rv">${esc(r.city ? r.city + '：' : '')}${remindVenues(r)}</p>${sample ? `<p class="re">${esc(sample)}</p>` : ''}</div></li>`;
     }).join('') : '<li class="empty">未來 5 週沒有已知的報名時間。</li>';
     const btn = $('#rm-more');
     btn.hidden = list.length <= base;
