@@ -203,6 +203,8 @@ class DescriptionTests(unittest.TestCase):
     def test_labels_and_headings_are_removed(self):
         self.assertEqual(X.clean_desc("策展人：本館\n展覽顧問：本館\n\n展覽概述：\n篆刻是一門藝術"), "篆刻是一門藝術")
         self.assertEqual(X.clean_desc("展覽簡介：本展介紹山林"), "本展介紹山林")
+        self.assertEqual(X.clean_desc("展覽簡介｜\n本展介紹山林\n展覽日期｜ 2026/11/27–2027/01/24\n展覽地點｜新板藝廊"),
+                         "本展介紹山林", "新北市文化局的頁面以全形直線分隔標題與內容")
         self.assertEqual(X.clean_desc("時間的形狀是本展的主題"), "時間的形狀是本展的主題", "a label word without a colon")
         long_line = "地點：" + "很長的說明" * 20
         self.assertEqual(X.clean_desc(long_line), long_line, "long lines are text, not labels")
@@ -536,6 +538,43 @@ class VenueParserTests(unittest.TestCase):
             X.parse_huashan_list("<html></html>")
 
 
+class XinbanTests(unittest.TestCase):
+    """新板藝廊（新北市文化局）：當期展覽列表、展演訊息的展覽預告與內文頁。"""
+
+    def test_lists(self):
+        venue = VENUES["xinban"]
+        (row,) = X.parse_xinban_list(fixture("expo_xinban_list.html"), venue["url"])
+        self.assertEqual(row, {
+            "sid": "0Q321492691548018933", "category": "轉知訊息", "title": "凝視日常—王慶成、簡川特雙個展",
+            "url": "https://www.culture.ntpc.gov.tw/newtaipeigallery/xceventsnews/cont"
+                   "?xsmsid=0M196515472283063557&sid=0Q321492691548018933"})
+        notices = X.parse_xinban_list(fixture("expo_xinban_notices.html"), venue["noticesUrl"])
+        self.assertEqual([(r["category"], r["title"]) for r in notices][:2],
+                         [("展覽資訊", "Prism14+ 我們所見之處：台日韓藝術交流展"), ("轉知訊息", "失智友善環境宣導")],
+                         "「【展覽預告】」與英文展名不列入展名")
+        self.assertEqual(notices[2]["title"], "【轉知】演唱會安全購票守則", "only preview tags are removed")
+        with self.assertRaises(ValueError):
+            X.parse_xinban_list("<html><body>網站維護中</body></html>", venue["url"])
+
+    def test_detail(self):
+        d = X.parse_xinban_detail(fixture("expo_xinban_detail.html"))
+        self.assertEqual((d["start"], d["end"]), ("2026-11-27", "2027-01-24"))
+        e = X.make(VENUES["xinban"], "ex-xinban", "x", "凝視日常—王慶成、簡川特雙個展", start=d["start"], end=d["end"],
+                   desc=d["desc"])
+        self.assertTrue(e["desc"].startswith("最平凡的景致"), "the heading and the date/place lines are removed")
+        self.assertNotIn("展覽日期", e["desc"])
+        self.assertEqual((e["kid"], e["tab"], e["city"]), (False, "art", "新北市"), "a general art exhibition")
+        self.assertEqual(X.parse_xinban_detail("<html><body>沒有內容</body></html>"),
+                         {"start": None, "end": None, "desc": None})
+
+    def test_childrens_festival_exhibition_is_kid_related(self):
+        page = fixture("expo_xinban_detail.html").replace(
+            "最平凡的景致，蘊藏深厚的人文底蘊。", "新北市兒童藝術節：邀請小朋友發揮想像力，召喚屬於自己的小怪獸。")
+        d = X.parse_xinban_detail(page)
+        e = X.make(VENUES["xinban"], "ex-xinban", "x", "魔幻森林裡的藝術家", start=d["start"], end=d["end"], desc=d["desc"])
+        self.assertEqual((e["kid"], e["kidWhy"]), (True, "介紹提到「兒童」「小朋友」"))
+
+
 class ScrapeTests(unittest.TestCase):
     def scrape(self, src: str, fail: tuple[str, ...] = ()):
         logs: list[str] = []
@@ -620,6 +659,15 @@ class ScrapeTests(unittest.TestCase):
         self.assertEqual(len(items), 3)
         items, _, _ = self.scrape("ex-nmth")
         self.assertEqual(len(items), 2)
+
+    def test_xinban_reads_previews_and_drops_finished(self):
+        items, fx, logs = self.scrape("ex-xinban")
+        self.assertEqual(sorted(items), ["凝視日常—王慶成、簡川特雙個展"], "the October preview has ended")
+        e = items["凝視日常—王慶成、簡川特雙個展"]
+        self.assertEqual((e["fee"], e["hours"], e["address"]),
+                         ("免費", VENUES["xinban"]["hours"], "新北市板橋區漢生東路166號3樓"))
+        self.assertEqual(len(fx.calls), 4, "two lists, the current exhibition and the one 展覽資訊 preview")
+        self.assertEqual(logs[-1], "  新板藝廊：1 檔展覽，親子相關 0 檔")
 
     def test_unknown_source(self):
         with self.assertRaises(ValueError):

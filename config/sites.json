@@ -425,6 +425,49 @@
       "locations": ["banqiao"]
     }
   },
+  "toybank": {
+    "_comment": "新北市玩具銀行「玩聚窩」：每次更新時向官網的資料介面讀取玩聚窩專區的入館須知與主題特展（model_playground.php），以及活動報報第 1 頁（model_event.php）。場館卡片的開放時間與入館方式依入館須知產生；讀不到或寫法改變時改用 venue.hours、venue.regRule（人工查核，卡片註明 venue.checked）並在更新紀錄提示。費用、電話、提醒等為設定檔內容。活動報報只收錄地點含 venue.keywords 的「親子活動」。入館預約表單每週只公布在臉書貼文，本站讀不到，所以不顯示各場次是否額滿。venue.locations 指定這館顯示在哪些地點分頁。",
+    "venue": {
+      "id": "toybank-playground",
+      "name": "玩聚窩",
+      "kindLabel": "玩具銀行",
+      "city": "新北市",
+      "district": "板橋區",
+      "address": "新北市板橋區縣民大道二段88號3樓",
+      "phone": "0966-715-322",
+      "hours": "每週三、六、日：上午場 09:00–12:00（最晚 11:00 入館）、下午場 14:00–17:00（最晚 16:00 入館）",
+      "fee": "免費",
+      "regRule": "事前預約：每週二晚上 8 點在玩具銀行臉書粉專公布當週的入館預約表單；每場網路預約 200 人、現場排隊 50 人（預約額滿時可現場排隊），額滿後只出不進、不另遞補",
+      "booking": "https://www.facebook.com/toybankntpc",
+      "links": [
+        {
+          "label": "預約表單（玩具銀行臉書粉專）",
+          "url": "https://www.facebook.com/toybankntpc"
+        },
+        {
+          "label": "入館須知",
+          "url": "https://toybank.ntpc.gov.tw/toybank/playground.php#rules"
+        },
+        {
+          "label": "交通資訊",
+          "url": "https://toybank.ntpc.gov.tw/toybank/traffic.php"
+        },
+        {
+          "label": "活動報報",
+          "url": "https://toybank.ntpc.gov.tw/toybank/event.php"
+        }
+      ],
+      "operator": "新北市政府社會局、台灣玩具圖書館協會",
+      "hint": "入館時大人、小孩都要穿襪子（止滑襪尤佳）；館內只能喝水，不能帶食物或飲料。預約表單只公布在臉書貼文，本站無法顯示各場次是否額滿。電梯在權世界住宅大樓的中國信託銀行旁空廊。",
+      "checked": "2026-12-19",
+      "keywords": [
+        "玩聚窩"
+      ],
+      "locations": [
+        "banqiao"
+      ]
+    }
+  },
   "culture": {
     "_comment": "文化部藝文活動開放資料（親子類 category=4），篩選距任一地點 radiusKm 內的場次。",
     "url": "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=4",
@@ -579,6 +622,23 @@
         "kidAreas": [
           "兒童藝術中心"
         ]
+      },
+      {
+        "id": "xinban",
+        "name": "新板藝廊",
+        "aliases": [
+          "新板藝廊"
+        ],
+        "tab": "art",
+        "city": "新北市",
+        "address": "新北市板橋區漢生東路166號3樓",
+        "url": "https://www.culture.ntpc.gov.tw/newtaipeigallery/xceventsnews?xsmsid=0M196515472283063557",
+        "noticesUrl": "https://www.culture.ntpc.gov.tw/newtaipeigallery/xceventsnews?xsmsid=0H341609922922237852",
+        "noticeCategories": [
+          "展覽資訊"
+        ],
+        "hours": "週一至週日 09:00–17:00（每月第一個週一、國定假日休館）",
+        "fee": "免費"
       },
       {
         "id": "huashan",

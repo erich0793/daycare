@@ -151,6 +151,24 @@ class FakeFetcher:
             if (FIXTURES / name).exists():
                 return fixture(name)
             return '<html><body><div class="essay"><p>相關說明請見附件。</p></div></body></html>'
+        # 新北市玩具銀行（玩聚窩）：玩聚窩專區內容、活動報報第 1 頁
+        if url == "https://toybank.ntpc.gov.tw/toybank/model/model_playground.php":
+            return fixture("toybank_playground.json")
+        if url == "https://toybank.ntpc.gov.tw/toybank/model/model_event.php":
+            if (json_body or {}).get("action") == "list" and (json_body or {}).get("p") == 1:
+                return fixture("toybank_events.json")
+            return json.dumps({"status": 1, "result": []})
+        # 新板藝廊（新北市文化局）：當期展覽、展演訊息與內文頁
+        if "www.culture.ntpc.gov.tw/newtaipeigallery/xceventsnews?xsmsid=0M196515472283063557" in url:
+            return fixture("expo_xinban_list.html")
+        if "www.culture.ntpc.gov.tw/newtaipeigallery/xceventsnews?xsmsid=0H341609922922237852" in url:
+            return fixture("expo_xinban_notices.html")
+        if "www.culture.ntpc.gov.tw/newtaipeigallery/xceventsnews/cont?" in url:
+            if url.endswith("sid=0Q321492691548018933"):
+                return fixture("expo_xinban_detail.html")
+            if url.endswith("sid=0Q259537004679660023"):
+                return fixture("expo_xinban_preview.html")
+            raise AssertionError(f"only 展覽資訊 announcements should be read: {url}")
         # 臺北市立圖書館
         if "data.taipei/api/dataset/43772803-6504-469c-894d-35904342a53b/" in url:
             return fixture("lib_tpml_branches.csv")

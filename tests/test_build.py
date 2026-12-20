@@ -202,6 +202,43 @@ class BuildTests(unittest.TestCase):
         self.assertFalse([v for v in self.load("venues.json")["venues"] if v["source"] == "ncfm"])
         self.assertTrue(self.load("events.json")["sources"]["ncfm"]["ok"])
 
+    def test_toybank_playground(self):
+        """玩聚窩：開放時間與入館方式取自官網入館須知；活動報報的親子活動掛在這館；官網讀不到時沿用。"""
+        self.assertEqual(run_build(self.out), 0)
+        status = self.load("events.json")["sources"]["toybank"]
+        self.assertEqual((status["ok"], status["count"]), (True, 0), "the fixture activities are all in the past")
+        (v,) = [v for v in self.load("venues.json")["venues"] if v["source"] == "toybank"]
+        self.assertEqual((v["id"], v["type"], v["city"], v["kindLabel"], v["near"], v["fee"]),
+                         ("toybank-playground", "public", "新北市", "玩具銀行", ["banqiao"], "免費"))
+        cfg = CONFIG["toybank"]["venue"]
+        self.assertEqual((v["hours"], v["regRule"]), (cfg["hours"], cfg["regRule"]), "the config matches the live rules")
+        self.assertNotIn("checked", v, "read from the official rules, so no manual check date")
+        self.assertIn("主題特展《跟著玩具車一起遊新北》（2026/5/2–12/13）", v["notes"])
+        self.assertNotIn("distances", v)
+
+        # 活動報報的親子活動（把樣本的日期改到 12 月）
+        rows = json.loads(fixture("toybank_events.json"))
+        for r in rows["result"]:
+            if r["ev_id"] == 142:
+                r["ev_dateStart"], r["ev_dateEnd"] = "2026-12-06 15:00:00", "2026-12-06 16:00:00"
+        self.assertEqual(run_build(self.out, replace={"model_event.php": json.dumps(rows)}), 0)
+        events = [e for e in self.load("events.json")["events"] if e["source"] == "toybank"]
+        self.assertEqual([(e["id"], e["venueId"], e["start"], e["end"], e["status"], e["fee"]) for e in events],
+                         [("tb-142-2026-12-06-1500", "toybank-playground", "15:00", "16:00", "onsite", 0)])
+
+        # 官網讀不到：沿用上次的活動，場館依設定檔重建、開放時間沿用上次從官網讀到的
+        self.assertEqual(run_build(self.out, fail=("toybank.ntpc.gov.tw",)), 0)
+        status = self.load("events.json")["sources"]["toybank"]
+        self.assertEqual((status["ok"], status["count"]), (False, 1))
+        (v,) = [v for v in self.load("venues.json")["venues"] if v["source"] == "toybank"]
+        self.assertEqual((v["hours"], v.get("notes")), (cfg["hours"], None))
+
+        # 入館須知讀不到（活動報報正常）：開放時間與入館方式改用設定檔，並註明人工查核日期
+        self.assertEqual(run_build(self.out, replace={"model_playground.php": '{"status": 0}'}), 0)
+        self.assertTrue(self.load("events.json")["sources"]["toybank"]["ok"])
+        (v,) = [v for v in self.load("venues.json")["venues"] if v["source"] == "toybank"]
+        self.assertEqual((v["hours"], v["regRule"], v["checked"]), (cfg["hours"], cfg["regRule"], cfg["checked"]))
+
     def test_published_data_hides_location_positions(self):
         """公開的資料檔不含地點的座標、半徑與距離；各館只記得屬於哪些地點分頁，依設定檔的地點順序排列。"""
         self.assertEqual(run_build(self.out), 0)
@@ -270,7 +307,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual({e["tab"] for e in items}, {"expo", "art"})
         self.assertEqual({e["city"] for e in items}, set(CITIES), "臺北、新北、桃園、臺中、臺南")
         self.assertTrue(all(e.get("end", "9999") >= "2026-12-03" for e in items), "finished exhibitions are dropped")
-        self.assertEqual(len(items), 44)
+        self.assertEqual(len(items), 45)
         self.assertEqual({e["source"] for e in items}, set(doc["sources"]), "every source contributes")
         kid = {e["title"]: (e["tab"], e["kidWhy"]) for e in items if e.get("kid")}
         self.assertEqual(len(kid), 20)
@@ -284,6 +321,11 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(democracy, ["ex-cksmh"], "the culture.tw copy of an official record is dropped")
         stamps = [e for e in items if "郵票特展" in e["title"]]
         self.assertEqual([(e["start"], e["end"]) for e in stamps], [("2026-07-11", "2027-01-03")])
+        # 新板藝廊：當期展覽（一般藝術展，只在「也顯示一般展覽」時出現）；已結束的展覽預告不列出
+        xinban = [e for e in items if e["source"] == "ex-xinban"]
+        self.assertEqual([(e["title"], e["tab"], e["city"], e.get("kid"), e["start"], e["end"], e["fee"]) for e in xinban],
+                         [("凝視日常—王慶成、簡川特雙個展", "art", "新北市", None, "2026-11-27", "2027-01-24", "免費")])
+        self.assertEqual(doc["sources"]["ex-xinban"]["count"], 1)
 
     def test_compact_records(self):
         run_build(self.out)
@@ -423,7 +465,8 @@ class BuildTests(unittest.TestCase):
                       "www.tfam.museum", "ntcart.museum", "juming.org.tw", "huashan1914.com",
                       "songshanculturalpark.org", "cksmh.gov.tw", "ntsec.gov.tw", "library.ntpc.gov.tw",
                       "data.taipei", "newdatacenter.taichung.gov.tw", "tmofa.tycg.gov.tw", "ntmofa.gov.tw",
-                      "tcam.museum", "nmns.edu.tw", "tnam.museum", "nmth.gov.tw", "www.ncfm.gov.tw")
+                      "tcam.museum", "nmns.edu.tw", "tnam.museum", "nmth.gov.tw", "www.ncfm.gov.tw",
+                      "toybank.ntpc.gov.tw", "www.culture.ntpc.gov.tw")
         self.assertEqual(run_build(self.out, fail=everything), 2)
         self.assertEqual(run_build(self.out, "--sources", "ex-tfam", fail=("www.tfam.museum",)), 2,
                          "every selected source failed")
