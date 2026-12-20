@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T01:31:56+08:00",
+  "generatedAt": "2026-12-21T02:05:09+08:00",
   "today": "2026-12-21",
   "horizon": "2027-02-19",
   "sources": {
@@ -8,21 +8,21 @@
       "ok": true,
       "error": null,
       "count": 18,
-      "updatedAt": "2026-12-21T01:31:56+08:00"
+      "updatedAt": "2026-12-21T02:05:09+08:00"
     },
     "ntpc": {
       "label": "新北育兒資訊網（新北市親子館）",
       "ok": true,
       "error": null,
       "count": 1576,
-      "updatedAt": "2026-12-21T01:31:56+08:00"
+      "updatedAt": "2026-12-21T02:05:09+08:00"
     },
     "hsinyi": {
       "label": "信誼好好生活廣場（信誼小太陽親子館、台中信誼親子書房）",
       "ok": true,
       "error": null,
       "count": 23,
-      "updatedAt": "2026-12-21T01:31:56+08:00"
+      "updatedAt": "2026-12-21T02:05:09+08:00"
     },
     "tc": {
       "label": "臺中市政府資料開放平台（臺中市親子館名冊，不含活動）",
@@ -36,21 +36,21 @@
       "ok": true,
       "error": null,
       "count": 5,
-      "updatedAt": "2026-12-21T01:31:56+08:00"
+      "updatedAt": "2026-12-21T02:05:09+08:00"
     },
     "ncfm": {
       "label": "國家兒童未來館籌備處（願景館、活動公告）",
-      "ok": false,
-      "error": "https://www.ncfm.gov.tw/News.aspx?n=8024&sms=15745&_CSN=452: HTTP Error 403: Forbidden",
+      "ok": true,
+      "error": null,
       "count": 0,
-      "updatedAt": "2026-12-21T00:37:36+08:00"
+      "updatedAt": "2026-12-21T02:05:09+08:00"
     },
     "toybank": {
       "label": "新北市玩具銀行（玩聚窩入館須知、活動報報）",
       "ok": true,
       "error": null,
       "count": 0,
-      "updatedAt": "2026-12-21T01:31:56+08:00"
+      "updatedAt": "2026-12-21T02:05:09+08:00"
     },
     "culture": {
       "label": "文化部藝文活動開放資料（親子展演）",
@@ -67,14 +67,14 @@
       "ok": true,
       "error": null,
       "count": 17,
-      "updatedAt": "2026-12-21T01:31:56+08:00"
+      "updatedAt": "2026-12-21T02:05:09+08:00"
     },
     "lib-tpml": {
       "label": "臺北市立圖書館（每月藝文活動表）",
       "ok": true,
       "error": null,
       "count": 11,
-      "updatedAt": "2026-12-21T01:31:56+08:00"
+      "updatedAt": "2026-12-21T02:05:09+08:00"
     }
   },
   "events": [
