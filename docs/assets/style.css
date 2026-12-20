@@ -41,7 +41,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--text); overflow-x: clip; }
 /* 粉圓體只下載固定標題、分頁名稱與日期時間會用到的字；其他字（場館名稱等）由 --text 補上 */
-h1, h2, h3, .dayh, .tm b, .day .dh b, .rd b, .view b, .dn b, .closures li b, .vn b, .xd { font-family: var(--round); font-weight: 400; }
+h1, h2, h3, .dayh, .tm b, .day .dh b, .rd b, .view b, .sub b, .dn b, .closures li b, .vn b, .xd { font-family: var(--round); font-weight: 400; }
 h1, h2, h3, h4, p { margin: 0; }
 a { color: var(--sky); }
 button, input, select { font: inherit; color: inherit; }
@@ -103,6 +103,24 @@ h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -.01e
 
 .alerts { padding: 0 max(5vw, 16px); max-width: calc(1240px + 10vw); }
 .alert { margin: 16px 0 0; padding: 12px 16px; border-radius: 12px; background: var(--soft); border: 1.5px solid var(--hot); }
+
+/* ---------- 活動排程／場館資訊切換：兩個活動分頁共用，捲動時固定在畫面上方 ---------- */
+:root { --subs-h: 64px; }
+.subs { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; height: var(--subs-h); padding: 0 max(5vw, 16px); background: var(--bg); border-bottom: 1.5px solid var(--line); }
+.subs .wrap { width: 100%; }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; max-width: 560px; padding: 4px; border-radius: 16px; background: var(--chip); }
+.sub { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 10px; border-radius: 12px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.sub b { font-size: 18px; }
+.sub small { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+html:not([data-sub=venues]) .sub[data-sub=list], [data-sub=venues] .sub[data-sub=venues] { background: var(--ink); color: var(--bg); }
+html:not([data-sub=venues]) .sub[data-sub=list] small, [data-sub=venues] .sub[data-sub=venues] small { color: inherit; opacity: .85; }
+/* 場館資訊：收起篩選、報名提醒與活動列表，顯示近期休館與周邊場館；活動排程時不顯示周邊場館 */
+[data-sub=venues] #evview { display: none; }
+html:not([data-sub=venues]) .venues-band { display: none; }
+/* 捲到這些標題時，不要躲在固定的切換列後面 */
+#results, #ven-h, .vside { scroll-margin-top: calc(var(--subs-h) + 12px); }
+/* 活動列表的日期標題改黏在切換列下方（展覽分頁沒有切換列，維持貼齊頂端） */
+#evview .dayh { top: var(--subs-h); }
 
 /* ---------- main ---------- */
 .grid { display: grid; gap: 32px; }
@@ -196,6 +214,9 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 
 /* ---------- venues ---------- */
 .venues-band { background: var(--soft); }
+.vgrid { display: grid; gap: 16px; }
+.vside { display: grid; gap: 20px; align-content: start; }
+.vside .panel { background: var(--card); border: 1.5px solid var(--line); }
 .venues { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
 .vc { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
 .vc header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
@@ -265,7 +286,9 @@ html:not([data-tab=paid]) .paid-only { display: none; }
   .grid { grid-template-columns: minmax(0, 1fr) 340px; }
   /* 報名提醒載入後會變長；下方的休館面板等資料畫好才出現，不會被往下推 */
   html:not(.ready) .cl-panel { visibility: hidden; }
-  .side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  .side, .vside { position: sticky; top: calc(var(--subs-h) + 16px); max-height: calc(100vh - var(--subs-h) - 32px); overflow: auto; }
+  .vgrid { grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; }
+  .vcol > .results-head:first-child { margin-top: 0; }  /* 周邊場館標題與右側近期休館面板頂端對齊 */
   .foot-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (max-width: 999px) {
@@ -276,6 +299,7 @@ html:not([data-tab=paid]) .paid-only { display: none; }
   .results-head, .active, .list, .more-row { order: 3; }
   .results-head { margin: 12px 0 0; }
   .cl-panel { order: 4; }
+  .vside { order: -1; }
 }
 @media (max-width: 720px) {
   /* 四個分頁排成兩列，「親子館與圖書館」的右邊是「自費場館」 */
@@ -298,6 +322,9 @@ html:not([data-tab=paid]) .paid-only { display: none; }
   .view { min-height: 52px; padding: 6px 4px; }
   .view b { font-size: 16px; }
   .view small { font-size: 12px; }
+  .sub { gap: 6px; padding: 8px 6px; }
+  .sub b { font-size: 16px; }
+  .sub small { font-size: 12px; }
   .x-head .summary { flex-basis: 100%; }
   .xc { padding: 14px 16px; }
   .xbar { gap: 8px 10px; padding: 10px 12px; }
