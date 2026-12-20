@@ -61,8 +61,8 @@ h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -.01e
 @media (max-width: 999px) { .meta { flex-basis: 100%; } }
 .meta b { font-weight: 700; }
 
-/* view tabs: 親子活動｜展覽｜藝術館 */
-.views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; max-width: 640px; margin: 18px 0 0; padding: 4px; border-radius: 20px; background: var(--band-card); border: 1.5px solid var(--band-line); }
+/* view tabs: 親子館與圖書館｜自費場館｜展覽｜藝術館 */
+.views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; max-width: 820px; margin: 18px 0 0; padding: 4px; border-radius: 20px; background: var(--band-card); border: 1.5px solid var(--band-line); }
 .view { display: grid; justify-items: center; align-content: center; min-height: 56px; padding: 6px 8px; border-radius: 16px; color: var(--band-ink); text-decoration: none; text-align: center; line-height: 1.25; }
 .view b { font-size: clamp(17px, 2.2vw, 20px); white-space: nowrap; }
 .view small { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -249,6 +249,9 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 /* 分頁：<html data-view> 在 <head> 就先設定好，資料載入前就顯示正確的分頁 */
 [data-view=expo] .ev-only { display: none; }
 html:not([data-view=expo]) #xview { display: none; }
+/* 兩個活動分頁（親子館與圖書館、自費場館）各自的說明；<html data-tab> 同樣在 <head> 就先設定好 */
+[data-tab=paid] .free-only { display: none; }
+html:not([data-tab=paid]) .paid-only { display: none; }
 
 /* 「可報名」字樣放不下的寬度只顯示數字（圖例有說明），螢幕閱讀器照樣讀出 */
 @media (max-width: 1319px) {
@@ -275,6 +278,8 @@ html:not([data-view=expo]) #xview { display: none; }
   .cl-panel { order: 4; }
 }
 @media (max-width: 720px) {
+  /* 四個分頁排成兩列，「親子館與圖書館」的右邊是「自費場館」 */
+  .views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .strip { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 5px; }
   .day { min-height: 104px; padding: 6px 5px; }
   .day .dh b { font-size: 17px; }
