@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import struct
 import unittest
@@ -136,6 +137,42 @@ class SiteTest(unittest.TestCase):
                 urls = [v.get("booking")] + [l["url"] for l in v.get("links", [])]
                 for u in filter(None, urls):
                     self.assertTrue(u.startswith("https://"), u)
+
+    def test_mrt_data_wellformed(self):
+        """「場館資訊」位置示意圖用的捷運資料（tools/build_mrt.py 產生）：每站都在某條路線上、路線上的站都有座標、
+        座標落在雙北範圍、相鄰兩站不會相距太遠（站名對錯或座標錯置時會被擋下）"""
+        mrt = json.loads((DOCS / "assets" / "mrt.json").read_text(encoding="utf-8"))
+        self.assertRegex(mrt["updated"], r"^\d{4}-\d{2}-\d{2}$")
+        self.assertTrue(mrt["sources"])
+        for src in mrt["sources"]:
+            self.assertTrue(src["url"].startswith("https://data.gov.tw/dataset/"), src)
+        stations = mrt["stations"]
+        for name, (lng, lat) in stations.items():
+            with self.subTest(name):
+                self.assertTrue(121.3 < lng < 121.7 and 24.9 < lat < 25.3, (lng, lat))
+        on_lines: set[str] = set()
+        for line in mrt["lines"]:
+            with self.subTest(line["id"]):
+                self.assertRegex(line["color"], r"^#[0-9A-Fa-f]{6}$")
+                self.assertTrue(line["paths"])
+                for path in line["paths"]:
+                    self.assertGreaterEqual(len(path), 2)
+                    self.assertFalse(set(path) - set(stations), set(path) - set(stations))
+                    on_lines.update(path)
+                    for a, b in zip(path, path[1:]):
+                        dx = (stations[a][0] - stations[b][0]) * math.cos(math.radians(stations[a][1]))
+                        km = math.hypot(dx, stations[a][1] - stations[b][1]) * 111.2
+                        self.assertLess(km, 3.5, f"{a}→{b} 相距 {km:.1f} 公里")  # 最長的一段是江子翠→龍山寺（約 2.9 公里）
+        self.assertEqual(on_lines, set(stations), "每個車站都要在某條路線上")
+
+    def test_venue_map_container(self):
+        """地圖容器在周邊場館的標題與場館卡片之間；地圖只讀自己的 assets/mrt.json、不載入第三方地圖；資料來源寫在頁尾"""
+        self.assertTrue(re.search(r'id="ven-h".*?<div id="vmap"></div>\s*<div id="venues"', INDEX, re.S), "#vmap 要在標題與 #venues 之間")
+        self.assertIn("lazy('assets/mrt.json')", APP)
+        for third_party in ("openstreetmap", "leaflet", "mapbox", "{z}/{x}/{y}"):
+            self.assertNotIn(third_party, APP.lower(), "位置示意圖由 app.js 自己畫成 SVG，不使用第三方地圖或圖磚")
+        for dataset in ("131734", "131326", "128428"):
+            self.assertIn(f"https://data.gov.tw/dataset/{dataset}", INDEX, "頁尾要寫明捷運資料的來源")
 
     def test_strip_placeholder_matches_dot_limit(self):
         placeholder = re.search(r"new Array\((\d+)\)\.join\('<i class=\"dot\"></i>'\)", INDEX)
