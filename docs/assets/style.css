@@ -11,7 +11,7 @@
   --bg: #ffffff; --ink: #1E2340; --muted: #555b76; --line: #e7e2d2;
   --band: #FFC93C; --band-ink: #1E2340; --band-card: rgba(255,255,255,.62); --band-line: rgba(30,35,64,.16);
   --soft: #FFF6D8; --card: #ffffff; --chip: #f3f1ea;
-  --hot: #CC3B26; --on-hot: #ffffff; --sky: #2F6FE0; --on-sky: #ffffff;
+  --hot: #CC3B26; --on-hot: #ffffff; --sky: #2F6FE0; --on-sky: #ffffff; --leaf: #2E7D4F; --plum: #7B4BC2;
   --grey: #9aa0b4; --grey-bg: #eceef4; --foot: #1E2340; --foot-ink: #f2f0e9; --foot-muted: #c4c8dc;
   --text: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", system-ui, sans-serif;
   --round: "Huninn", var(--text);
@@ -22,7 +22,7 @@
     --bg: #12152B; --ink: #F2F0E9; --muted: #aab0c8; --line: #2c3255;
     --band: #23284B; --band-ink: #FFD66B; --band-card: rgba(255,255,255,.06); --band-line: rgba(255,214,107,.22);
     --soft: #181c36; --card: #1a1e3a; --chip: #232849;
-    --hot: #FF7158; --on-hot: #1E2340; --sky: #7DA9FF; --on-sky: #12152B;
+    --hot: #FF7158; --on-hot: #1E2340; --sky: #7DA9FF; --on-sky: #12152B; --leaf: #6FD49A; --plum: #C3A0FF;
     --grey: #6f7593; --grey-bg: #262b4c; --foot: #0b0d1d; --foot-ink: #f2f0e9; --foot-muted: #a8adc6;
     color-scheme: dark;
   }
@@ -31,7 +31,7 @@
   --bg: #12152B; --ink: #F2F0E9; --muted: #aab0c8; --line: #2c3255;
   --band: #23284B; --band-ink: #FFD66B; --band-card: rgba(255,255,255,.06); --band-line: rgba(255,214,107,.22);
   --soft: #181c36; --card: #1a1e3a; --chip: #232849;
-  --hot: #FF7158; --on-hot: #1E2340; --sky: #7DA9FF; --on-sky: #12152B;
+  --hot: #FF7158; --on-hot: #1E2340; --sky: #7DA9FF; --on-sky: #12152B; --leaf: #6FD49A; --plum: #C3A0FF;
   --grey: #6f7593; --grey-bg: #262b4c; --foot: #0b0d1d; --foot-ink: #f2f0e9; --foot-muted: #a8adc6;
   color-scheme: dark;
 }
@@ -232,6 +232,35 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .vc dd { margin: 0; overflow-wrap: anywhere; }
 .vb { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
 .vb .btn { min-height: 40px; font-size: 14px; padding: 6px 12px; }
+/* 周邊場館地圖：場館（依種類上色、附編號）與捷運車站；路線用淡淡的路線色 */
+#vmap:empty { display: none; }
+.vmap { margin: 4px 0 16px; background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; }
+.vmap svg { display: block; width: 100%; height: auto; font-family: var(--text); }
+.vmap .ln path { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: .6; }
+.vmap .st circle { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.vmap .st .x { stroke-width: 2.2; }
+.vmap .stl text { fill: var(--muted); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.vmap .vl text { fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 3.5px; stroke-linejoin: round; }
+.vmap .stl text { font-size: 11px; }
+.vmap .vl text { font-size: 12px; }
+@media (min-width: 600px) { .vmap .stl text { font-size: 12px; } .vmap .vl text { font-size: 13px; } }
+.vmap .mk { cursor: pointer; outline: none; }
+.vmap .mk circle { stroke: var(--card); stroke-width: 2; }
+.vmap .mk:hover circle, .vmap .mk:focus-visible circle { stroke: var(--ink); stroke-width: 3; }
+.vmap .mk text { fill: var(--on-hot); font-size: 12px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.vmap .c-pub circle, .vlegend .c-pub, .vno.c-pub { fill: var(--hot); background: var(--hot); }
+.vmap .c-other circle, .vlegend .c-other, .vno.c-other { fill: var(--leaf); background: var(--leaf); }
+.vmap .c-lib circle, .vlegend .c-lib, .vno.c-lib { fill: var(--sky); background: var(--sky); }
+.vmap .c-paid circle, .vlegend .c-paid, .vno.c-paid { fill: var(--plum); background: var(--plum); }
+.vmap figcaption { display: grid; gap: 4px; padding: 10px 14px 12px; border-top: 1.5px solid var(--line); font-size: 13px; line-height: 1.5; color: var(--muted); }
+.vlegend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink); font-weight: 700; }
+.vlegend i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; }
+.vlegend .stn { width: 9px; height: 9px; border: 1.5px solid var(--ink); background: var(--card); }
+/* 卡片上的地圖編號 */
+.vno { display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-right: 8px; padding: 0 6px; border-radius: 999px; color: var(--on-hot); font-size: 14px; font-weight: 700; vertical-align: 2px; font-variant-numeric: tabular-nums; }
+.vc.flash { animation: vflash 1.8s ease-out; }
+@keyframes vflash { from { box-shadow: 0 0 0 4px var(--sky); } to { box-shadow: 0 0 0 4px transparent; } }
+@media (prefers-reduced-motion: reduce) { .vc.flash { animation: none; outline: 3px solid var(--sky); } }
 
 /* ---------- 展覽、藝術館 ---------- */
 .x-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
@@ -299,7 +328,14 @@ html:not([data-tab=paid]) .paid-only { display: none; }
   .results-head, .active, .list, .more-row { order: 3; }
   .results-head { margin: 12px 0 0; }
   .cl-panel { order: 4; }
-  .vside { order: -1; }
+  /* 手機與平板：周邊場館的標題與地圖在最上面，接著近期休館，再來是各館卡片 */
+  .vcol { display: contents; }
+  .vgrid .results-head { order: 1; margin: 0; }
+  .vgrid #vmap { order: 2; }
+  .vgrid .vside { order: 3; }
+  .vgrid #venues { order: 4; }
+  .vgrid .more-row { order: 5; }
+  .vmap { margin: 0; }
 }
 @media (max-width: 720px) {
   /* 四個分頁排成兩列，「親子館與圖書館」的右邊是「自費場館」 */
