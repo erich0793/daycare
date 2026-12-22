@@ -88,6 +88,33 @@ class BuildTests(unittest.TestCase):
         self.assertTrue(all(v.get("near") for v in venues["venues"]), "every venue is near some location")
         self.assertEqual([loc["id"] for loc in venues["locations"]], [loc["id"] for loc in LOCATIONS])
 
+    def test_open_days_and_holidays(self):
+        """場館資訊的「今天／明天開放」：每週開放日、國定假日（辦公日曆表）與推算出的休館日。"""
+        self.assertEqual(run_build(self.out), 0)
+        venues = self.load("venues.json")
+        self.assertEqual(venues["holidays"], [{"date": "2026-12-25", "name": "行憲紀念日"},
+                                              {"date": "2027-01-01", "name": "中華民國開國紀念日"}], "60 天內")
+        status = self.load("events.json")["sources"]["holidays"]
+        self.assertTrue(status["ok"])
+        self.assertEqual(status["count"], 11, "120 天內的國定假日（含春節與補假）")
+        by_id = {v["id"]: v for v in venues["venues"]}
+        taipei = by_id["tp-1020"]  # 臺北市親子館：週一及國定假日休館
+        self.assertEqual((taipei["openDays"], taipei["onHolidays"]), ([0, 2, 3, 4, 5, 6], "closed"))
+        self.assertIn({"date": "2026-12-25", "text": "行憲紀念日休館"}, taipei["closures"])
+        self.assertNotIn("openDays", by_id["lb-tp-764e9ba0"], "圖書館沒有開放時間：網站顯示請查官網")
+        expo = {v["id"]: v for v in self.load("exhibitions.json")["venues"]}
+        self.assertEqual(expo["tfam"]["onHolidays"], "weekly")
+        self.assertIn({"date": "2026-12-07", "text": "每月第一個週一休館"}, expo["xinban"]["closures"])
+        self.assertEqual((expo["tmofa-kids"]["parent"], expo["tmofa-kids"]["tab"]), ("tmofa", "art"))
+
+        # 辦公日曆表讀取失敗：沿用上次的國定假日，國定假日休館的館照樣標出休館日
+        self.assertEqual(run_build(self.out, fail=("data.ntpc.gov.tw",)), 0)
+        venues = self.load("venues.json")
+        self.assertEqual(len(venues["holidays"]), 2)
+        self.assertFalse(self.load("events.json")["sources"]["holidays"]["ok"])
+        taipei = next(v for v in venues["venues"] if v["id"] == "tp-1020")
+        self.assertIn({"date": "2027-01-01", "text": "中華民國開國紀念日休館"}, taipei["closures"])
+
     def test_taichung_venues(self):
         # 補充清單用固定的測試資料，不受設定檔內容影響
         cfg = json.loads(json.dumps(CONFIG))
@@ -466,7 +493,7 @@ class BuildTests(unittest.TestCase):
                       "songshanculturalpark.org", "cksmh.gov.tw", "ntsec.gov.tw", "library.ntpc.gov.tw",
                       "data.taipei", "newdatacenter.taichung.gov.tw", "tmofa.tycg.gov.tw", "ntmofa.gov.tw",
                       "tcam.museum", "nmns.edu.tw", "tnam.museum", "nmth.gov.tw", "www.ncfm.gov.tw",
-                      "toybank.ntpc.gov.tw", "www.culture.ntpc.gov.tw")
+                      "toybank.ntpc.gov.tw", "www.culture.ntpc.gov.tw", "data.ntpc.gov.tw")
         self.assertEqual(run_build(self.out, fail=everything), 2)
         self.assertEqual(run_build(self.out, "--sources", "ex-tfam", fail=("www.tfam.museum",)), 2,
                          "every selected source failed")

@@ -8,6 +8,10 @@ retries, nothing from it is listed and the page shows its notice instead
 
 新北親子館的入館時段（kind=space，數量多、網頁預設不顯示）另存 spaces.json，
 網頁勾選「新北入館時段」時才下載；各館 7 天內可預約的時段數則先算好放在 venues.json（openSlots）。
+
+「場館資訊」的「今天／明天開放」：各館的每週開放日、國定假日的開放方式與推算出的休館日
+（opendays.annotate），以及辦公日曆表的國定假日（venues.json 的 holidays）；
+展覽分頁的場館卡片寫在 exhibitions.json 的 venues。
 """
 from __future__ import annotations
 
@@ -17,7 +21,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from . import culture, exhibitions, friendly, hsinyi, library, ncfm, newtaipei, taichung, taipei, toybank
+from . import culture, exhibitions, friendly, hsinyi, library, ncfm, newtaipei, opendays, taichung, taipei, toybank
 from .common import Fetcher, nearby, now_tw, today_tw
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +37,7 @@ SOURCE_LABELS = {
     "culture": "文化部藝文活動開放資料（親子展演）",
     "lib-ntpc": "新北市立圖書館（活動報名網、說故事公告）",
     "lib-tpml": "臺北市立圖書館（每月藝文活動表）",
+    "holidays": "新北市資料開放平台（政府行政機關辦公日曆表，判斷國定假日）",
 }
 LIBRARY_SCRAPERS = {"lib-ntpc": ("ntpc", library.scrape_ntpc), "lib-tpml": ("tpml", library.scrape_tpml)}
 
@@ -48,14 +53,28 @@ def load_json(path: Path) -> dict:
         return {}
 
 
+def _compact(r: dict) -> dict:
+    return {k: v for k, v in r.items() if v is not None and v is not False and v != []}
+
+
+def _record_lines(key: str, rows: list[dict]) -> str:
+    body = ",\n".join("    " + json.dumps(_compact(r), ensure_ascii=False, sort_keys=True) for r in rows)
+    return f'  "{key}": [\n{body}\n  ]'
+
+
 def dump_lines(obj: dict, list_key: str) -> str:
-    """Pretty header, one record per line for the big list (diff friendly)."""
-    head = {k: v for k, v in obj.items() if k != list_key}
-    text = json.dumps(head, ensure_ascii=False, indent=2)
-    rows = [{k: v for k, v in r.items() if v is not None and v is not False and v != []}
-            for r in obj.get(list_key) or []]
-    body = ",\n".join("    " + json.dumps(r, ensure_ascii=False, sort_keys=True) for r in rows)
-    return text[:-2] + f',\n  "{list_key}": [\n{body}\n  ]\n}}\n'
+    """Pretty header, one record per line for the big list and other lists of records (diff friendly)."""
+    parts = []
+    for k, v in obj.items():
+        if k == list_key:
+            continue
+        if isinstance(v, list) and v and all(isinstance(r, dict) for r in v):
+            parts.append(_record_lines(k, v))
+        else:
+            parts.append(f"  {json.dumps(k, ensure_ascii=False)}: "
+                         + json.dumps(v, ensure_ascii=False, indent=2).replace("\n", "\n  "))
+    parts.append(_record_lines(list_key, obj.get(list_key) or []))
+    return "{\n" + ",\n".join(parts) + "\n}\n"
 
 
 def previous_events(out_dir: Path) -> dict:
@@ -337,7 +356,25 @@ def run(args) -> int:
             ev.failed(src, str(exc))
             lib_venues.extend(previous)
 
-    # --- 展覽、藝術館 -------------------------------------------------------------
+    # --- 國定假日（政府行政機關辦公日曆表）：場館資訊的「今天／明天開放」與國定假日休館 ------------
+    hcfg = cfg.get("holidays") or {}
+    hol_end = today + timedelta(days=int(hcfg.get("days", 120)))
+    holidays = [h for h in prev_venues.get("holidays") or []  # 讀取失敗時沿用上次的資料
+                if today.isoformat() <= h.get("date", "") <= hol_end.isoformat()]
+    if "holidays" in selected and hcfg:
+        log("國定假日（辦公日曆表）…")
+        try:
+            holidays = opendays.fetch_holidays(fx, hcfg, today, hol_end, log)
+            ev.succeeded("holidays", [])
+        except Exception as exc:  # noqa: BLE001
+            log(f"  ! 辦公日曆表失敗：{exc}")
+            failed.append("holidays")
+            ev.failed("holidays", str(exc))
+    else:
+        ev.skipped("holidays")
+    ev.status["holidays"]["count"] = len(holidays)  # 這個來源以天數計
+
+    # --- 展覽、美術館 -------------------------------------------------------------
     expo_horizon = today + timedelta(days=xcfg.get("horizonDays", 180))
     ex = Sources(load_json(out_dir / "exhibitions.json"), "exhibitions", expo_labels,
                  lambda e: (e.get("end") or "9999-12-31") >= today.isoformat(), stamp)
@@ -385,6 +422,9 @@ def run(args) -> int:
         v.pop("distances", None)
         v["near"] = public_near(v.get("near"), order)
     venues.sort(key=lambda v: (VENUE_ORDER.get(v.get("type"), 0), v["id"]))
+    for v in venues:  # 每週開放日、國定假日的開放方式與推算出的休館日
+        opendays.annotate(v, holidays, today, hol_end)
+    expo_venues = [opendays.annotate(v, holidays, today, hol_end) for v in exhibitions.venue_cards(xcfg)]
 
     unique: dict[str, dict] = {}
     for e in ev.records:
@@ -414,12 +454,15 @@ def run(args) -> int:
         "horizon": space_horizon.isoformat(),
         "events": spaces,
     }
-    venues_doc = {"generatedAt": stamp, "locations": public_locations(locations), "venues": venues}
+    soon = (today + timedelta(days=60)).isoformat()
+    venues_doc = {"generatedAt": stamp, "locations": public_locations(locations),
+                  "holidays": [h for h in holidays if h["date"] <= soon], "venues": venues}
     expo_doc = {
         "generatedAt": stamp,
         "today": today.isoformat(),
         "horizon": expo_horizon.isoformat(),
         "sources": ex.status,
+        "venues": expo_venues,
         "exhibitions": expo_list,
     }
 
@@ -450,7 +493,7 @@ def main(argv=None) -> int:
     p.add_argument("--config", default=str(ROOT / "config" / "sites.json"))
     p.add_argument("--out", default=str(ROOT / "docs" / "data"))
     p.add_argument("--sources", default="",
-                   help="逗號分隔的來源：taipei,friendly,ntpc,hsinyi,tc,ncfm,toybank,culture,lib-ntpc,lib-tpml 與展覽 "
+                   help="逗號分隔的來源：taipei,friendly,ntpc,hsinyi,tc,ncfm,toybank,culture,lib-ntpc,lib-tpml,holidays 與展覽 "
                         "ex-culture,ex-tfam,ex-ntcam,ex-juming,ex-xinban,ex-huashan,ex-songshan,ex-cksmh,ex-ntsec,"
                         "ex-tmofa,ex-ntmofa,ex-tcam,ex-nmns,ex-tnam,ex-nmth；events、exhibitions 代表整組（預設全部）")
     p.add_argument("--delay", type=float, default=0.6, help="同一主機兩次請求的最小間隔秒數")

@@ -169,6 +169,9 @@ class FakeFetcher:
             if url.endswith("sid=0Q259537004679660023"):
                 return fixture("expo_xinban_preview.html")
             raise AssertionError(f"only 展覽資訊 announcements should be read: {url}")
+        # 政府行政機關辦公日曆表（新北市資料開放平台，依日期分頁；樣本只有一頁）
+        if "data.ntpc.gov.tw/api/datasets/308DCD75-6434-45BC-A95F-584DA4FED251/json" in url:
+            return fixture("holidays.json") if "page=0&" in url else "[]"
         # 臺北市立圖書館
         if "data.taipei/api/dataset/43772803-6504-469c-894d-35904342a53b/" in url:
             return fixture("lib_tpml_branches.csv")

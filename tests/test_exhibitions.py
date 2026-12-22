@@ -1,4 +1,4 @@
-"""展覽／藝術館（臺北、新北、桃園、臺中、臺南）：解析、親子判斷、去除重複（tests/fixtures/expo_* 為官網資料的精簡樣本）。"""
+"""展覽／美術館（臺北、新北、桃園、臺中、臺南）：解析、親子判斷、去除重複（tests/fixtures/expo_* 為官網資料的精簡樣本）。"""
 from __future__ import annotations
 
 import json
