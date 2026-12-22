@@ -42,6 +42,7 @@
   const WD = ['日', '一', '二', '三', '四', '五', '六'];
   const PAGE = 40;  // 活動列表一次顯示的場數，其餘按「再顯示」
   const STORE = 'daycare-filters-v1';
+  const FAV_STORE = 'daycare-favs-v1';  // 收藏的活動 { 活動代號: 日期 }：只存在這台裝置的瀏覽器（index.html 的 <head> 也會讀）
   const ALERTS_H = 'daycare-alerts-h';  // 上次來源提醒的高度（index.html 的 <head> 也會讀）
   let alertsHeight = -1;
   const STRIP_DOTS = 'daycare-strip';  // 上次日期列活動最多那天的圓點數（index.html 的空白日期格會讀）
@@ -57,7 +58,7 @@
   const KINDS = ['activity', 'course', 'show', 'library', 'adult', 'space'];
   const OLD_KINDS = ['activity', 'course', 'show', 'adult', 'space'];
   /* spaceSet：使用者自己勾選或取消過「新北免費入館時段」；沒有的話依孩子年齡決定（見 autoSpace） */
-  const DEFAULTS = { view: 'events', loc: 'all', range: '30', groups: ['avail', 'upcoming', 'full'], kinds: ['activity', 'course', 'show', 'library', 'adult'], kindsKnown: KINDS, spaceSet: false, birth: '', q: '', free: false, day: '', venue: '', xcity: '', xall: false, xq: '', xvenue: '' };
+  const DEFAULTS = { view: 'events', loc: 'all', range: '30', groups: ['avail', 'upcoming', 'full'], kinds: ['activity', 'course', 'show', 'library', 'adult'], kindsKnown: KINDS, spaceSet: false, birth: '', q: '', free: false, day: '', venue: '', xcity: '', xall: false, xq: '', xvenue: '', fav: false };
   /* 孩子未滿這個月齡時，預設顯示新北親子館的免費入館時段（自由玩） */
   const BABY_MONTHS = 36;
   /* 篩選條件的名稱（「已套用 N 項」與列表上方可清除的條件按鈕用） */
@@ -70,8 +71,10 @@
   const isAct = v => v === 'events' || v === 'paid';
   /* 每個分頁都有「活動排程」（展覽分頁為「展覽排程」）與「場館資訊」；名稱要和 index.html 的切換列佔位一致 */
   const SUBS = [{ id: 'list', name: '活動排程', expo: '展覽排程' }, { id: 'venues', name: '場館資訊' }];
-  /* 活動分頁的網址：#板橋、#paid/板橋，場館資訊再加 /venues（地點用 id） */
-  const actHash = (view = S.view, loc = S.loc, sub = S.sub) => `${view === 'paid' ? 'paid/' : ''}${loc}${sub === 'venues' ? '/venues' : ''}`;
+  /* 活動分頁的網址：#板橋、#paid/板橋，場館資訊再加 /venues（地點用 id）；只看某天或本週末時再加 ?day=2026-12-25（本週末為 ?day=we），
+     網址可以加入書籤或傳給家人 */
+  const actHash = (view = S.view, loc = S.loc, sub = S.sub, day = S.day) =>
+    `${view === 'paid' ? 'paid/' : ''}${loc}${sub === 'venues' ? '/venues' : ''}${day ? `?day=${day}` : ''}`;
   const viewName = id => (VIEWS.find(v => v.id === id) || VIEWS[0]).name;
   const paidView = (view = S.view) => view === 'paid';
   /* 這些來源的活動在「自費場館」分頁，更新失敗時只在那個分頁提醒；其餘活動來源屬於「親子館與圖書館」 */
@@ -123,7 +126,7 @@
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
     // 關鍵字不記住：下次打開時不會因為上次的關鍵字而只剩幾場（甚至 0 場）
-    const st = { ...DEFAULTS, ...saved, day: '', venue: '', xvenue: '', q: '', xq: '' };
+    const st = { ...DEFAULTS, ...saved, day: '', venue: '', xvenue: '', q: '', xq: '', fav: false };
     delete st.dist;  // 舊版的「距離」篩選已移除
     for (const k of ['groups', 'kinds']) if (!Array.isArray(st[k])) st[k] = DEFAULTS[k].slice();
     // 之前儲存的設定沒看過的類型（例如新加入的圖書館活動）依預設勾選；使用者取消勾選過的類型維持不變
@@ -141,13 +144,14 @@
     return st;
   }
   function saveState() {
-    const { day, venue, sub, xvenue, q, xq, ...keep } = S;
+    const { day, venue, sub, xvenue, q, xq, fav, ...keep } = S;
     try { localStorage.setItem(STORE, JSON.stringify(keep)); } catch (e) { /* storage unavailable */ }
   }
 
   let S = loadState();
   let D = null;
   let NOW = twNow();
+  let FAV = loadFavs();
   let END = '';
   let Q = [];
   let XQ = [];
@@ -240,6 +244,10 @@
   function addSpaces(doc) {
     D.events = mergeEvents(D.events, ((doc && doc.events) || []).map(x => prepEvent(x, D.venueById)));
     D.spaces = 'ok';
+    // 全部資料都讀到了：收藏裡已不在資料中的活動（例如官網已移除）不再保留，下次不必為了找它再讀取入館時段
+    let gone = false;
+    for (const id of [...FAV.keys()]) if (!eventById(id)) { FAV.delete(id); gone = true; }
+    if (gone) saveFavs();
   }
   /* 勾選「新北入館時段」時才讀取；讀到後重新顯示 */
   function ensureSpaces() {
@@ -359,6 +367,8 @@
     if (x.paid !== paidView(view)) return false;
     if (x.date < NOW.date) return false;
     if (!past && isPast(x)) return false;
+    // 只看收藏：不套用地點、場館、狀態、類型、年齡、關鍵字與期間；只看某天、本週末照樣套用
+    if (S.fav) return FAV.has(x.id) && (!day || !S.day || dayHit(x.date));
     if (day) {
       if (S.day) { if (!dayHit(x.date)) return false; } else if (x.date > END) return false;
     }
@@ -388,7 +398,8 @@
     END = S.range === 'all' ? '9999-12-31' : addDays(NOW.date, Number(S.range) - 1);
     Q = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     XQ = S.xq.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (S.kinds.includes('space')) ensureSpaces();
+    // 有收藏的活動不在目前的資料裡時（例如收藏了新北免費入館時段、之後取消勾選），也讀取入館時段
+    if (S.kinds.includes('space') || (D.spaces === 'none' && [...FAV.keys()].some(id => !eventById(id)))) ensureSpaces();
     regroup();
     current = D.events.filter(x => matches(x));
     pastToday = S.day && !dayHit(NOW.date) ? [] : D.events.filter(x => isPast(x) && matches(x, { past: true }));
@@ -424,10 +435,21 @@
       renderClosures();
       renderVenues();
     }
+    renderFavBtn();
     restoreFocus(spot);
     saveState();
+    syncHash();
   }
 
+  /* 網址記住「只看某天」（用 replaceState，不新增瀏覽紀錄）。原本的網址沒有地點時只加 ?day=，不把記住的地點寫進網址 */
+  function syncHash() {
+    if (!isAct(S.view)) return;
+    const raw = location.hash.slice(1);
+    const path = raw.split('?')[0];
+    const want = (path ? actHash(S.view, S.loc, S.sub, '') : '') + (S.day ? `?day=${S.day}` : '');
+    if (want === raw) return;
+    history.replaceState(history.state, '', want ? `#${want}` : location.pathname + location.search);
+  }
   /* 重新畫日期、地點、分頁與切換列（整列換掉）時，鍵盤焦點留在同一個位置的按鈕上，不會跳回頁首 */
   const KEEP_FOCUS = ['strip', 'locs', 'views', 'seg'];
   function focusSpot() {
@@ -576,6 +598,11 @@
      篩選條件標題的「已套用 N 項」與列表上方可一鍵清除的條件按鈕共用 */
   function appliedFilters() {
     const out = [];
+    if (S.fav) {  // 只看收藏時不套用其他條件（日期除外），只列出這兩項
+      out.push({ key: 'fav', text: '只看收藏' });
+      if (S.day) out.push({ key: 'day', text: S.day === 'we' ? `只看本週末 ${weekendText()}` : `只看 ${md(S.day)}（${wd(S.day)}）` });
+      return out;
+    }
     if (S.day === 'we') out.push({ key: 'day', text: `只看本週末 ${weekendText()}` });
     else if (S.day) out.push({ key: 'day', text: `只看 ${md(S.day)}（${wd(S.day)}）` });
     else if (S.range !== DEFAULTS.range && RANGE_NAMES[S.range]) out.push({ key: 'range', text: RANGE_NAMES[S.range] });
@@ -681,7 +708,7 @@
     // 每個和預設不同的條件都是一個按鈕，按一下清除；兩項以上（不算生日）時另有「重設篩選」
     const applied = appliedFilters();
     const chips = applied.map(f => `<button type="button" data-clear="${f.key}" aria-label="清除：${esc(f.text)}">${esc(f.text)} ✕</button>`);
-    if (!S.birth && current.length) {
+    if (!S.birth && !S.fav && current.length) {
       // 有活動時，篩選條件收合（手機預設收合）就提示可以填孩子生日；篩選條件打開時由 CSS 隱藏
       chips.push('<button type="button" class="ask" data-ask="birth">＋ 填孩子生日，只看適合年齡的活動</button>');
     }
@@ -689,7 +716,7 @@
     $('#active').innerHTML = chips.join('');
     const c = { avail: 0, upcoming: 0, full: 0, ended: 0 };
     for (const x of current) c[x.g]++;
-    const parts = [`共 ${num(current.length)} 場`];
+    const parts = [`${S.fav ? '收藏' : '共'} ${num(current.length)} 場`];
     if (c.avail) parts.push(`可報名 ${num(c.avail)}`);
     if (c.upcoming) parts.push(`尚未開放 ${num(c.upcoming)}`);
     if (c.full) parts.push(`額滿 ${num(c.full)}`);
@@ -729,8 +756,12 @@
     if (x.status === 'phone' && x.ven && x.ven.phone) rows.push(['電話', x.ven.phone]);
     if (regOpened(x)) rows.push(['提醒', `本站上次更新（${fmtStamp(D.generatedAt)}）時尚未開放報名，現在已過開放時間；是否還有名額請以官網為準`]);
     if (x.stale) rows.push(['提醒', '此來源本次更新失敗，以下為上次成功取得的資料']);
-    if (!rows.length && !x.desc) return '';
-    return `<details><summary>詳情</summary><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${k === '電話' ? telHTML(v) : esc(v)}</dd>`).join('')}</dl>${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</details>`;
+    // 場館的嬰幼兒設施（官方資料寫明的哺乳室、尿布台、寶寶區等，詳細說明在場館資訊的卡片）
+    const fac = x.ven ? facNames(x.ven) : [];
+    if (fac.length) rows.push(['嬰幼兒設施', `${fac.join('、')}（說明與來源見場館資訊）`]);
+    // 加入行事曆、LINE 分享等按鈕在打開「詳情」時才產生（見 fillActs），列表不會因為每場都有按鈕而變大
+    return `<details><summary>詳情・行事曆・分享</summary>${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${k === '電話' ? telHTML(v) : esc(v)}</dd>`).join('')}</dl>` : ''}` +
+      `${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}<div class="acts" data-id="${esc(x.id)}"></div></details>`;
   }
 
   function row(x) {
@@ -745,6 +776,7 @@
     const url = safeUrl(x.url || (x.ven && x.ven.booking) || '');
     const pillAlt = x.g === 'avail' && x.status !== 'open' ? ' alt' : '';
     const pill = `${esc(statusText(x))}${opened ? '<small>（以官網為準）</small>' : ''}`;
+    const fav = FAV.has(x.id);
     return `<article class="ev g-${x.g}${isPast(x) ? ' past' : ''}${x.status === 'cancelled' ? ' cx' : ''}">` +
       `<p class="tm"><b>${esc(x.start || '全天')}</b>${x.end ? `<span>至 ${esc(x.end)}</span>` : ''}</p>` +
       `<div class="bd"><h4>${esc(x.title)}</h4>` +
@@ -752,7 +784,8 @@
       `<p class="tg">${noAge ? '<span class="na">未註明年齡</span>' : ''}${tags.map(t => `<span>${esc(t)}</span>`).join('')}${x.stale ? '<span class="stale">上次資料</span>' : ''}</p>` +
       `${detail(x)}</div>` +
       `<div class="st"><span class="pill p-${x.g}${pillAlt}">${pill}</span>` +
-      `${url ? `<a class="btn go" href="${esc(url)}" target="_blank" rel="noopener">${goLabel(x)}</a>` : ''}</div></article>`;
+      `${url ? `<a class="btn go" href="${esc(url)}" target="_blank" rel="noopener">${goLabel(x)}</a>` : ''}` +
+      `<button type="button" class="fav${fav ? ' on' : ''}" data-fav="${esc(x.id)}" aria-pressed="${fav}" aria-label="${esc(`收藏「${x.title}」`)}" title="${fav ? FAV_ON : FAV_OFF}">${STAR}</button></div></article>`;
   }
 
   function dayHead(d) {
@@ -783,6 +816,11 @@
   }
   function emptyText() {
     const venues = `<a href="#${esc(actHash(S.view, S.loc, 'venues'))}">場館資訊</a>`;
+    if (S.fav) {
+      const other = favCount(paidView() ? 'events' : 'paid');
+      const elsewhere = other ? `另有 ${num(other)} 場收藏在「${viewName(paidView() ? 'events' : 'paid')}」分頁。` : '';
+      return `<p class="empty">${S.day ? '這一天沒有收藏的活動。' : '這個分頁還沒有收藏的活動。'}${elsewhere}在活動右側點 ☆ 就能收藏，收藏只存在這台裝置的瀏覽器。</p>`;
+    }
     if (S.day === NOW.date && pastToday.length) return `<p class="empty">今天其餘的場次都已結束，可以點上方的日期改看其他天。</p>`;
     // 這個地點完全沒有活動資料（例如臺中市區：各館的活動公布在官網或粉專，本站無法自動讀取）
     if (!S.venue && !D.events.some(x => x.paid === paidView() && nearHit(x.near) && x.date >= NOW.date)) {
@@ -896,12 +934,14 @@
     return r.vens.length > 4 ? `${html} 等 ${r.vens.length} 館` : html;
   }
 
+  let remindList = [];  // 畫面上的報名提醒（「＋加入行事曆」按鈕用）
   function renderReminders() {
     const list = reminders();
+    remindList = list;
     // 先顯示幾項：手機 2 項、平板 3 項、電腦 6 項（手機上報名提醒在活動列表前面，太長會把列表往下推）
     const base = phone.matches ? 2 : narrow.matches ? 3 : 6;
     const limit = showAllReminders ? list.length : base;
-    $('#remind').innerHTML = list.length ? list.slice(0, limit).map(r => {
+    $('#remind').innerHTML = list.length ? list.slice(0, limit).map((r, i) => {
       const rel = diffDays(NOW.date, r.date);
       const evs = r.events;
       const sample = evs.length ? `已公告 ${num(evs.length)} 場，例如「${evs[0].title}」` : '';
@@ -911,9 +951,14 @@
       const label = t
         ? `<a class="rl" href="${esc(t.url)}" target="_blank" rel="noopener" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(r.label)}</a>`
         : `<span>${esc(r.label)}</span>`;
+      // 「＋加入行事曆」：Android 開啟 Google 日曆，其他裝置下載行事曆檔（.ics），報名時間前 10 分鐘提醒
+      const what = `${md(r.date)}${r.time ? ` ${r.time}` : ''}的${r.label}`;
+      const cal = ANDROID
+        ? `<a class="rcal" href="${esc(gcalUrl(remindEvent(r)))}" target="_blank" rel="noopener" aria-label="${esc(`把${what}加入 Google 日曆`)}">＋加入行事曆</a>`
+        : `<button type="button" class="rcal" data-rcal="${i}" aria-label="${esc(`把${what}加入行事曆`)}">＋加入行事曆</button>`;
       return `<li class="rm"><p class="rd"><b>${md(r.date)}</b><small>星期${wd(r.date)}</small></p><div>` +
         `<p class="rt">${r.time ? `<time>${esc(r.time)}</time>` : ''}${label}<span class="rel${rel <= 1 ? ' soon' : ''}">${relText(r.date)}</span></p>` +
-        `<p class="rv">${esc(r.city ? r.city + '：' : '')}${remindVenues(r)}</p>${sample ? `<p class="re">${esc(sample)}</p>` : ''}</div></li>`;
+        `<p class="rv">${esc(r.city ? r.city + '：' : '')}${remindVenues(r)}</p>${sample ? `<p class="re">${esc(sample)}</p>` : ''}<p class="rx">${cal}</p></div></li>`;
     }).join('') : '<li class="empty">未來 5 週沒有已知的報名時間。</li>';
     const btn = $('#rm-more');
     btn.hidden = list.length <= base;
@@ -922,6 +967,195 @@
     const nx = $('#next');
     nx.textContent = next ? `下一波報名：${md(next.date)}（${wd(next.date)}）${next.time || ''} ${nameList(next.venues)}` : '';
     nx.title = nx.textContent;  // 寬度不夠時以「…」截斷，滑鼠移上去可看完整內容
+  }
+
+  /* ---------- 收藏、加入行事曆與分享 ----------
+     收藏只存在這台裝置的瀏覽器（localStorage），不會傳到任何地方；行事曆檔（.ics）、Google 日曆與 LINE 的連結都在瀏覽器裡產生，
+     只有按下按鈕時才會下載檔案或開啟 Google 日曆、LINE。分享的網址不含地點（只有網站首頁） */
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.3l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8z"/></svg>';
+  const FAV_ON = '已收藏（再按一次取消）', FAV_OFF = '收藏';
+  const ANDROID = /Android/i.test(navigator.userAgent);
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const SITE = location.origin + location.pathname;
+  function loadFavs() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(FAV_STORE) || '{}') || {}; } catch (e) { saved = {}; }
+    // 日期已過的收藏不再保留
+    return new Map(Object.entries(saved).filter(([id, d]) => id && typeof d === 'string' && d >= NOW.date));
+  }
+  function saveFavs() {
+    try { localStorage.setItem(FAV_STORE, JSON.stringify(Object.fromEntries(FAV))); } catch (e) { /* 無法使用 localStorage */ }
+  }
+  const eventById = id => D.events.find(x => x.id === id);
+  /* 某個分頁還沒結束的收藏場數 */
+  const favCount = view => D.events.filter(x => FAV.has(x.id) && x.paid === paidView(view) && x.date >= NOW.date && !isPast(x)).length;
+  function renderFavBtn() {
+    const b = $('#favs');
+    b.querySelector('small').textContent = num(favCount('events') + favCount('paid'));  // 還沒結束、資料裡仍有的收藏
+    b.setAttribute('aria-pressed', String(!!S.fav));
+    b.classList.toggle('on', !!S.fav);
+  }
+  function toggleFav(id) {
+    const x = eventById(id);
+    const on = !FAV.has(id);
+    if (on && !x) return;
+    if (on) FAV.set(id, x.date); else FAV.delete(id);
+    saveFavs();
+    for (const b of $$('#list [data-fav]')) {
+      if (b.dataset.fav !== id) continue;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.title = on ? FAV_ON : FAV_OFF;
+    }
+    renderFavBtn();
+    toast(!on ? '已取消收藏。' : FAV.size === 1 ? '已收藏（只存在這台裝置）。按上方的「收藏」可以只看收藏的活動。' : '已收藏。');
+  }
+
+  /* 臺灣時間（UTC+8，沒有日光節約時間）→ 行事曆用的 UTC 時間，例如 2026-12-25 10:00 → 20261225T020000Z */
+  function utcStamp(date, time) {
+    const [y, m, d] = ymd(date), [hh, mm] = time.split(':').map(Number);
+    return new Date(Date.UTC(y, m - 1, d, hh - 8, mm)).toISOString().replace(/\.\d+/, '').replace(/[-:]/g, '');
+  }
+  const addMinutes = (time, n) => {
+    const [hh, mm] = time.split(':').map(Number), t = Math.min(hh * 60 + mm + n, 23 * 60 + 59);
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  };
+  const endOf = ev => (ev.end && ev.end > ev.start ? ev.end : addMinutes(ev.start, 60));
+  const placeOf = x => (x.ven ? x.ven.name : (x.venueName || ''));
+  const addrOf = x => x.address || (x.ven && x.ven.address) || '';
+  const pageOf = x => safeUrl(x.url || (x.ven && x.ven.booking) || '');
+  /* 活動本身：前 1 小時提醒 */
+  function calEvent(x) {
+    const w = placeOf(x), a = addrOf(x), url = pageOf(x);
+    const desc = [w && a && !a.includes(w) ? `${w}（${a}）` : w || a, [x.ageText, x.feeText].filter(Boolean).join('｜'),
+      x.regStart || x.regEnd ? `報名期間：${fmtDT(x.regStart) || '—'} ～ ${fmtDT(x.regEnd) || '—'}` : '',
+      url ? `官方頁面：${url}` : '', '活動內容與時間以官網公告為準。'].filter(Boolean).join('\n');
+    return { uid: `${x.id}@daycare`, date: x.date, start: x.start || '', end: x.end || '', title: x.title,
+      where: [w, a].filter(Boolean).join(' '), desc, url, alarm: x.start ? '-PT1H' : '' };
+  }
+  /* 報名開始（還沒開放報名、而且知道開放時間的場次）：前 10 分鐘提醒 */
+  function regEvent(x) {
+    if (x.status !== 'upcoming' || !x.regStart || regOpened(x)) return null;
+    const date = x.regStart.slice(0, 10), time = x.regStart.slice(11, 16);
+    if (!/^\d{2}:\d{2}$/.test(time) || date < NOW.date) return null;
+    const url = pageOf(x);
+    const desc = [`活動：${md(x.date)}（${wd(x.date)}）${x.start ? ` ${x.start}` : ''} ${placeOf(x)}`, url ? `報名頁面：${url}` : '',
+      '名額有限，請準時報名；報名方式以官網公告為準。'].filter(Boolean).join('\n');
+    return { uid: `${x.id}-reg@daycare`, date, start: time, end: addMinutes(time, 15), title: `報名開始：${x.title}`,
+      where: placeOf(x), desc, url, alarm: '-PT10M' };
+  }
+  /* 報名提醒（可能是多館同一時間開放）：前 10 分鐘提醒 */
+  function remindEvent(r) {
+    const t = remindTarget(r);
+    const names = nameList(r.venues);
+    const desc = [r.events.length ? `已公告 ${r.events.length} 場，例如「${r.events[0].title}」` : '', t ? `官方頁面：${t.url}` : '',
+      '依各館公告的報名規則推算，以官網公告為準。'].filter(Boolean).join('\n');
+    let h = 0;
+    for (const c of `${r.label}|${r.venues.join('、')}`) h = (h * 31 + c.codePointAt(0)) >>> 0;
+    return { uid: `remind-${r.date}-${(r.time || 'day').replace(':', '')}-${h.toString(36)}@daycare`, date: r.date, start: r.time || '',
+      end: r.time ? addMinutes(r.time, 15) : '', title: `${r.label}：${names}`, where: names, desc, url: t ? t.url : '', alarm: r.time ? '-PT10M' : '' };
+  }
+  /* 行事曆檔（iCalendar）：特殊字元跳脫，每行最多 75 位元組（UTF-8），續行以空白開頭 */
+  const icsText = v => String(v || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  function icsFold(line) {
+    const out = [];
+    let cur = '', bytes = 0;
+    for (const ch of line) {
+      const cp = ch.codePointAt(0), b = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+      if (bytes + b > (out.length ? 74 : 75)) { out.push(cur); cur = ''; bytes = 0; }
+      cur += ch;
+      bytes += b;
+    }
+    out.push(cur);
+    return out.join('\r\n ');
+  }
+  function icsFile(evs) {
+    const now = new Date().toISOString().replace(/\.\d+/, '').replace(/[-:]/g, '');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//daycare//親子活動追蹤//ZH', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    for (const ev of evs) {
+      lines.push('BEGIN:VEVENT', `UID:${ev.uid}`, `DTSTAMP:${now}`);
+      if (ev.start) lines.push(`DTSTART:${utcStamp(ev.date, ev.start)}`, `DTEND:${utcStamp(ev.date, endOf(ev))}`);
+      else lines.push(`DTSTART;VALUE=DATE:${ev.date.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${addDays(ev.date, 1).replace(/-/g, '')}`);
+      lines.push(`SUMMARY:${icsText(ev.title)}`);
+      if (ev.where) lines.push(`LOCATION:${icsText(ev.where)}`);
+      if (ev.desc) lines.push(`DESCRIPTION:${icsText(ev.desc)}`);
+      if (ev.url) lines.push(`URL:${ev.url}`);
+      if (ev.alarm) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(ev.title)}`, `TRIGGER:${ev.alarm}`, 'END:VALARM');
+      lines.push('END:VEVENT');
+    }
+    lines.push('END:VCALENDAR');
+    return lines.map(icsFold).join('\r\n') + '\r\n';
+  }
+  function downloadIcs(evs) {
+    // 檔名只用英數字（例如 daycare-20261226-1000.ics）：部分瀏覽器遇到中文檔名會改成沒有副檔名的「download」
+    const ev = evs[0];
+    const name = `daycare-${ev.date.replace(/-/g, '')}${ev.start ? `-${ev.start.replace(':', '')}` : ''}.ics`;
+    const url = URL.createObjectURL(new Blob([icsFile(evs)], { type: 'text/calendar;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(IOS ? '已下載行事曆檔：請到 Safari 的「下載項目」點開檔案，再按「加入」。' : '已下載行事曆檔（.ics），打開檔案即可加入行事曆。');
+  }
+  /* Google 日曆的新增活動頁（Android 的「加入行事曆」使用） */
+  function gcalUrl(ev) {
+    const day = d => d.replace(/-/g, '');
+    const dates = ev.start ? `${utcStamp(ev.date, ev.start)}/${utcStamp(ev.date, endOf(ev))}` : `${day(ev.date)}/${day(addDays(ev.date, 1))}`;
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.title, dates, details: ev.desc, location: ev.where, ctz: 'Asia/Taipei' });
+    return `https://calendar.google.com/calendar/render?${q}`;
+  }
+  /* 分享的文字：活動名稱、時間、地點、年齡與費用、報名、官方頁面；網址只放網站首頁（不含地點） */
+  function shareText(x) {
+    const w = placeOf(x), a = addrOf(x), url = pageOf(x);
+    const reg = x.status === 'upcoming' && x.regStart && !regOpened(x) ? `報名：${fmtDT(x.regStart)} 開放` : `狀態：${statusText(x)}`;
+    return [`【親子活動】${x.title}`, `時間：${md(x.date)}（${wd(x.date)}）${x.start ? ` ${x.start}${x.end ? `–${x.end}` : ''}` : ''}`,
+      w || a ? `地點：${w}${a && !a.includes(w) ? `（${a}）` : ''}` : '', [x.ageText, x.feeText].filter(Boolean).join('｜'), reg,
+      url ? `官方頁面：${url}` : '', `（來自「親子活動追蹤」${SITE}）`].filter(Boolean).join('\n');
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* 改用舊的複製方式 */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+  async function shareEvent(x) {
+    const text = shareText(x);
+    if (navigator.share) {
+      try { await navigator.share({ title: x.title, text }); } catch (e) { /* 取消分享 */ }
+      return;
+    }
+    toast(await copyText(text) ? '已複製活動資訊，可以貼到 LINE 或訊息。' : '無法複製，請改用「LINE 分享」。');
+  }
+  /* 打開「詳情」時才產生的按鈕：加入行事曆（Android 開啟 Google 日曆，其他裝置下載 .ics）、報名開始提醒、LINE 分享、其他分享方式 */
+  function fillActs(box) {
+    const x = eventById(box.dataset.id);
+    if (!x) return;
+    const reg = regEvent(x);
+    const cal = (ev, label, what) => (ANDROID
+      ? `<a class="btn small" href="${esc(gcalUrl(ev))}" target="_blank" rel="noopener">${label}</a>`
+      : `<button type="button" class="btn small" data-ics="${esc(x.id)}" data-what="${what}">${label}</button>`);
+    const line = `https://line.me/R/share?text=${encodeURIComponent(shareText(x))}`;
+    box.innerHTML = cal(calEvent(x), '加入行事曆', 'event') + (reg ? cal(reg, `報名開始提醒（${fmtDT(x.regStart)}）`, 'reg') : '') +
+      `<a class="btn small line" href="${esc(line)}" target="_blank" rel="noopener">LINE 分享</a>` +
+      `<button type="button" class="btn small" data-share="${esc(x.id)}">${navigator.share ? '其他分享方式' : '複製活動資訊'}</button>`;
+  }
+  let toastTimer = 0;
+  function toast(text) {
+    const el = $('#toast');
+    el.textContent = text;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.classList.remove('on'); el.textContent = ''; }, 6000);
   }
 
   /* 休館原因改成白話，保留官方用語：「培力日」→「培力日休館（館方人員培訓）」、「換展日（上午）」→「換展日上午休館（更換館內布置）」 */
@@ -1024,10 +1258,11 @@
     return days;
   }
   /* 「哪天開放」：今天、明天、週六、週日與其他日期，選了日期後可再選上午、下午；以及館數摘要 */
-  function renderOpenBar(list) {
+  /* list：畫面上的場館（套用嬰幼兒設施篩選後）；all：篩選前的場館（決定要不要顯示這一區） */
+  function renderOpenBar(list, all = list) {
     const bar = $('#vopen');
-    bar.hidden = !list.length;
-    if (!list.length) return;
+    bar.hidden = !all.length;
+    if (!all.length) return;
     const focused = document.activeElement && document.activeElement.closest('#vopen [data-open], #vopen [data-half], #vopen #ob-date');
     const key = focused ? (focused.dataset.open ? `[data-open="${focused.dataset.open}"]` : focused.dataset.half != null ? `[data-half="${focused.dataset.half}"]` : '#ob-date') : '';
     const quick = openQuickDays();
@@ -1201,6 +1436,66 @@
     setTimeout(() => el.classList.remove('flash'), 1900);
   }
 
+  /* ---------- 嬰幼兒設施 ----------
+     各館的哺乳室、尿布台、寶寶區（0–2 歲區、爬行區等）、推車、電梯與停車，由人工查核官方資料（config/facilities.json），
+     只列出官方寫明的項目；商場或同棟大樓的哺乳室在標籤註明。官方沒寫的不代表沒有，卡片上註明「官方資料沒寫」 */
+  const FAC = { nursing: '哺乳室', diaper: '尿布台', baby: '寶寶區', stroller: '推車', elevator: '電梯', parking: '停車', other: '其他' };
+  const FAC_FILTER = ['nursing', 'diaper', 'baby', 'stroller', 'elevator', 'parking'];  // 場館資訊可以篩選的設施
+  let facSel = [];  // 場館資訊「只看有這些設施的館」（不記住）
+  const facItems = v => (v.fac && v.fac.items) || [];
+  const facHas = (v, k) => facItems(v).some(it => it.k === k);
+  /* 卡片上的設施標籤（每種一個，「其他」只寫在說明裡），例如「哺乳室（商場）」「0–2 歲區」 */
+  function facNames(v) {
+    const seen = new Set();
+    return facItems(v).filter(it => it.k !== 'other' && !seen.has(it.k) && seen.add(it.k)).map(it => it.c || FAC[it.k]);
+  }
+  /* 官方沒寫時特別註明的設施：哺乳室、尿布台；親子館與自費場館另加寶寶區 */
+  const facKeys = v => (v.type === 'public' || v.type === 'paid' ? ['nursing', 'diaper', 'baby'] : ['nursing', 'diaper']);
+  const srcLinks = list => list.map(src => {
+    const u = safeUrl(src.url);
+    return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(src.label)}</a>` : esc(src.label);
+  }).join('、');
+  function facBlock(v) {
+    const items = facItems(v);
+    if (!items.length) return '<div class="fac none"><p class="fh"><b>嬰幼兒設施</b><span>本站尚未查到官方資料，請洽館方。</span></p></div>';
+    const names = facNames(v);
+    const miss = facKeys(v).filter(k => !facHas(v, k)).map(k => FAC[k]);
+    return `<div class="fac"><p class="fh"><b>嬰幼兒設施</b>${names.length ? names.map(n => `<span class="fx">${esc(n)}</span>`).join('') : '<span>見說明</span>'}</p>` +
+      `<details class="fdx"><summary>設施說明與來源</summary>` +
+      `<dl>${items.map(it => `<dt>${esc(FAC[it.k] || '')}</dt><dd>${esc(it.t)}</dd>`).join('')}</dl>` +
+      `${miss.length ? `<p class="hint">本站查到的官方資料沒寫：${esc(miss.join('、'))}（不代表沒有，請洽館方）。</p>` : ''}` +
+      `<p class="hint">來源：${srcLinks(v.fac.sources || [])}；查核日期 ${esc(v.fac.checked || '')}。</p></details></div>`;
+  }
+  /* 自費場館的「1 大 1 嬰」：官方有寫嬰幼兒票價的館依孩子月齡分列，有填孩子生日時標出適用的那一項；課程類不列 */
+  function babyPrice(v) {
+    if (v.type !== 'paid' || /課程/.test(v.kindLabel || '')) return '';
+    const p = v.fac && v.fac.price;
+    if (!p) return '<span class="bp-none">尚未查到官方的嬰幼兒票價，請洽館方（上方費用為一般票價或參考價）。</span>';
+    const age = S.birth ? ageMonths(S.birth, NOW.date) : null;
+    const rules = p.rules.map(r => {
+      const hit = age != null && age >= (r.minMonths || 0) && (r.maxMonths == null || age < r.maxMonths);
+      return `<li${hit ? ' class="hit"' : ''}><b>NT$${num(r.price)}</b> ${esc(r.t)}${hit ? `<em>孩子目前 ${esc(ageLabel(age))}，適用這一項</em>` : ''}</li>`;
+    }).join('');
+    const src = srcLinks((p.src || []).map(i => (v.fac.sources || [])[i]).filter(Boolean));
+    return `<ul class="bp">${rules}</ul>${p.more ? `<p class="bp-more">${esc(p.more)}</p>` : ''}` +
+      `<p class="bp-more">票價來源：${src || '館方官網'}；查核日期 ${esc(v.fac.checked || '')}，以現場公告為準。</p>`;
+  }
+  /* 場館資訊的「嬰幼兒設施」篩選：按了只列出有這些設施的館（可複選，要全部都有），按鈕上的數字是有這項設施的館數 */
+  function renderFacBar(all, list) {
+    const row = $('#ob-fac'), sum = $('#fac-sum');
+    const count = k => all.filter(v => facHas(v, k)).length;
+    const kinds = FAC_FILTER.filter(k => count(k) || facSel.includes(k));
+    row.hidden = !kinds.length;
+    const focused = document.activeElement && document.activeElement.closest('#ob-fac [data-fac]');
+    row.innerHTML = !kinds.length ? '' : '<span class="ob-lab" aria-hidden="true">嬰幼兒設施</span>' + kinds.map(k => {
+      const on = facSel.includes(k);
+      return `<button type="button" class="ob fb${on ? ' on' : ''}" data-fac="${k}" aria-pressed="${on}">${FAC[k]}<small>${num(count(k))}</small></button>`;
+    }).join('');
+    if (focused) { const b = $(`#ob-fac [data-fac="${focused.dataset.fac}"]`); if (b) b.focus(); }  // 重畫後焦點留在原來的按鈕
+    sum.textContent = facSel.length
+      ? `有${facSel.map(k => FAC[k]).join('、')}的館：${num(list.length)} 館。只計官方資料寫明的設施，沒寫不代表沒有。` : '';
+  }
+
   /* no：場館在地圖上的編號（有畫地圖時才有，0 表示不編號） */
   function venueCard(v, no = 0) {
     // 「全部地點」時註明屬於哪些地點分頁；不顯示距離
@@ -1212,7 +1507,9 @@
     let slots = 0;
     for (const [d, k] of Object.entries(v.openSlots)) if (d >= NOW.date && d <= week) slots += k;
     const closures = v.closures.filter(c => c.date >= NOW.date).slice(0, 3).map(c => `${md(c.date)} ${closureText(c.text)}`).join('、');
-    const rows = [['地址', v.address, v.address ? venueMap(v) : ''], ['電話', v.phone], ['開放', v.hours], ['費用', v.fee], ['報名', v.regRule], ['休館', closures], ['營運', v.operator], ['特色', v.notes]].filter(r => r[1]);
+    // 第四欄為 true 的是已經組好的 HTML（1 大 1 嬰）
+    const rows = [['地址', v.address, v.address ? venueMap(v) : ''], ['電話', v.phone], ['開放', v.hours], ['費用', v.fee], ['1大1嬰', babyPrice(v), '', true],
+      ['報名', v.regRule], ['休館', closures], ['營運', v.operator], ['特色', v.notes]].filter(r => r[1]);
     const lib = v.type === 'library';
     // 自費場館分頁裡的卡片標示種類（自費親子館、室內遊戲場、親子課程）
     const type = v.type === 'paid' ? (v.kindLabel || '自費場館') : `${v.city || ''}${lib ? '公共圖書館' : v.kindLabel || '公共親子館'}`;
@@ -1222,9 +1519,15 @@
     const same = v.links.find(l => safeUrl(l.url) === book);
     const bookLabel = same ? same.label : v.type === 'paid' ? '官網／購票' : v.noEvents ? (v.bookingLabel || '最新活動（官網）') : '報名／預約';
     if (book) links.push(`<a class="btn pri" href="${esc(book)}" target="_blank" rel="noopener">${esc(bookLabel)}</a>`);
+    // 同一個月有兩張以上的行事曆（例如分成兩頁）時加上編號，按鈕才不會看起來重複
+    const perMonth = {};
+    for (const c of v.calendars) perMonth[c.month] = (perMonth[c.month] || 0) + 1;
+    const seen = {};
     for (const c of v.calendars) {
       const u = safeUrl(c.url);
-      if (u) links.push(`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(Number(c.month.slice(5)))}月行事曆</a>`);
+      seen[c.month] = (seen[c.month] || 0) + 1;
+      const no = perMonth[c.month] > 1 ? `（${seen[c.month]}）` : '';
+      if (u) links.push(`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(Number(c.month.slice(5)))}月行事曆${no}</a>`);
     }
     for (const l of v.links) {
       const u = safeUrl(l.url);
@@ -1242,8 +1545,8 @@
         `${slots ? `<button type="button" class="vlink" data-venue="${esc(v.id)}" data-space="1"><b>${num(slots)}</b> 個免費入館時段可預約（7 天內）</button>` : ''}`;
     const badge = no ? `<span class="vno c-${vcat(v)}" aria-label="地圖編號 ${no}">${no}</span>` : '';
     return `<article class="vc" id="vc-${esc(v.id)}"><header><h3>${badge}${esc(v.name)}</h3><span class="tag${v.type === 'paid' ? ' paid' : lib ? ' lib' : ''}">${esc(type)}</span></header>` +
-      `${openLine(v)}${tabs ? `<p class="vd">鄰近 ${esc(tabs)}</p>` : ''}<p class="vn">${counts}</p>` +
-      `<dl>${rows.map(([k, val, href]) => `<dt>${esc(k)}</dt><dd>${k === '電話' ? telHTML(val) : linkCell(val, href)}</dd>`).join('')}</dl>` +
+      `${openLine(v)}${tabs ? `<p class="vd">鄰近 ${esc(tabs)}</p>` : ''}<p class="vn">${counts}</p>${facBlock(v)}` +
+      `<dl>${rows.map(([k, val, href, raw]) => `<dt>${esc(k)}</dt><dd>${raw ? val : k === '電話' ? telHTML(val) : linkCell(val, href)}</dd>`).join('')}</dl>` +
       `${v.checked ? `<p class="hint">票價與時間為參考資訊，查核日期 ${esc(v.checked)}。</p>` : ''}` +
       `${v.hint ? `<p class="hint">${esc(v.hint)}</p>` : ''}` +
       `<p class="vb">${links.join('')}</p></article>`;
@@ -1275,7 +1578,7 @@
     const badge = no ? `<span class="vno c-${vcat(v)}" aria-label="地圖編號 ${no}">${no}</span>` : '';
     const note = v.checked ? `開放時間查核日期 ${v.checked}，以官網公告為準。` : v.hours ? '' : '本站沒有這館的開放時間，請看官網。';
     return `<article class="vc" id="vc-${esc(v.id)}"><header><h3>${badge}${esc(v.name)}</h3><span class="tag">${esc([v.city, v.kind || '展館'].filter(Boolean).join('・'))}</span></header>` +
-      `${openLine(v)}<p class="vn">${counts}</p>` +
+      `${openLine(v)}<p class="vn">${counts}</p>${facBlock(v)}` +
       `<dl>${rows.map(([k, val, href]) => `<dt>${esc(k)}</dt><dd>${k === '電話' ? telHTML(val) : linkCell(val, href)}</dd>`).join('')}</dl>` +
       `${note ? `<p class="hint">${esc(note)}</p>` : ''}<p class="vb">${links.join('')}</p></article>`;
   }
@@ -1317,22 +1620,28 @@
 
   function renderVenues() {
     const act = isAct(S.view);
-    const { list, head, sub, map, card } = act ? actVenueView() : expoVenueView();
+    const { list: all, head, sub, map, card } = act ? actVenueView() : expoVenueView();
+    // 嬰幼兒設施篩選：要有選取的全部設施（只計官方資料寫明的設施）
+    const list = facSel.length ? all.filter(v => facSel.every(k => facHas(v, k))) : all;
     $('#ven-h').textContent = head;
     $('#ven-sub').textContent = sub;
-    renderOpenBar(list);
+    renderOpenBar(list, all);
+    renderFacBar(all, list);
     // 場館多時先顯示前幾館（手機 6 館、電腦 9 館），其餘按按鈕展開
     const limit = phone.matches ? 6 : 9;
     const fold = list.length > limit + 3;
-    const all = !fold || venuesAll === venueKey();
+    const showAll = !fold || venuesAll === venueKey();
     // 地圖只在「場館資訊」畫面畫；卡片的編號和地圖上的編號相同
     const mapped = S.sub === 'venues' && renderVenueMap(list, map);
     const empty = act || !(D.expo.loading || D.expo.error) ? '這個範圍內沒有場館。' : sub;
-    $('#venues').innerHTML = (all ? list : list.slice(0, limit)).map((v, i) => card(v, mapped ? i + 1 : 0)).join('') || `<p class="empty">${esc(empty)}</p>`;
+    const none = facSel.length && all.length
+      ? `<p class="empty">沒有同時有${esc(facSel.map(k => FAC[k]).join('、'))}的館（只計官方資料寫明的設施）。<button type="button" class="btn small" data-fac-clear>清除設施條件</button></p>`
+      : `<p class="empty">${esc(empty)}</p>`;
+    $('#venues').innerHTML = (showAll ? list : list.slice(0, limit)).map((v, i) => card(v, mapped ? i + 1 : 0)).join('') || none;
     const btn = $('#ven-more');
     btn.hidden = !fold;
-    btn.textContent = all ? '收合場館' : `顯示全部 ${num(list.length)} 館（還有 ${num(list.length - limit)} 館）`;
-    btn.setAttribute('aria-expanded', String(all));
+    btn.textContent = showAll ? '收合場館' : `顯示全部 ${num(list.length)} 館（還有 ${num(list.length - limit)} 館）`;
+    btn.setAttribute('aria-expanded', String(showAll));
   }
 
   /* ---------- 展覽、美術館 ---------- */
@@ -1540,6 +1849,7 @@
         else if (k === 'groups') S.groups = DEFAULTS.groups.slice();
         else if (k === 'kinds') { S.kinds = DEFAULTS.kinds.slice(); S.spaceSet = false; autoSpace(); }
         else if (k === 'free') S.free = false;
+        else if (k === 'fav') S.fav = false;
         else S[k] = '';  // day、venue、q
         syncControls();
         changed();
@@ -1574,6 +1884,14 @@
     });
     // 「哪天開放」：日期再按一次取消；選了日期後可再選上午、下午
     $('#vopen').addEventListener('click', e => {
+      // 「嬰幼兒設施」：再按一次取消，可複選
+      const f = e.target.closest('[data-fac]');
+      if (f) {
+        const k = f.dataset.fac;
+        facSel = facSel.includes(k) ? facSel.filter(x => x !== k) : FAC_FILTER.filter(x => x === k || facSel.includes(x));
+        renderVenues();
+        return;
+      }
       const b = e.target.closest('[data-open], [data-half]');
       if (!b) return;
       if (b.dataset.half != null) openHalf = b.dataset.half;
@@ -1591,6 +1909,14 @@
       if (!openDay) openHalf = '';
       renderVenues();
     });
+    // 沒有符合嬰幼兒設施條件的館時的「清除設施條件」
+    $('#venues').addEventListener('click', e => {
+      if (!e.target.closest('[data-fac-clear]')) return;
+      facSel = [];
+      renderVenues();
+      const b = $('#ob-fac [data-fac]');
+      if (b) b.focus({ preventScroll: true });  // 按下的按鈕已經消失，焦點移到設施的第一個按鈕
+    });
     // 展館卡片的「只看這館展覽」：回到展覽排程，只列出這館的展覽
     $('#venues').addEventListener('click', e => {
       const b = e.target.closest('[data-xvenue]');
@@ -1607,6 +1933,12 @@
       $('#x-h').focus({ preventScroll: true });  // 按下的按鈕已經消失，焦點移到展覽的標題
     });
     $('#rm-more').addEventListener('click', () => { showAllReminders = !showAllReminders; renderReminders(); });
+    // 報名提醒的「＋加入行事曆」（Android 為連到 Google 日曆的連結，不經過這裡）
+    $('#remind').addEventListener('click', e => {
+      const b = e.target.closest('[data-rcal]');
+      const r = b && remindList[Number(b.dataset.rcal)];
+      if (r) downloadIcs([remindEvent(r)]);
+    });
     $('#cl-more').addEventListener('click', () => { showAllClosures = !showAllClosures; renderClosures(); });
     // 展覽分頁
     $('#x-filters').addEventListener('submit', e => e.preventDefault());
@@ -1616,8 +1948,36 @@
     $('#x-q').addEventListener('input', e => { clearTimeout(xt); xt = setTimeout(() => { S.xq = e.target.value; render(); }, 200); });
     // 「跳到活動列表」等連結：不改網址（網址用來記住分頁與地點），焦點移到列表的標題
     $('#skip').addEventListener('click', e => { e.preventDefault(); jumpTo(skipTarget(), false); });
-    // 記住「今天稍早已結束」是否展開（toggle 事件不會冒泡，在捕獲階段接收）
-    $('#list').addEventListener('toggle', e => { if (e.target.classList.contains('pastbox')) showPast = e.target.open; }, true);
+    // 記住「今天稍早已結束」是否展開；打開活動的「詳情」時才產生加入行事曆與分享的按鈕（toggle 事件不會冒泡，在捕獲階段接收）
+    $('#list').addEventListener('toggle', e => {
+      if (e.target.classList.contains('pastbox')) { showPast = e.target.open; return; }
+      if (!e.target.open) return;
+      const box = e.target.querySelector(':scope > .acts');
+      if (box && !box.firstChild) fillActs(box);
+    }, true);
+    // 活動列的收藏、詳情裡的加入行事曆與分享
+    $('#list').addEventListener('click', e => {
+      const f = e.target.closest('[data-fav]');
+      if (f) { toggleFav(f.dataset.fav); return; }
+      const c = e.target.closest('[data-ics]');
+      const x = c && eventById(c.dataset.ics);
+      if (x) {
+        const ev = c.dataset.what === 'reg' ? regEvent(x) : calEvent(x);
+        if (ev) downloadIcs([ev]);
+        return;
+      }
+      const sh = e.target.closest('[data-share]');
+      const y = sh && eventById(sh.dataset.share);
+      if (y) shareEvent(y);
+    });
+    // 「收藏」：只看收藏的活動（不套用其他篩選，日期除外）；再按一次回到一般的列表
+    $('#favs').addEventListener('click', () => {
+      S.fav = !S.fav;
+      if (S.fav) S.day = '';
+      showList();
+      changed();
+      if (S.fav) scrollToResults();
+    });
     // 轉動手機或調整視窗寬度時：依新的寬度擺放報名提醒、近期休館，並調整報名提醒先顯示的項數
     const relayout = () => { if (isAct(S.view)) { placePanels(); renderReminders(); } else placePanels(); };
     for (const mq of [narrow, phone]) {
@@ -1628,6 +1988,14 @@
     let h = location.hash.slice(1);
     try { h = decodeURIComponent(h); } catch (e) { /* 網址片段格式錯誤時當成沒有指定 */ }
     const isLoc = id => id === 'all' || D.locs.some(l => l.id === id);
+    // ?day=2026-12-25、?day=we：只看某天或本週末（展覽分頁的網址沒有日期，不改變活動分頁的設定）
+    const qi = h.indexOf('?');
+    const day = new URLSearchParams(qi < 0 ? '' : h.slice(qi + 1)).get('day') || '';
+    h = qi < 0 ? h : h.slice(0, qi);
+    const path = h.replace(/(^|\/)venues$/, '');
+    if (path !== 'expo' && path !== 'art') {
+      S.day = day === 'we' || (/^\d{4}-\d{2}-\d{2}$/.test(day) && day >= NOW.date && day <= addDays(NOW.date, 60)) ? day : '';
+    }
     // 結尾的 /venues 表示「場館資訊」；沒有就是「活動排程」
     S.sub = /(^|\/)venues$/.test(h) ? 'venues' : 'list';
     h = h.replace(/(^|\/)venues$/, '');
@@ -1651,10 +2019,11 @@
       status.textContent = `載入資料中… ${num(Math.round(Object.values(got).reduce((a, b) => a + b, 0) / 1024))} KB`;
     };
     // 直接開啟展覽分頁（網址或上次的選擇）時展覽資料一起讀；有勾選入館時段（或孩子未滿 3 歲）時也一起讀
-    const h = location.hash.slice(1).replace(/(^|\/)venues$/, '');
+    const hp = location.hash.slice(1).split('?')[0];
+    const h = hp.replace(/(^|\/)venues$/, '');
     const expoFirst = h === 'expo' || h === 'art' || (!h && !isAct(S.view));
     // 直接開啟場館資訊時，捷運簡圖的資料（約 6 KB）和其他資料一起讀，第一個畫面就畫好地圖，下方的卡片不會被推下去
-    if (/(^|\/)venues$/.test(location.hash.slice(1))) ensureMrt();
+    if (/(^|\/)venues$/.test(hp)) ensureMrt();
     autoSpace();
     const spacesFirst = S.kinds.includes('space');
     let x, sp;

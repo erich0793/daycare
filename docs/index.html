@@ -30,7 +30,7 @@
 <script>
   /* 資料載入前先決定要顯示的分頁（網址或上次的選擇），避免載入後版面跳動 */
   (function () {
-    var h = location.hash.slice(1), v = 'events';
+    var h = location.hash.slice(1).split('?')[0], v = 'events';  // ?day= 為只看某天（見 app.js 的 readHash）
     try { v = (JSON.parse(localStorage.getItem('daycare-filters-v1') || '{}') || {}).view || 'events'; } catch (e) { /* 無法使用 localStorage */ }
     // 網址結尾是 /venues 時顯示「場館資訊」（近期休館與周邊場館），否則顯示「活動排程」
     var sub = /(^|\/)venues$/.test(h) ? 'venues' : 'list';
@@ -83,7 +83,7 @@
         var max = 24, n = max, more = true;  // max 要和 app.js renderStrip 的 MAX 相同（tests/test_site.py 會檢查）
         try {
           var s = JSON.parse(localStorage.getItem('daycare-filters-v1') || '{}') || {}, v = s.view || 'events', l = s.loc || 'all';
-          var h = decodeURIComponent(location.hash.slice(1)).replace(/(^|\/)venues$/, '');  // 和 app.js 的 readHash 相同
+          var h = decodeURIComponent(location.hash.slice(1)).split('?')[0].replace(/(^|\/)venues$/, '');  // 和 app.js 的 readHash 相同
           if (h === 'expo' || h === 'art') v = h;
           else if (h === 'paid' || h.indexOf('paid/') === 0) { v = 'paid'; if (h.length > 5) l = h.slice(5); }
           else if (h) { v = 'events'; l = h; }
@@ -111,6 +111,20 @@
             s.textContent = (a.getUTCMonth() + 1) + '/' + a.getUTCDate() + '–' +
               (a.getUTCMonth() === b.getUTCMonth() ? '' : (b.getUTCMonth() + 1) + '/') + b.getUTCDate();
           } catch (e) { /* 載入資料後由 app.js 寫入 */ }
+        })();
+      </script>
+      <button type="button" class="we fv" id="favs" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.3l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8z"/></svg>收藏 <small>0</small></button>
+      <script>
+        /* 收藏只存在這台裝置（app.js 的 FAV_STORE）：資料載入前先寫好收藏數，按鈕寬度在載入後大多不變 */
+        (function () {
+          try {
+            var f = JSON.parse(localStorage.getItem('daycare-favs-v1') || '{}') || {}, n = 0, p = {};
+            new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' })
+              .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+            var today = p.year + '-' + p.month + '-' + p.day;
+            Object.keys(f).forEach(function (k) { if (typeof f[k] === 'string' && f[k] >= today) n++; });
+            document.querySelector('#favs small').textContent = n;
+          } catch (e) { /* 無法使用 localStorage */ }
         })();
       </script>
       <span><i class="dot d-a"></i>可報名／參加</span>
@@ -259,6 +273,9 @@
         <div class="ob-row" id="ob-row" role="group" aria-label="標出某天開放的場館"></div>
         <div class="ob-row ob-half" id="ob-half" role="group" aria-label="時段" hidden></div>
         <p class="ob-sum" id="ob-sum" aria-live="polite"></p>
+        <!-- 「嬰幼兒設施」：只看有哺乳室、尿布台、寶寶區等的館（只計官方資料寫明的設施，app.js 的 renderFacBar 填入） -->
+        <div class="ob-row ob-fac" id="ob-fac" role="group" aria-label="只看有這些嬰幼兒設施的場館" hidden></div>
+        <p class="ob-sum" id="fac-sum" aria-live="polite"></p>
       </div>
       <!-- 場館與捷運車站的位置示意圖（app.js 依各館位置畫出；活動分頁在選擇單一地點時顯示，展覽分頁只畫雙北） -->
       <div id="vmap"></div>
@@ -299,6 +316,8 @@
         <ul class="notes">
           <li>今天已經結束的場次（沒寫結束時間的以開始時間為準）收在今天的「今天稍早已結束」裡，不算進各處的場數。上次更新時「尚未開放」、但報名時間已經到了的場次，顯示為「應已開放報名（以官網為準）」並算進可報名；是否還有名額請以官網為準。</li>
           <li>有填孩子生日時，活動列表與報名提醒只列出適合孩子年齡的活動；沒有註明年齡的活動照常列出，並標示「未註明年齡」，請自行確認是否適合。孩子生日只存在您這台裝置的瀏覽器中，不會上傳。</li>
+          <li>點活動右側的 ☆ 可以收藏，按畫面上方的「收藏」只看收藏的活動（不套用其他篩選）。收藏只存在您這台裝置的瀏覽器中，不會上傳，換手機或清除瀏覽資料後就不見了；活動日期過了會自動移除。</li>
+          <li>打開活動的「詳情・行事曆・分享」可以把活動加入行事曆：iPhone 與電腦會下載行事曆檔（.ics），點開檔案即可加入；Android 會開啟 Google 日曆。還沒開放報名、而且知道開放時間的場次，另有「報名開始提醒」（開放前 10 分鐘提醒）；報名提醒的「＋加入行事曆」也一樣。「LINE 分享」會把活動名稱、時間、地點與官方網址傳到 LINE，分享內容不含您選的地點。在 LINE 或臉書內建的瀏覽器可能無法下載行事曆檔，請改用 Safari 或 Chrome 開啟本站。只看某天或本週末時，網址會記住日期，可以加入書籤或傳給家人。</li>
           <li>關鍵字不會記住，下次打開時重新開始；搜尋時會一併找常見的同義詞，例如搜「嬰兒」也會找到「嬰幼兒」「寶寶」，搜「故事」也會找到「繪本」。篩選條件的標題會寫出已套用幾項條件，列表上方的條件按鈕按一下即可清除。</li>
         </ul>
       </details>
@@ -307,6 +326,7 @@
         <ul class="notes">
           <li>各地點分頁列出附近的場館與活動；為保護使用者的隱私，網站不顯示場館與各地點的距離，場館也不依遠近排列（依類型與館名排列）。臺中市區依地址的行政區界定範圍。選了單一地點時，活動排程與場館資訊會註明場館所在的行政區（依收錄場館的地址）。</li>
           <li>「場館資訊」的位置示意圖是本站自己畫的簡圖，只標出周邊場館與鄰近的捷運站名，沒有使用第三方地圖，也不顯示距離。部分場館的位置為估計值，實際位置以卡片上的地址為準；沒有位置資料的場館（例如玩聚窩、健寶園）不標在地圖上，圖下會註明。目前只有臺北捷運與環狀線的車站，沒有機場捷運與臺中捷運；活動分頁選擇「全部地點」或「臺中市區」時不顯示地圖，展覽分頁只畫雙北離捷運站不遠的展館。</li>
+          <li>場館卡片的「嬰幼兒設施」列出官方資料寫明的哺乳室、尿布台、寶寶區（0–2 歲區、爬行區等）、推車停放或借用、電梯與停車，資料由本站人工查核各館官網、台北育兒網，以及臺北市、新北市衛生局的哺集乳室名單（新北市親子館多與公共托育中心同址，名單以托育中心登記）；商場或同棟大樓的哺乳室會註明。「設施說明與來源」列出每項的說明、來源與查核日期；官方資料沒寫的不代表沒有，請洽館方。臺中市的資料暫時無法讀取，尚未列出。「哪天開放」下方的「嬰幼兒設施」按鈕可以只看有這些設施的館。自費場館另列「1大1嬰」：官方有寫嬰幼兒票價的館（目前為信誼小太陽親子館）依孩子月齡列出票價，有填孩子生日時標出適用的那一項；其他館請洽館方。</li>
           <li>「場館資訊」的「哪天開放」可選今天、明天、週末或 60 天內的其他日期，也可再選上午或下午；依各館公告的每週開放日、開放時段與休館日（含臺北市親子館月行事曆、臺北市立圖書館藝文活動表、各館官網公告的休館規則），以及政府行政機關辦公日曆表的國定假日推算。上午指 12:00 前、下午指 13:00 後的開放時段（例如新北市親子館多數週日只開上午）；不判斷現在是否在開放時段內。沒有開放日資料的館（例如公共圖書館），以及國定假日開放方式不明的館，標示為「請查官網」。颱風等臨時休館不會反映，出發前請以官網公告為準。</li>
         </ul>
       </details>
@@ -339,6 +359,7 @@
           <li><a href="https://data.gov.tw/dataset/14718" target="_blank" rel="noopener">政府資料開放平臺：中華民國政府行政機關辦公日曆表</a>（行政院人事行政總處；本站經新北市資料開放平台讀取，用來判斷國定假日）</li>
         </ul>
         <p>「場館資訊」位置示意圖上的捷運站名與路線，取自臺北捷運公司開放資料（<a href="https://data.gov.tw/dataset/131734" target="_blank" rel="noopener">車站資料</a>、<a href="https://data.gov.tw/dataset/131326" target="_blank" rel="noopener">路線車站</a>、<a href="https://data.gov.tw/dataset/128428" target="_blank" rel="noopener">出入口座標</a>；政府資料開放授權條款第 1 版），車站有增減時才人工更新，不在每天的更新中讀取。</p>
+        <p>場館卡片的嬰幼兒設施與嬰幼兒票價由本站人工查核（不在每天的更新中讀取），來源列在各館卡片的「設施說明與來源」，包括臺北市政府衛生局的<a href="https://data.gov.tw/dataset/128668" target="_blank" rel="noopener">臺北市哺集乳室資料</a>與新北市政府衛生局的<a href="https://data.gov.tw/dataset/125055" target="_blank" rel="noopener">新北市依法應設置哺集乳室清冊</a>（政府資料開放平臺）。</p>
         <p>展覽另外直接取自各館官方網站：</p>
         <ul class="links">
           <li><a href="https://www.tfam.museum/Exhibition/Exhibition.aspx?ddlLang=zh-tw" target="_blank" rel="noopener">臺北市立美術館：展覽</a></li>
@@ -360,6 +381,8 @@
     </section>
   </div>
 </footer>
+<!-- 收藏、下載行事曆檔、複製分享內容後的簡短通知（app.js 的 toast） -->
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
 <script src="assets/app.js" defer></script>
 </body>
 </html>

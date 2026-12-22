@@ -117,6 +117,31 @@ class BuildTests(unittest.TestCase):
         taipei = next(v for v in venues["venues"] if v["id"] == "tp-1020")
         self.assertIn({"date": "2027-01-01", "text": "中華民國開國紀念日休館"}, taipei["closures"])
 
+    def test_baby_facilities(self):
+        """嬰幼兒設施與 1 大 1 嬰票價（config/facilities.json）併入活動場館與展館。"""
+        self.assertEqual(run_build(self.out), 0)
+        by_id = {v["id"]: v for v in self.load("venues.json")["venues"]}
+        expo = {v["id"]: v for v in self.load("exhibitions.json")["venues"]}
+        zhongzheng = by_id["tp-1022"]["fac"]
+        self.assertEqual([it["k"] for it in zhongzheng["items"]], ["nursing", "baby", "parking", "other"])
+        self.assertEqual(zhongzheng["items"][0]["c"], "哺乳室（同棟）")
+        self.assertEqual(zhongzheng["checked"], "2026-12-22")
+        for v in list(by_id.values()) + list(expo.values()):
+            fac = v.get("fac")
+            if not fac:
+                continue
+            n = len(fac["sources"])
+            self.assertTrue(all(0 <= i < n for it in fac["items"] for i in it["src"]), v["id"])
+            self.assertTrue(all(s["url"].startswith("https://") for s in fac["sources"]))
+        sun = by_id["paid-hsinyi-sun"]["fac"]["price"]
+        self.assertEqual([r["price"] for r in sun["rules"]], [225, 250])
+        self.assertEqual(by_id["paid-hsinyi-sun"]["fac"]["sources"][sun["src"][0]]["url"],
+                         "https://store.kimy.com.tw/familysquare/reservation")
+        self.assertIn("fac", expo["cksmh"])
+        self.assertEqual([it["k"] for it in expo["cksmh"]["fac"]["items"]], ["nursing", "diaper", "elevator"])
+        self.assertNotIn("fac", by_id["paid-gymboree-banqiao"], "沒有查到官方資料的館不寫 fac")
+        self.assertNotIn("price", by_id["paid-papark-tucheng"]["fac"], "沒有官方的嬰兒票價就不寫")
+
     def test_taichung_venues(self):
         # 補充清單用固定的測試資料，不受設定檔內容影響
         cfg = json.loads(json.dumps(CONFIG))

@@ -207,6 +207,45 @@ class SiteTest(unittest.TestCase):
         self.assertIn(f'<p id="x-lead" class="x-lead">{lead}</p>', INDEX,
                       "index.html 預先放好的展覽說明要和 app.js 的 XTAB.expo.lead 相同")
 
+    def test_baby_facility_labels_match_scraper(self):
+        """場館卡片的嬰幼兒設施：app.js 的 FAC 要和 scraper/facilities.py 的 KINDS 一致（種類、順序、名稱）；
+        篩選按鈕放在「哪天開放」下方，按下後的摘要用 aria-live 讀出"""
+        from scraper import facilities
+        fac = re.findall(r"(\w+): '([^']+)'", re.search(r"const FAC = \{(.*?)\};", APP).group(1))
+        self.assertEqual(fac, list(facilities.KINDS.items()))
+        kinds = re.findall(r"'(\w+)'", re.search(r"const FAC_FILTER = \[(.*?)\];", APP).group(1))
+        self.assertTrue(kinds and set(kinds) <= set(facilities.KINDS) - {"other"})
+        self.assertTrue(re.search(r'id="ob-sum" aria-live="polite"></p>\s*<!--[^>]*-->\s*'
+                                  r'<div class="ob-row ob-fac" id="ob-fac" role="group" aria-label="[^"]+" hidden></div>\s*'
+                                  r'<p class="ob-sum" id="fac-sum" aria-live="polite"></p>', INDEX))
+        self.assertIn("https://data.gov.tw/dataset/128668", INDEX, "頁尾要寫明臺北市哺集乳室資料的來源")
+        self.assertIn("https://data.gov.tw/dataset/125055", INDEX, "頁尾要寫明新北市哺集乳室清冊的來源")
+
+    def test_favourites_stay_on_device(self):
+        """收藏只存在這台裝置：<head> 先寫好收藏數的小程式和 app.js 用同一個 localStorage 鍵；「只看收藏」不記住"""
+        key = re.search(r"const FAV_STORE = '([^']+)';", APP).group(1)
+        self.assertNotEqual(key, re.search(r"const STORE = '([^']+)';", APP).group(1))
+        self.assertIn(f"localStorage.getItem('{key}')", INDEX)
+        self.assertIn('<button type="button" class="we fv" id="favs" aria-pressed="false">', INDEX)
+        keep = re.search(r"function saveState\(\) \{\s*const \{ ([^}]+) \} = S;", APP).group(1)
+        self.assertIn("fav", [k.strip() for k in keep.split(",")], "「只看收藏」不存進篩選條件，下次打開回到一般列表")
+
+    def test_day_in_url_and_share_text(self):
+        """網址的 ?day= 只記住「只看某天」：<head> 的小程式判斷分頁前要先去掉；分享的網址只用網站首頁，不帶地點"""
+        self.assertIn("location.hash.slice(1).split('?')[0]", INDEX)
+        self.assertIn("decodeURIComponent(location.hash.slice(1)).split('?')[0]", INDEX)
+        self.assertIn("const SITE = location.origin + location.pathname;", APP)
+        share = re.search(r"function shareText\(x\) \{(.*?)\n  \}", APP, re.S).group(1)
+        self.assertNotIn("location.hash", share)
+        self.assertNotIn("location.href", share)
+        self.assertIn("${SITE}", share)
+        self.assertIn('<p class="toast" id="toast" role="status" aria-live="polite"></p>', INDEX)
+        # 行事曆：Android 開 Google 日曆（臺灣時間），其他裝置下載 .ics；LINE 用官方的分享網址
+        self.assertIn("https://calendar.google.com/calendar/render?", APP)
+        self.assertIn("ctz: 'Asia/Taipei'", APP)
+        self.assertIn("https://line.me/R/share?text=", APP)
+        self.assertIn("type: 'text/calendar;charset=utf-8'", APP)
+
     def test_share_preview_image(self):
         self.assertEqual(PAGE.meta.get("og:image"), "https://erich0793.github.io/daycare/assets/og.png")
         data = (DOCS / "assets" / "og.png").read_bytes()

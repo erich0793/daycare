@@ -1,0 +1,169 @@
+{
+  "_comment": "嬰幼兒設施與「1 大 1 嬰」參考價。設施種類 k：哺乳室（nursing）、尿布台（diaper）、寶寶區（baby，0–2 歲區、爬行區等）、推車（stroller，停放區、借用、推車路線）、電梯（elevator）、停車（parking）、其他（other）；t 為說明，c 為卡片上的簡短標籤（省略時用種類名稱），src 為 sources 的代號（可列多個）。只收錄 sources 列出的官方資料寫明的項目，官方沒寫的不推測（網頁上標示「官方資料沒寫」）；商場或同棟大樓的哺乳室在標籤註明。price 為自費場館 1 位大人帶 1 位嬰幼兒的票價：rules 依孩子月齡（minMonths 含、maxMonths 不含）列出，more 為其他官方說明。venues 的鍵是場館代號（venues.json、exhibitions.json 的 id），name 寫館名，代號對不上時改用館名比對。checked 為查核日期；換館、搬遷或官方網頁改版時請重新查核。哺乳室名單：臺北市取自臺北市政府衛生局的哺集乳室資料，新北市取自新北市政府衛生局「新北市依法應設置哺集乳室清冊」（新北市親子館多與公共托育中心同址，名單以托育中心登記）；臺中市政府資料開放平台從本站連線逾時，臺中各館暫無資料。",
+  "sources": {
+    "tpe-intro": { "label": "台北育兒網「親子館 > 關於我們」各館介紹", "url": "https://welfare.gov.taipei/Kids/ParentChild/ParentChildAboutUs_01" },
+    "tpe-fp": { "label": "台北育兒網「育兒友善園」各園介紹", "url": "https://welfare.gov.taipei/Kids/FriendlyChild/FriendlyChildcareAboutUs" },
+    "tpe-nursing": { "label": "臺北市政府衛生局「臺北市哺集乳室」（政府資料開放平臺）", "url": "https://data.gov.tw/dataset/128668" },
+    "ntpc-nursing": { "label": "新北市政府衛生局「新北市依法應設置哺集乳室清冊」（政府資料開放平臺）", "url": "https://data.gov.tw/dataset/125055" },
+    "ntpc-org": { "label": "新北市親子館官網（館舍照片說明）", "url": "https://lovebaby.sw.ntpc.gov.tw/" },
+    "toybank": { "label": "新北市玩具銀行「玩聚窩專區」", "url": "https://toybank.ntpc.gov.tw/toybank/playground.php" },
+    "toybank-traffic": { "label": "新北市玩具銀行「交通資訊」", "url": "https://toybank.ntpc.gov.tw/toybank/traffic.php" },
+    "ncfm": { "label": "國家兒童未來館籌備處「參觀資訊」", "url": "https://www.ncfm.gov.tw/cp.aspx?n=9003" },
+    "kimy-sun": { "label": "信誼小太陽親子館預約頁（入館須知與票券資訊）", "url": "https://store.kimy.com.tw/familysquare/reservation" },
+    "cksmh": { "label": "國立中正紀念堂「無障礙服務」", "url": "https://www.cksmh.gov.tw/cp.aspx?n=6039" },
+    "songshan": { "label": "松山文創園區「園區服務」", "url": "https://www.songshanculturalpark.org/service" }
+  },
+  "venues": {
+    "tp-1015": {
+      "name": "萬華親子館", "checked": "2026-12-22",
+      "items": [
+        { "k": "nursing", "t": "哺集乳室（有存放母乳的冰箱）；使用前先告知警衛", "src": ["tpe-intro", "tpe-nursing"] },
+        { "k": "diaper", "t": "廁所與哺集乳室都有尿布台", "src": "tpe-intro" },
+        { "k": "elevator", "t": "無障礙電梯", "src": "tpe-intro" },
+        { "k": "other", "t": "微波爐（加熱寶寶副食品）、飲水機、性別友善廁所", "src": "tpe-intro" },
+        { "k": "parking", "t": "青年公園高爾夫球場地下停車場（國興路 5 號，每小時 30 元）；從停車場搭無障礙電梯、走無障礙路線約 7 分鐘到館", "src": "tpe-intro" }
+      ]
+    },
+    "tp-1020": {
+      "name": "大安親子館", "checked": "2026-12-22",
+      "items": [
+        { "k": "baby", "t": "2 樓寶寶區（為爬行期與幼兒打造的探索區）", "src": "tpe-intro" },
+        { "k": "parking", "t": "同棟大樓地下室有收費停車場（應安停車場，每半小時 30 元）", "src": "tpe-intro" }
+      ]
+    },
+    "tp-1021": {
+      "name": "信義親子館", "checked": "2026-12-22",
+      "items": [
+        { "k": "nursing", "t": "在信義公民會館 A 館，自行前往並登記", "src": "tpe-nursing" },
+        { "k": "baby", "c": "0–2 歲區", "t": "館內分為 0–2 歲區與 0–6 歲區", "src": "tpe-intro" },
+        { "k": "stroller", "c": "推車路線", "t": "推嬰兒車建議走捷運台北101/世貿站 3 號出口（有電梯），步行約 5–8 分鐘", "src": "tpe-intro" },
+        { "k": "parking", "t": "信義國小地下停車場（松勤街 60 號，每小時 30 元）、Times 松勤街平面停車場", "src": "tpe-intro" }
+      ]
+    },
+    "tp-1022": {
+      "name": "中正親子館", "checked": "2026-12-22",
+      "items": [
+        { "k": "nursing", "c": "哺乳室（同棟）", "t": "同一棟大樓的臺北市政府青年局設有哺集乳室，自行前往並登記", "src": "tpe-nursing" },
+        { "k": "baby", "c": "0–2 歲區", "t": "0–2 歲專區「親子秘密基地」（學步區、攀爬滑梯等）", "src": "tpe-intro" },
+        { "k": "other", "t": "親子廁所；館外有無障礙廁所", "src": "tpe-intro" },
+        { "k": "parking", "t": "臺北市青少年發展處停車場（仁愛路一段 17 號，每半小時 15 元，前 15 分鐘免費）", "src": "tpe-intro" }
+      ]
+    },
+    "fp-1019": {
+      "name": "娃娃藝術探索屋", "checked": "2026-12-22",
+      "items": [{ "k": "baby", "c": "寶寶角", "t": "寶寶角", "src": "tpe-fp" }]
+    },
+    "fp-1030": {
+      "name": "和平Kids Care館", "checked": "2026-12-22",
+      "items": [
+        { "k": "nursing", "t": "1 間哺乳室，使用請登記", "src": "tpe-fp" },
+        { "k": "diaper", "t": "寶寶移動式尿布台 1 座", "src": "tpe-fp" },
+        { "k": "baby", "c": "學步區", "t": "學步兒探索體驗區", "src": "tpe-fp" },
+        { "k": "other", "t": "兒童專用廁所", "src": "tpe-fp" }
+      ]
+    },
+    "fp-1032": {
+      "name": "大安小古意歡樂園", "checked": "2026-12-22",
+      "items": [{ "k": "baby", "c": "0–2 歲區", "t": "0–2 歲小寶寶區", "src": "tpe-fp" }]
+    },
+    "fp-1051": {
+      "name": "親子手語故事屋", "checked": "2026-12-22",
+      "items": [{ "k": "baby", "c": "爬行區", "t": "0–1 歲寶寶爬行區", "src": "tpe-fp" }]
+    },
+    "fp-1055": {
+      "name": "愛Fun電友善園", "checked": "2026-12-22",
+      "items": [
+        { "k": "nursing", "t": "哺乳室", "src": "tpe-fp" },
+        { "k": "baby", "c": "0–2 歲區", "t": "0–2 歲專區", "src": "tpe-fp" },
+        { "k": "stroller", "c": "推車停放區", "t": "推車停放區", "src": "tpe-fp" },
+        { "k": "other", "t": "飲食區", "src": "tpe-fp" }
+      ]
+    },
+    "nt-Z0002": { "name": "三重重新親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "2 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0008": { "name": "新莊昌平親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "1 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0011": { "name": "板橋大觀親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "2 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0012": { "name": "土城和平親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "2 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0013": { "name": "永和中興親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "3 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0021": { "name": "土城廣福親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "1 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0027": { "name": "五股興珍親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "2 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0035": { "name": "板橋信義親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "1 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0044": { "name": "板橋社後親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "2 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0045": { "name": "新莊中港親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "1 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0052": { "name": "新莊昌隆親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "1 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0056": { "name": "土城樂利親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "1.5 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "nt-Z0058": {
+      "name": "土城興城親子館", "checked": "2026-12-22",
+      "items": [
+        { "k": "nursing", "t": "3 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" },
+        { "k": "elevator", "t": "由金城路一段土城國小 1 號校門進入，搭電梯到 3 樓", "src": "ntpc-org" }
+      ]
+    },
+    "nt-Z0062": { "name": "新莊思賢親子館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "3 樓（衛生局名單以同址的公共托育中心登記）", "src": "ntpc-nursing" }] },
+    "toybank-playground": {
+      "name": "玩聚窩", "checked": "2026-12-22",
+      "items": [
+        { "k": "nursing", "t": "館內有哺乳尿布區", "src": "toybank" },
+        { "k": "diaper", "t": "館內有哺乳尿布區", "src": "toybank" },
+        { "k": "elevator", "t": "電梯在中國信託銀行旁空廊直行（螺旋梯旁）", "src": "toybank-traffic" },
+        { "k": "parking", "t": "市民廣場地下停車場（每小時 30 元）或板橋火車站地下停車場（每小時 40 元）", "src": "toybank-traffic" }
+      ]
+    },
+    "ncfm-vision": {
+      "name": "國家兒童未來館願景館", "checked": "2026-12-22",
+      "items": [{ "k": "stroller", "c": "推車停放區", "t": "推車（含嬰兒車、滑板車、手推式三輪車）請停放在指定區域；有特殊需求可洽工作人員", "src": "ncfm" }]
+    },
+    "lb-tp-764e9ba0": { "name": "臺北市立圖書館總館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "設有哺集乳室", "src": "tpe-nursing" }] },
+    "lb-tp-18a90061": { "name": "臺北市立圖書館西園分館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "平時不上鎖，自行前往並登記", "src": "tpe-nursing" }] },
+    "lb-tp-2c2d3f08": { "name": "臺北市立圖書館中山分館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "在電梯旁，自行前往並登記", "src": "tpe-nursing" }] },
+    "lb-tp-5f13e7b8": { "name": "臺北市立圖書館中崙分館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "7 樓，需先至服務台登記", "src": "tpe-nursing" }] },
+    "lb-tp-cda6c74a": { "name": "臺北市立圖書館城中分館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "自行前往並登記", "src": "tpe-nursing" }] },
+    "lb-tp-e69876bf": { "name": "臺北市立圖書館民生分館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "4 樓", "src": "tpe-nursing" }] },
+    "lb-tp-f3f320ef": { "name": "臺北市立圖書館王貫英紀念館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "自行前往並登記", "src": "tpe-nursing" }] },
+    "lb-nt-2fa4f1ae": { "name": "新北市立圖書館新莊中港分館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "6 樓", "src": "ntpc-nursing" }] },
+    "lb-nt-3ebdccf1": { "name": "新北市立圖書館新莊聯合分館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "3 樓", "src": "ntpc-nursing" }] },
+    "lb-nt-4ed3c67e": { "name": "新北市立圖書館總館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "3 樓", "src": "ntpc-nursing" }] },
+    "lb-nt-99cc4d46": { "name": "新北市立圖書館永和分館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "1 樓", "src": "ntpc-nursing" }] },
+    "lb-nt-c833fddc": { "name": "新北市立圖書館永和保生分館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "5 樓", "src": "ntpc-nursing" }] },
+    "paid-hsinyi-sun": {
+      "name": "信誼小太陽親子館", "checked": "2026-12-22",
+      "items": [
+        { "k": "diaper", "t": "洗手間備有尿布台", "src": "kimy-sun" },
+        { "k": "baby", "c": "小寶寶探索區", "t": "小寶寶探索區（館方不建議未滿 1 歲入館）", "src": "kimy-sun" },
+        { "k": "other", "t": "入館請勿攜帶水壺、奶瓶、尿布（休憩區備有飲水）；大於 A4 的背包請寄放 10 元寄物櫃", "src": "kimy-sun" },
+        { "k": "parking", "t": "路邊停車格，或台開信託仰德大樓停車場（南昌路一段 5 號）", "src": "kimy-sun" }
+      ],
+      "price": {
+        "src": "kimy-sun",
+        "rules": [
+          { "maxMonths": 12, "price": 225, "t": "未滿 1 歲：大人＋嬰兒合購優待組合票（館方不建議未滿 1 歲入館）" },
+          { "minMonths": 12, "maxMonths": 84, "price": 250, "t": "1–6 歲：親子票（1 位大人＋1 位幼兒）" }
+        ],
+        "more": "陪哥哥姊姊入館時，未滿 1 歲的嬰兒加購優待票 NT$125；每多 1 位大人加購成人陪同票 NT$100。"
+      }
+    },
+    "paid-papark-tucheng": { "name": "PaPark 爬爬客親子樂園（土城日月光店）", "checked": "2026-12-22", "items": [{ "k": "nursing", "c": "哺乳室（商場）", "t": "所在的日月光廣場設有哺集乳室（1 樓、B2）", "src": "ntpc-nursing" }] },
+    "paid-qihuandao-banqiao": { "name": "追風奇幻島「花語森林」（板橋遠百中山店 8F）", "checked": "2026-12-22", "items": [{ "k": "nursing", "c": "哺乳室（商場）", "t": "所在的遠東百貨板橋中山店 8 樓設有哺集乳室", "src": "ntpc-nursing" }] },
+    "paid-enjoyinjoy-honhui": { "name": "享樂園 ENJOY in JOY（新莊宏匯廣場 4–5F）", "checked": "2026-12-22", "items": [{ "k": "nursing", "c": "哺乳室（商場）", "t": "所在的宏匯廣場 5 樓設有哺集乳室", "src": "ntpc-nursing" }] },
+    "paid-yukids-a8": { "name": "遊戲愛樂園 YUKIDS（新光三越台北信義 A8 5F）", "checked": "2026-12-22", "items": [{ "k": "nursing", "c": "哺乳室（商場）", "t": "所在的新光三越台北信義新天地 A8 設有哺集乳室，自行前往並登記", "src": "tpe-nursing" }] },
+    "tfam": { "name": "臺北市立美術館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "設有哺集乳室，自行前往並登記", "src": "tpe-nursing" }] },
+    "huashan": { "name": "華山1914文化創意產業園區", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "果酒大樓 1 樓樓梯下方、果酒大樓 2 樓，自行前往並登記", "src": "tpe-nursing" }] },
+    "songshan": {
+      "name": "松山文創園區", "checked": "2026-12-22",
+      "items": [
+        { "k": "nursing", "t": "在性別友善廁所對面，有沙發、洗手台", "src": ["songshan", "tpe-nursing"] },
+        { "k": "stroller", "c": "嬰兒推車", "t": "服務中心（辦公廳舍 1 樓）備有嬰兒推車 4 台", "src": "songshan" }
+      ]
+    },
+    "cksmh": {
+      "name": "國立中正紀念堂", "checked": "2026-12-22",
+      "items": [
+        { "k": "nursing", "t": "在大孝門廳賣場旁，有座椅、飲水機、洗手臺、冰箱，可哺乳、泡奶", "src": ["cksmh", "tpe-nursing"] },
+        { "k": "diaper", "t": "哺（集）乳室可更換尿布", "src": "cksmh" },
+        { "k": "elevator", "t": "一樓中央通廊南、北側有無障礙電梯，可到三樓展場、藝廊與四樓銅像大廳", "src": "cksmh" }
+      ]
+    },
+    "ntsec": { "name": "國立臺灣科學教育館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "服務臺旁有哺集乳室，自行前往並登記；另一處需到 1 樓收銀台登記、換取鑰匙", "src": "tpe-nursing" }] },
+    "ntcam": { "name": "新北市美術館", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "1 樓", "src": "ntpc-nursing" }] },
+    "xinban": { "name": "新板藝廊", "checked": "2026-12-22", "items": [{ "k": "nursing", "t": "3 樓", "src": "ntpc-nursing" }] }
+  }
+}
