@@ -6,6 +6,13 @@
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  /* 內容沒變時不重寫：aria-live、role="status" 的區塊每次重寫都會讓螢幕閱讀器再唸一次 */
+  const lastHTML = new WeakMap();
+  function setHTML(el, html) {
+    if (lastHTML.get(el) === html) return;
+    lastHTML.set(el, html);
+    el.innerHTML = html;
+  }
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC[c]);
   const safeUrl = u => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');
@@ -15,13 +22,36 @@
   const venueMap = v => MAPS + encodeURIComponent(plain(`${v.name} ${v.address || ''}`));
   const eventVenueMap = x => (x.ven ? venueMap(x.ven)
     : (x.venueName || x.address ? MAPS + encodeURIComponent(plain(`${x.venueName || ''} ${x.address || ''}`)) : ''));
+  /* 連到 Google 地圖的館名與地址：後面標一個「地圖」，看得出點了會打開地圖 */
   const linkCell = (text, href) => (href
-    ? `<a href="${esc(href)}" target="_blank" rel="noopener" title="在 Google 地圖開啟">${esc(text)}</a>`
+    ? `<a class="maplink" href="${esc(href)}" target="_blank" rel="noopener" title="在 Google 地圖開啟"><span class="nm">${esc(text)}</span><span class="mapx" aria-hidden="true">地圖</span><span class="sr">（在 Google 地圖開啟）</span></a>`
     : esc(text));
+  /* 電話號碼改成可以直接撥打的連結，例如「(02)2362-3022分機8220」「02-89652255、02-89652256」；其餘文字照原樣 */
+  const TEL_RE = /(\(0\d{1,2}\)\s?\d{3,4}-?\d{3,4}|0\d{1,2}-\d{3,4}-?\d{3,4}|09\d{2}-?\d{3}-?\d{3})(\s*分機\s*(\d{1,5}))?/g;
+  function telHTML(value) {
+    const text = String(value);
+    let out = '', last = 0;
+    for (const m of text.matchAll(TEL_RE)) {
+      const dial = m[1].replace(/\D/g, '') + (m[3] ? `,${m[3]}` : '');
+      out += esc(text.slice(last, m.index)) + `<a href="tel:${dial}">${esc(m[0])}</a>`;
+      last = m.index + m[0].length;
+    }
+    return out + esc(text.slice(last));
+  }
   const num = n => Number(n).toLocaleString('zh-TW');
   const WD = ['日', '一', '二', '三', '四', '五', '六'];
   const PAGE = 40;  // 活動列表一次顯示的場數，其餘按「再顯示」
   const STORE = 'daycare-filters-v1';
+  const ALERTS_H = 'daycare-alerts-h';  // 上次來源提醒的高度（index.html 的 <head> 也會讀）
+  let alertsHeight = -1;
+  const STRIP_DOTS = 'daycare-strip';  // 上次日期列活動最多那天的圓點數（index.html 的空白日期格會讀）
+  let stripMemo = '';
+  function rememberStrip(k, d) {
+    const val = JSON.stringify({ k, d });
+    if (val === stripMemo) return;
+    stripMemo = val;
+    try { localStorage.setItem(STRIP_DOTS, val); } catch (e) { /* 無法使用 localStorage */ }
+  }
   const GROUP = { open: 'avail', onsite: 'avail', phone: 'avail', info: 'avail', upcoming: 'upcoming', full: 'full', closed: 'ended', cancelled: 'ended' };
   /* 「類型」篩選的全部選項；新增類型時，舊的篩選設定會自動勾選預設開啟的新類型（見 loadState） */
   const KINDS = ['activity', 'course', 'show', 'library', 'adult', 'space'];
@@ -30,6 +60,10 @@
   const DEFAULTS = { view: 'events', loc: 'all', range: '30', groups: ['avail', 'upcoming', 'full'], kinds: ['activity', 'course', 'show', 'library', 'adult'], kindsKnown: KINDS, spaceSet: false, birth: '', q: '', free: false, day: '', venue: '', xcity: '', xall: false, xq: '', xvenue: '' };
   /* 孩子未滿這個月齡時，預設顯示新北親子館的免費入館時段（自由玩） */
   const BABY_MONTHS = 36;
+  /* 篩選條件的名稱（「已套用 N 項」與列表上方可清除的條件按鈕用） */
+  const RANGE_NAMES = { 7: '7 天內', 14: '14 天內', 30: '30 天內', all: '全部日期' };
+  const GROUP_NAMES = { avail: '可報名／參加', upcoming: '尚未開放', full: '額滿', ended: '已截止／取消' };
+  const KIND_NAMES = { activity: '親子館活動', course: '信誼課程', show: '親子展演', library: '圖書館活動', adult: '親職講座', space: '新北免費入館時段' };
   const VIEWS = [{ id: 'events', name: '親子館與圖書館' }, { id: 'paid', name: '自費場館' }, { id: 'expo', name: '展覽' }, { id: 'art', name: '美術館' }];
   /* 活動排程版面的兩個分頁：免費的公共親子館、圖書館、玩具銀行、育兒友善園等放「親子館與圖書館」；
      信誼等自費場館的活動，以及沒有場館資料的售票親子展演（標明免費的除外）放「自費場館」 */
@@ -88,7 +122,8 @@
   function loadState() {
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
-    const st = { ...DEFAULTS, ...saved, day: '', venue: '', xvenue: '' };
+    // 關鍵字不記住：下次打開時不會因為上次的關鍵字而只剩幾場（甚至 0 場）
+    const st = { ...DEFAULTS, ...saved, day: '', venue: '', xvenue: '', q: '', xq: '' };
     delete st.dist;  // 舊版的「距離」篩選已移除
     for (const k of ['groups', 'kinds']) if (!Array.isArray(st[k])) st[k] = DEFAULTS[k].slice();
     // 之前儲存的設定沒看過的類型（例如新加入的圖書館活動）依預設勾選；使用者取消勾選過的類型維持不變
@@ -101,13 +136,12 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(st.birth || '')) st.birth = '';
     if (!VIEWS.some(v => v.id === st.view)) st.view = 'events';
     if (!CITIES.includes(st.xcity)) st.xcity = '';
-    if (typeof st.xq !== 'string') st.xq = '';
     st.xall = !!st.xall;
     st.sub = 'list';  // 不記住「場館資訊」，沒有指定網址時一律從活動排程開始
     return st;
   }
   function saveState() {
-    const { day, venue, sub, xvenue, ...keep } = S;
+    const { day, venue, sub, xvenue, q, xq, ...keep } = S;
     try { localStorage.setItem(STORE, JSON.stringify(keep)); } catch (e) { /* storage unavailable */ }
   }
 
@@ -126,7 +160,8 @@
   let perDay = {};
   let venuesAll = '';  // 已展開全部場館的分頁與地點；換到其他分頁或地點時恢復收合
   let expoStarted = false;
-  let openOn = -1;  // 場館資訊的「今天／明天開放」：-1 未選，0 今天，1 明天（不記住）
+  let openDay = '';   // 場館資訊的「哪天開放」：選的日期（YYYY-MM-DD；空白為未選，不記住）
+  let openHalf = '';  // 時段：'' 整天、am 上午、pm 下午
 
   /* ---------- loading ---------- */
   async function getJSON(url, onBytes) {
@@ -166,7 +201,7 @@
     const venues = (v.venues || []).map(x => ({ ...x, near: x.near || [], closures: x.closures || [], calendars: x.calendars || [], links: x.links || [], regSchedule: x.regSchedule || [], openSlots: x.openSlots || {} }));
     const venueById = Object.fromEntries(venues.map(x => [x.id, x]));
     const events = (e.events || []).map(x => prepEvent(x, venueById));
-    // 國定假日（政府行政機關辦公日曆表）：日期 -> 名稱，判斷今天／明天是否開放時使用
+    // 國定假日（政府行政機關辦公日曆表）：日期 -> 名稱，判斷某天是否開放（「哪天開放」）時使用
     const holidays = Object.fromEntries((v.holidays || []).filter(h => h && h.date).map(h => [h.date, h.name || '國定假日']));
     const tabOf = paid => (paid ? 'paid' : 'events');
     return {
@@ -244,6 +279,31 @@
   const isArea = id => !!(D.locById[id] && D.locById[id].districts);
   /* near：場館或活動屬於哪些地點分頁（資料檔不含距離與地點座標） */
   const nearHit = near => S.loc === 'all' || near.includes(S.loc);
+  /* 地點包含哪些行政區：依這個地點收錄的場館地址（臺中市區依官方公布的行政區），例如「臺北市大安區、中正區」；
+     只列行政區，不顯示距離與範圍 */
+  const DIST_RE = /^\s*\d{0,6}\s*(臺北市|新北市|臺中市|桃園市|臺南市)?\s*([\u4e00-\u9fff]{1,3}?區)/;
+  function locDistricts(locId, view = S.view) {
+    const l = D.locById[locId];
+    if (!l) return '';
+    const by = new Map();  // 縣市 -> Map(行政區 -> 場館數)
+    const add = (city, dist, n) => {
+      if (!by.has(city)) by.set(city, new Map());
+      by.get(city).set(dist, (by.get(city).get(dist) || 0) + n);
+    };
+    let areaCity = '';
+    for (const v of D.venues) {
+      if (!(v.near || []).includes(locId)) continue;
+      const m = DIST_RE.exec(String(v.address || '').replace(/台/g, '臺'));
+      if (!m) continue;
+      const city = m[1] || String(v.city || '').replace(/台/g, '臺');
+      areaCity = areaCity || city;
+      if (!l.districts && venueInView(v, view)) add(city, m[2], 1);
+    }
+    if (l.districts) for (const d of l.districts) add(areaCity, d, 0);  // 依設定的行政區與順序
+    const total = m => [...m.values()].reduce((a, b) => a + b, 0);
+    return [...by.entries()].sort((a, b) => total(b[1]) - total(a[1]))
+      .map(([city, m]) => city + [...m.entries()].sort((a, b) => b[1] - a[1]).map(([d]) => d).join('、')).join('，');
+  }
   /* 今天已經結束的場次（沒寫結束時間的，以開始時間為準）：收進「今天稍早已結束」，不算進各處的場數 */
   const isPast = x => x.date === NOW.date && !!(x.end || x.start) && (x.end || x.start) < NOW.time;
   /* 上次更新時「尚未開放」、但報名時間已經到了的場次：當成可報名顯示（是否還有名額以官網為準） */
@@ -265,12 +325,42 @@
     if (!baby && has) S.kinds = S.kinds.filter(k => k !== 'space');
   }
   /* past：也包含今天已經結束的場次 */
+  /* 關鍵字的同義詞：搜「嬰兒」也找得到「嬰幼兒」「寶寶」，搜「故事」也找得到「繪本」；只在輸入的詞剛好是其中一個時使用 */
+  const SYNONYMS = [
+    ['嬰兒', '嬰幼', '寶寶', '寶貝', 'baby', '新生兒'],
+    ['繪本', '故事', '說故事', '共讀', '閱讀'],
+    ['音樂', '律動', '唱歌', '歌唱', '兒歌', '樂器', '奧福'],
+    ['體能', '運動', '肢體', '感統', '大動作'],
+    ['手作', 'diy', '美勞', '勞作', '手工', '黏土'],
+    ['英文', '英語', 'english'],
+    ['科學', '實驗', 'steam', 'stem'],
+    ['烘焙', '料理', '點心', '廚房'],
+    ['戲劇', '劇場', '偶戲', '布偶', '說演'],
+    ['親職', '教養', '講座', '演講'],
+    ['按摩', '撫觸'],
+  ];
+  const SYN = new Map(SYNONYMS.flatMap(g => g.map(w => [w, g])));
+  const termHit = (hay, t) => hay.includes(t) || (SYN.get(t) || []).some(w => hay.includes(w));
+  /* 「本週末」：接下來的週六、週日（今天是週六時為今天與明天，今天是週日時只有今天） */
+  function weekendDays() {
+    const n = dayObj(NOW.date).getDay();
+    if (n === 0) return [NOW.date];
+    const sat = addDays(NOW.date, 6 - n);
+    return [sat, addDays(sat, 1)];
+  }
+  /* 只看某天（S.day 為日期）或本週末（S.day 為 we） */
+  const dayHit = d => (S.day === 'we' ? weekendDays().includes(d) : d === S.day);
+  function weekendText() {
+    const [a, b] = weekendDays();
+    if (!b) return `${md(a)}（日）`;
+    return `${md(a)}–${ymd(a)[1] === ymd(b)[1] ? ymd(b)[2] : md(b)}`;
+  }
   function matches(x, { loc = true, day = true, view = S.view, venue = true, past = false } = {}) {
     if (x.paid !== paidView(view)) return false;
     if (x.date < NOW.date) return false;
     if (!past && isPast(x)) return false;
     if (day) {
-      if (S.day) { if (x.date !== S.day) return false; } else if (x.date > END) return false;
+      if (S.day) { if (!dayHit(x.date)) return false; } else if (x.date > END) return false;
     }
     if (loc && !nearHit(x.near)) return false;
     if (venue && S.venue && x.venueId !== S.venue) return false;
@@ -278,7 +368,7 @@
     if (!S.kinds.includes(x.k)) return false;
     if (S.free && x.fee !== 0) return false;
     if (!ageOk(x)) return false;
-    if (Q.length && !Q.every(t => x.hay.includes(t))) return false;
+    if (Q.length && !Q.every(t => termHit(x.hay, t))) return false;
     return true;
   }
   function ageOk(x) {
@@ -301,7 +391,7 @@
     if (S.kinds.includes('space')) ensureSpaces();
     regroup();
     current = D.events.filter(x => matches(x));
-    pastToday = S.day && S.day !== NOW.date ? [] : D.events.filter(x => isPast(x) && matches(x, { past: true }));
+    pastToday = S.day && !dayHit(NOW.date) ? [] : D.events.filter(x => isPast(x) && matches(x, { past: true }));
     const act = isAct(S.view);
     document.documentElement.dataset.view = act ? 'events' : 'expo';  // 由 CSS 切換顯示的區塊
     document.documentElement.dataset.tab = S.view;  // 兩個活動分頁各自的說明文字
@@ -379,7 +469,7 @@
     const g = D.generatedAt ? new Date(D.generatedAt) : null;
     const stamp = g && !isNaN(g) ? fmtStamp(D.generatedAt) : '未知';
     const expoN = D.expo.loading ? '、展覽讀取中' : D.expo.error ? '' : `、${num(D.expo.list.filter(x => !x.end || x.end >= NOW.date).length)} 檔展覽`;
-    $('#meta').innerHTML = `<span>資料更新：<b>${esc(stamp)}</b></span><span>${num(D.activityCount)} 筆活動、${num(D.venues.length)} 個場館${expoN}</span>`;
+    setHTML($('#meta'), `<span>資料更新：<b>${esc(stamp)}</b></span><span>${num(D.activityCount)} 筆活動、${num(D.venues.length)} 個場館${expoN}</span>`);
     const alerts = [];
     if (g && !isNaN(g)) {
       const hours = (Date.now() - g.getTime()) / 36e5;
@@ -398,10 +488,16 @@
     const mine = Object.entries(act ? D.sources : D.expo.sources).filter(([id]) => here(id)).map(([, s]) => s);
     const bad = mine.filter(s => !s.ok && s.error !== 'skipped');
     const kept = bad.filter(s => !s.withheld);
-    if (kept.length) alerts.push(`以下來源本次更新失敗，暫時顯示上次成功取得的資料：${kept.map(s => s.label).join('、')}。`);
+    if (kept.length) alerts.push(`部分來源本次未更新，暫時顯示上次取得的資料：${kept.map(s => s.label).join('、')}。`);
     // 不沿用舊資料的來源（文化部資料不完整時）：顯示該來源自己的說明
     for (const s of bad) if (s.withheld) alerts.push(s.notice || `${s.label}暫時無法更新，暫不列出。`);
-    $('#alerts').innerHTML = alerts.map(a => `<p class="alert" role="status">${esc(a)}</p>`).join('');
+    setHTML($('#alerts'), alerts.map(a => `<p class="alert" role="status">${esc(a)}</p>`).join(''));
+    // 記住提醒的高度：下次打開時，index.html 在資料載入前先留好這個高度，提醒出現時下方內容不會被往下推
+    const ah = $('#alerts').offsetHeight;
+    if (ah !== alertsHeight) {
+      alertsHeight = ah;
+      try { localStorage.setItem(ALERTS_H, String(ah)); } catch (e) { /* 無法使用 localStorage */ }
+    }
   }
   function fmtStamp(iso) {
     if (!iso) return '—';
@@ -460,13 +556,39 @@
     for (const el of $$('input[name=k]')) el.closest('label').hidden = !kindsHere.has(el.value);
   }
 
+  /* 篩選條件標題：收合時也看得出套用了哪些和預設不同的條件 */
   function renderFilterSummary() {
-    const range = { 7: '7 天內', 14: '14 天內', 30: '30 天內', all: '全部日期' }[S.range] || '';
-    const parts = [S.day ? `只看 ${md(S.day)}` : range, `狀態 ${S.groups.length} 項`, `類型 ${S.kinds.filter(k => kindsHere.has(k)).length} 項`];
-    if (S.birth) parts.push('依孩子年齡');
-    if (S.free) parts.push('只看免費');
-    if (S.q.trim()) parts.push(`關鍵字「${S.q.trim()}」`);
-    $('#fsum').textContent = parts.join('，');
+    const list = appliedFilters();
+    $('#fsum').textContent = list.length ? `已套用 ${list.length} 項：${list.map(f => f.short || f.text).join('、')}` : '未套用';
+  }
+  /* 預設勾選的類型：孩子未滿 3 歲時也列出新北免費入館時段（見 autoSpace） */
+  function defaultKinds() {
+    const baby = !!S.birth && ageMonths(S.birth, NOW.date) < BABY_MONTHS;
+    return DEFAULTS.kinds.concat(baby ? ['space'] : []);
+  }
+  /* 勾選和預設不同的地方，例如「不含額滿」「加上新北免費入館時段」 */
+  function diffText(sel, def, names, here) {
+    const drop = here.filter(k => !sel.includes(k) && def.includes(k)).map(k => names[k]);
+    const add = here.filter(k => sel.includes(k) && !def.includes(k)).map(k => names[k]);
+    return [drop.length ? `不含${drop.join('、')}` : '', add.length ? `加上${add.join('、')}` : ''].filter(Boolean).join('，');
+  }
+  /* 和預設不同的篩選條件（日期、場館、生日、關鍵字、只看免費、期間、狀態、類型）；
+     篩選條件標題的「已套用 N 項」與列表上方可一鍵清除的條件按鈕共用 */
+  function appliedFilters() {
+    const out = [];
+    if (S.day === 'we') out.push({ key: 'day', text: `只看本週末 ${weekendText()}` });
+    else if (S.day) out.push({ key: 'day', text: `只看 ${md(S.day)}（${wd(S.day)}）` });
+    else if (S.range !== DEFAULTS.range && RANGE_NAMES[S.range]) out.push({ key: 'range', text: RANGE_NAMES[S.range] });
+    if (S.venue && D.venueById[S.venue]) out.push({ key: 'venue', text: `只看 ${D.venueById[S.venue].name}` });
+    if (S.birth) out.push({ key: 'birth', text: `孩子目前 ${ageLabel(ageMonths(S.birth, NOW.date))}`, short: '依孩子年齡' });
+    const q = S.q.trim();
+    if (q) out.push({ key: 'q', text: `關鍵字「${q}」` });
+    if (S.free) out.push({ key: 'free', text: '只看免費' });
+    const g = diffText(S.groups, DEFAULTS.groups, GROUP_NAMES, Object.keys(GROUP_NAMES));
+    if (g) out.push({ key: 'groups', text: `狀態：${g}` });
+    const k = diffText(S.kinds, defaultKinds(), KIND_NAMES, KINDS.filter(x => kindsHere.has(x)));
+    if (k) out.push({ key: 'kinds', text: `類型：${k}` });
+    return out;
   }
 
   function renderLocs() {
@@ -481,7 +603,10 @@
     const box = $('#locs');
     box.innerHTML = items.map(l => {
       const on = S.loc === l.id;
-      return `<a class="loc${on ? ' on' : ''}" href="#${esc(actHash(S.view, l.id))}"${on ? ' aria-current="page"' : ''} title="${esc(l.fullName || l.name)}"><span>${esc(l.name)}</span><b>${num(counts[l.id] || 0)}</b></a>`;
+      // 地點的完整名稱後面加上場館所在的行政區（名稱已列出行政區的臺中市區除外）
+      const dists = l.id === 'all' || l.districts ? '' : locDistricts(l.id);
+      const title = `${l.fullName || l.name}${dists ? `，場館位在${dists}` : ''}`;
+      return `<a class="loc${on ? ' on' : ''}" href="#${esc(actHash(S.view, l.id))}"${on ? ' aria-current="page"' : ''} title="${esc(title)}"><span>${esc(l.name)}</span><b>${num(counts[l.id] || 0)}</b></a>`;
     }).join('');
     // 手機上地點排成一列可橫向捲動：換了地點（或剛打開網頁）時，把選取的地點捲進畫面
     if (shownLoc !== S.loc) { shownLoc = S.loc; reveal(box, $('.loc.on', box)); }
@@ -528,25 +653,39 @@
       const label = total
         ? `<b>${c.avail}</b><span class="dl"> 可報名</span><span class="sr">，共 ${total} 場</span>`
         : note ? '休館' : `<span aria-hidden="true">—</span><span class="sr">${i === 0 && doneToday ? '今天的活動已結束' : '沒有活動'}</span>`;
-      const on = S.day === d;
+      const on = dayHit(d);
       return `<button type="button" class="day${on ? ' on' : ''}${mon ? ' mon' : ''}" data-day="${d}" aria-pressed="${on}">` +
         `<span class="dh">${month}<b>${day}<span class="sr">日</span></b><small>${i === 0 ? '今天' : '週' + wd(d)}</small></span>` +
         `<span class="dots" aria-hidden="true">${dots}${extra}</span>` +
         `<span class="dn">${label}${note ? `<span class="sr">，${esc(note)}</span>` : ''}</span></button>`;
     }).join('');
+    // 記住活動最多那天的圓點數（與是否有「+N」）：下次打開同一個分頁與地點時，index.html 的空白日期格放同樣多的圓點，
+    // 載入後日期列的高度不變。關鍵字與「只看這館」不會留到下次，套用時不記
+    if (!S.q && !S.venue) {
+      const totals = days.map(d => { const c = by[d]; return c.avail + c.upcoming + c.full + c.ended; });
+      rememberStrip(`${S.view}|${S.loc}`, `${Math.min(MAX, Math.max(...totals))}${totals.some(t => t > MAX) ? '+' : ''}`);
+    }
+    // 「本週末」按鈕：再按一次取消
+    const we = $('#we');
+    we.innerHTML = `本週末 <small>${esc(weekendText())}</small>`;
+    we.setAttribute('aria-pressed', String(S.day === 'we'));
+    we.classList.toggle('on', S.day === 'we');
   }
 
   function renderActive() {
-    const chips = [];
-    if (S.day) chips.push(`<button type="button" data-clear="day">只看 ${md(S.day)}（${wd(S.day)}）✕</button>`);
-    if (S.venue && D.venueById[S.venue]) chips.push(`<button type="button" data-clear="venue">只看 ${esc(D.venueById[S.venue].name)} ✕</button>`);
-    if (S.birth) {
-      const a = ageMonths(S.birth, NOW.date);
-      chips.push(`<button type="button" data-clear="birth">孩子目前 ${esc(ageLabel(a))} ✕</button>`);
-    } else if (current.length) {
+    // 選了單一地點時，在活動排程的標題下註明這個地點包含哪些行政區（例如「東區」「大安森林公園」）
+    const dists = S.loc === 'all' ? '' : locDistricts(S.loc);
+    const note = $('#locnote');
+    note.textContent = !dists ? '' : isArea(S.loc) ? `${locName(S.loc)}包含${dists}。` : `「${locName(S.loc)}」一帶的場館位在${dists}。`;
+    note.hidden = !dists;
+    // 每個和預設不同的條件都是一個按鈕，按一下清除；兩項以上（不算生日）時另有「重設篩選」
+    const applied = appliedFilters();
+    const chips = applied.map(f => `<button type="button" data-clear="${f.key}" aria-label="清除：${esc(f.text)}">${esc(f.text)} ✕</button>`);
+    if (!S.birth && current.length) {
       // 有活動時，篩選條件收合（手機預設收合）就提示可以填孩子生日；篩選條件打開時由 CSS 隱藏
       chips.push('<button type="button" class="ask" data-ask="birth">＋ 填孩子生日，只看適合年齡的活動</button>');
     }
+    if (applied.filter(f => f.key !== 'birth').length >= 2) chips.push('<button type="button" class="reset" data-clear="all">重設篩選</button>');
     $('#active').innerHTML = chips.join('');
     const c = { avail: 0, upcoming: 0, full: 0, ended: 0 };
     for (const x of current) c[x.g]++;
@@ -585,13 +724,13 @@
     if (x.place && !where.includes(x.place)) rows.push(['地點', x.place]);
     if (x.address) rows.push(['地址', x.address]);
     if (x.regStart || x.regEnd) rows.push(['報名期間', `${fmtDT(x.regStart) || '—'} ～ ${fmtDT(x.regEnd) || '—'}`]);
-    if (x.speaker) rows.push(['講師', x.speaker]);
+    if (x.speaker && /[\p{L}\p{N}]/u.test(x.speaker)) rows.push([/報名|預約|名額|額滿/.test(x.speaker) ? '說明' : '講師', x.speaker]);
     if (x.condition) rows.push(['說明', x.condition]);
     if (x.status === 'phone' && x.ven && x.ven.phone) rows.push(['電話', x.ven.phone]);
     if (regOpened(x)) rows.push(['提醒', `本站上次更新（${fmtStamp(D.generatedAt)}）時尚未開放報名，現在已過開放時間；是否還有名額請以官網為準`]);
     if (x.stale) rows.push(['提醒', '此來源本次更新失敗，以下為上次成功取得的資料']);
     if (!rows.length && !x.desc) return '';
-    return `<details><summary>詳情</summary><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</details>`;
+    return `<details><summary>詳情</summary><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${k === '電話' ? telHTML(v) : esc(v)}</dd>`).join('')}</dl>${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</details>`;
   }
 
   function row(x) {
@@ -601,6 +740,8 @@
     const left = x.remaining != null && !opened ? Math.max(0, x.remaining) : null;
     const seats = left != null && x.capacity ? `剩 ${left}／${x.capacity} 名` : left != null ? `剩 ${left} 名` : x.capacity ? `名額 ${x.capacity}` : '';
     const tags = [...new Set([x.ageText, x.feeText, seats, x.category && x.category !== x.title ? x.category : '', x.k === 'adult' ? '親職講座' : ''].filter(Boolean))];
+    // 有填孩子生日時，沒寫適合年齡的活動照常列出，但標明「未註明年齡」，以免看起來像是適合孩子的年齡
+    const noAge = !!S.birth && x.k !== 'adult' && x.ageMin == null && x.ageMax == null && !x.ageText;
     const url = safeUrl(x.url || (x.ven && x.ven.booking) || '');
     const pillAlt = x.g === 'avail' && x.status !== 'open' ? ' alt' : '';
     const pill = `${esc(statusText(x))}${opened ? '<small>（以官網為準）</small>' : ''}`;
@@ -608,7 +749,7 @@
       `<p class="tm"><b>${esc(x.start || '全天')}</b>${x.end ? `<span>至 ${esc(x.end)}</span>` : ''}</p>` +
       `<div class="bd"><h4>${esc(x.title)}</h4>` +
       `<p class="wh"><span>${linkCell(where, where ? eventVenueMap(x) : '')}</span></p>` +
-      `<p class="tg">${tags.map(t => `<span>${esc(t)}</span>`).join('')}${x.stale ? '<span class="stale">上次資料</span>' : ''}</p>` +
+      `<p class="tg">${noAge ? '<span class="na">未註明年齡</span>' : ''}${tags.map(t => `<span>${esc(t)}</span>`).join('')}${x.stale ? '<span class="stale">上次資料</span>' : ''}</p>` +
       `${detail(x)}</div>` +
       `<div class="st"><span class="pill p-${x.g}${pillAlt}">${pill}</span>` +
       `${url ? `<a class="btn go" href="${esc(url)}" target="_blank" rel="noopener">${goLabel(x)}</a>` : ''}</div></article>`;
@@ -783,6 +924,21 @@
     nx.title = nx.textContent;  // 寬度不夠時以「…」截斷，滑鼠移上去可看完整內容
   }
 
+  /* 休館原因改成白話，保留官方用語：「培力日」→「培力日休館（館方人員培訓）」、「換展日（上午）」→「換展日上午休館（更換館內布置）」 */
+  const CLOSURE_WORDS = [
+    [/^培力日(?:休館)?$/, '培力日休館（館方人員培訓）'],
+    [/^換展日(?:休館)?$/, '換展日休館（更換館內布置）'],
+    [/^卸、?佈展(?:休館)?$/, '卸展、布展休館（更換展覽）'],
+    [/^休館日?$/, '休館'],
+  ];
+  function closureText(text) {
+    let t = String(text || '');
+    const part = /（(上午|下午)）$/.exec(t);
+    if (part) t = t.slice(0, part.index);
+    for (const [re, plain] of CLOSURE_WORDS) if (re.test(t)) { t = plain; break; }
+    // 只有上午或下午休館：「換展日上午休館（…）」「上午休館」
+    return part ? (t === '休館' ? `${part[1]}休館` : t.replace('休館', `${part[1]}休館`)) : t;
+  }
   function renderClosures() {
     if (!isAct(S.view) && (D.expo.loading || D.expo.error)) {
       $('#closures').innerHTML = `<li><b>—</b><span>${D.expo.loading ? '讀取中…' : '展覽資料暫時無法載入。'}</span></li>`;
@@ -801,67 +957,103 @@
     btn.setAttribute('aria-expanded', String(showAllClosures));
     $('#closures').innerHTML = days.length ? (fold && !showAllClosures ? days.slice(0, base) : days).map(d => {
       const groups = {};
-      for (const { v, text } of by[d]) (groups[text] = groups[text] || []).push(v.name);
+      for (const { v, text } of by[d]) (groups[closureText(text)] = groups[closureText(text)] || []).push(v.name);
       const lines = Object.entries(groups).map(([t, names]) => `${esc(t)}：${esc(nameList(names))}`).join('<br>');
       return `<li><b>${md(d)}</b><span>星期${wd(d)}<br>${lines}</span></li>`;
     }).join('') : '<li><b>—</b><span>未來 30 天沒有公告的特別休館日。</span></li>';
   }
 
-  /* ---------- 今天／明天開放 ----------
-     依各館公告的每週開放日（openDays，0 為星期日）、國定假日的開放方式（onHolidays）與休館日（closures，
-     含 scraper/opendays.py 依公告規則推算的國定假日、除夕等休館日），判斷某天是否開館；只看當天是否開館，
-     不看現在時刻是否在開放時間內。沒有開放日資料，或國定假日的開放方式不明時為 unknown（請查官網） */
-  const openDate = () => addDays(NOW.date, Math.max(openOn, 0));
-  function openState(v, d) {
+  /* ---------- 哪天開放 ----------
+     依各館公告的每週開放日（openDays，0 為星期日）、只開上午或下午的星期（halfDays）、國定假日的開放方式
+     （onHolidays）與休館日（closures，含 scraper/opendays.py 依公告規則推算的國定假日、除夕等休館日），
+     判斷某天（或某天上午、下午）是否開館；不看現在時刻是否在開放時間內。
+     沒有開放日資料，或國定假日的開放方式不明時為 unknown（請查官網） */
+  const HALF_NAMES = { am: '上午', pm: '下午' };
+  const OPEN_DAYS = 60;  // 可以查詢的天數：venues.json 只寫出未來 60 天的國定假日
+  function openState(v, d, half = openHalf) {
     const hol = D.holidays[d];
     const c = (v.closures || []).find(x => x.date === d);
     if (c) {
-      // 只有部分時段休館（例如換展日上午、投票日上午）時無法判斷整天
-      if (/上午|下午|中午|晚上|\d{1,2}[:：]\d{2}/.test(c.text)) return { s: 'unknown', why: c.text };
-      // 「行憲紀念日休館」→「行憲紀念日」；只寫「休館日」時改寫國定假日的名稱（沒有就不另外說明）
-      const why = String(c.text || '').replace(/休館$/, '');
-      return { s: 'closed', why: /^(休館日?|公休日?)?$/.test(why) ? (hol || '') : why };
+      const text = String(c.text || '');
+      if (/上午|下午|中午|晚上|\d{1,2}[:：]\d{2}/.test(text)) {
+        // 只有部分時段休館（例如換展日上午、投票日上午）：整天無法判斷；
+        // 選了上午或下午，而且公告只寫其中一個時段時，那個時段休館，另一個時段照一般規則判斷
+        const only = /中午|晚上|\d{1,2}[:：]\d{2}/.test(text) ? '' : /上午/.test(text) && !/下午/.test(text) ? 'am' : /下午/.test(text) && !/上午/.test(text) ? 'pm' : '';
+        if (!half || !only) return { s: 'unknown', why: closureText(text) };
+        if (only === half) return { s: 'closed', why: closureText(text).replace('休館', '') };
+      } else {
+        // 「行憲紀念日休館」→「行憲紀念日」、「培力日」→「培力日（館方人員培訓）」；只寫「休館日」時改寫國定假日的名稱（沒有就不另外說明）
+        const why = closureText(text).replace(/休館$/, '').replace('休館（', '（');
+        return { s: 'closed', why: /^(休館日?|公休日?)?$/.test(why) ? (hol || '') : why };
+      }
     }
     if (v.lastOpenDay && d > v.lastOpenDay) return { s: 'closed', why: '已結束營運' };
     if (!Array.isArray(v.openDays)) return { s: 'unknown', why: '本站沒有這館的開放日資料' };
     const n = dayObj(d).getDay();
     const usual = v.openDays.includes(n);
+    // 只開上午或只開下午的星期（例如新北市親子館多數週日只開上午）
+    const only = (v.halfDays || {})[n];
+    const open = why => (half && only && only !== half
+      ? { s: 'closed', why: `週${WD[n]}只開${HALF_NAMES[only]}` }
+      : { s: 'open', why: [why, !half && only ? `只開${HALF_NAMES[only]}` : ''].filter(Boolean).join('，') });
     if (hol) {
-      if (v.onHolidays === 'open') return { s: 'open', why: `${hol}照常開放` };
+      if (v.onHolidays === 'open') return open(`${hol}照常開放`);
       if (v.onHolidays === 'closed') return { s: 'closed', why: hol };
       if (v.onHolidays !== 'weekly') {
         return { s: 'unknown', why: usual ? `${hol}（國定假日）是否開放不明` : `平常週${WD[n]}不開放，${hol}（國定假日）是否開放不明` };
       }
     }
-    return usual ? { s: 'open', why: '' } : { s: 'closed', why: `每週${WD[n]}固定休館` };
+    return usual ? open('') : { s: 'closed', why: `每週${WD[n]}固定休館` };
   }
+  /* 「今天」「明天」，其他日子寫日期與星期 */
+  const dayWord = d => (d === NOW.date ? '今天' : d === addDays(NOW.date, 1) ? '明天' : `${md(d)}（${wd(d)}）`);
   function openText(st) {
-    const day = openOn === 1 ? '明天' : '今天';
+    const day = dayWord(openDay) + (HALF_NAMES[openHalf] || '');
     return st.s === 'open' ? `${day}開放${st.why ? `（${st.why}）` : ''}`
       : st.s === 'closed' ? `${day}休館${st.why ? `：${st.why}` : ''}` : `${day}開放情形請查官網：${st.why}`;
   }
-  /* 場館卡片上的開放狀態（有按「今天／明天開放」時） */
-  const openLine = v => (openOn < 0 ? '' : (st => `<p class="ost s-${st.s}">${esc(openText(st))}</p>`)(openState(v, openDate())));
-  /* 「今天 12/22（二）開放」「明天 12/23（三）開放」兩顆按鈕，以及按下後的館數摘要 */
+  /* 場館卡片上的開放狀態（有選日期時） */
+  const openLine = v => (!openDay ? '' : (st => `<p class="ost s-${st.s}">${esc(openText(st))}</p>`)(openState(v, openDay)));
+  /* 快速選擇的日子：今天、明天，以及接下來的週六、週日（和今天、明天重複的不另外列） */
+  function openQuickDays() {
+    const days = [NOW.date, addDays(NOW.date, 1)];
+    for (let i = 2; i < 9 && days.length < 4; i++) {
+      const d = addDays(NOW.date, i), n = dayObj(d).getDay();
+      if (n === 6 || n === 0) days.push(d);
+    }
+    return days;
+  }
+  /* 「哪天開放」：今天、明天、週六、週日與其他日期，選了日期後可再選上午、下午；以及館數摘要 */
   function renderOpenBar(list) {
     const bar = $('#vopen');
     bar.hidden = !list.length;
     if (!list.length) return;
-    const focused = document.activeElement && document.activeElement.closest('#vopen [data-open]');
-    $('#ob-row').innerHTML = ['今天', '明天'].map((word, k) => {
-      const d = addDays(NOW.date, k), on = openOn === k;
-      return `<button type="button" class="ob${on ? ' on' : ''}" data-open="${k}" aria-pressed="${on}">${word} ${md(d)}（${wd(d)}）開放</button>`;
-    }).join('');
-    if (focused) $(`#ob-row [data-open="${focused.dataset.open}"]`).focus();  // 重新畫按鈕後，鍵盤焦點留在原來的按鈕上
+    const focused = document.activeElement && document.activeElement.closest('#vopen [data-open], #vopen [data-half], #vopen #ob-date');
+    const key = focused ? (focused.dataset.open ? `[data-open="${focused.dataset.open}"]` : focused.dataset.half != null ? `[data-half="${focused.dataset.half}"]` : '#ob-date') : '';
+    const quick = openQuickDays();
+    const btn = d => {
+      const on = openDay === d;
+      const word = d === NOW.date ? '今天' : d === addDays(NOW.date, 1) ? '明天' : `週${wd(d)}`;
+      return `<button type="button" class="ob${on ? ' on' : ''}" data-open="${d}" aria-pressed="${on}">${word} ${md(d)}${d === NOW.date || d === addDays(NOW.date, 1) ? `（${wd(d)}）` : ''}</button>`;
+    };
+    const other = openDay && !quick.includes(openDay);
+    const max = addDays(NOW.date, OPEN_DAYS - 1);
+    $('#ob-row').innerHTML = '<span class="ob-lab" aria-hidden="true">哪天開放</span>' + quick.map(btn).join('') +
+      `<label class="ob ob-date${other ? ' on' : ''}"><span>其他日期</span><input type="date" id="ob-date" min="${NOW.date}" max="${max}" value="${other ? openDay : ''}"></label>`;
+    const halves = $('#ob-half');
+    halves.hidden = !openDay;
+    halves.innerHTML = !openDay ? '' : '<span class="ob-lab" aria-hidden="true">時段</span>' + [['', '整天'], ['am', '上午'], ['pm', '下午']].map(([h, word]) =>
+      `<button type="button" class="ob ob-h${openHalf === h ? ' on' : ''}" data-half="${h}" aria-pressed="${openHalf === h}">${word}</button>`).join('');
+    if (key && $(`#vopen ${key}`)) $(`#vopen ${key}`).focus();  // 重新畫按鈕後，鍵盤焦點留在原來的按鈕上
     let sum = '';
-    if (openOn >= 0) {
-      const d = openDate(), c = { open: 0, closed: 0, unknown: 0 };
+    if (openDay) {
+      const d = openDay, c = { open: 0, closed: 0, unknown: 0 };
       for (const v of list) c[openState(v, d).s]++;
       const hol = D.holidays[d];
       const known = [c.open && `開放 ${c.open} 館`, c.closed && `休館 ${c.closed} 館`].filter(Boolean).join('、');
       const unknown = c.unknown ? `${known ? '，另有 ' : ''}${c.unknown} 館請查官網` : '';
       // 詳細的推算方式寫在頁尾的使用須知
-      sum = `${md(d)}（${wd(d)}）${hol || ''}：${known}${unknown}。依各館公告推算，只判斷當天是否開館，臨時休館以官網為準。`;
+      sum = `${md(d)}（${wd(d)}）${HALF_NAMES[openHalf] || ''}${hol ? `（${hol}）` : ''}：${known}${unknown}。依各館公告推算${openHalf ? '' : '，只判斷當天是否開館'}，臨時休館以官網為準。`;
     }
     $('#ob-sum').textContent = sum;
   }
@@ -874,7 +1066,7 @@
     if (mrt) return;
     mrt = { loading: true };
     lazy('assets/mrt.json').then(doc => { mrt = doc && doc.stations && doc.lines ? doc : { error: true }; }, () => { mrt = { error: true }; })
-      .then(() => { if (S.sub === 'venues') renderVenues(); });
+      .then(() => { if (S.sub === 'venues' && document.documentElement.classList.contains('ready')) renderVenues(); });
   }
   /* 場館種類：決定地圖標記與卡片編號的顏色（展覽分頁的展館為 x） */
   const vcat = v => (v.tab ? 'x' : v.type === 'paid' ? 'paid' : v.type === 'library' ? 'lib' : v.kindLabel ? 'other' : 'pub');
@@ -943,13 +1135,19 @@
       const xy = p.map(name => mrt.stations[name]).filter(Boolean).map(([lng, lat]) => `${r1(X(lng))} ${r1(Y(lat))}`);
       return xy.length > 1 ? `<path d="M${xy.join('L')}" stroke="${esc(l.color)}"/>` : '';
     }).join('')).join('');
-    // 場館標記：太近時稍微錯開，編號才看得清楚；有按「今天／明天開放」時標上開放狀態（s-open、s-closed、s-unknown）
-    const R = narrow ? 11 : 12;
-    const day = openOn >= 0 ? openDate() : '';
+    // 場館標記：太近時稍微錯開，編號才看得清楚；在「哪天開放」選了日期時標上開放狀態（s-open、s-closed、s-unknown）
+    // 編號圓點直徑 26–28 px（手指點得到）；和其他圓點重疊時，在原位置周圍由近而遠找不重疊的位置
+    const R = narrow ? 13 : 14;
+    const day = openDay;
     const marks = [];
+    const free = (x, y) => x >= R + 2 && x <= W - R - 2 && y >= R + 2 && y <= H - R - 2 && !marks.some(m => Math.hypot(m.x - x, m.y - y) < R * 2 + 2);
     for (const p of pts) {
-      let x = X(p.v.lng), y = Y(p.v.lat);
-      for (let t = 0; t < 8 && marks.some(m => Math.hypot(m.x - x, m.y - y) < R * 1.7); t++) { x += Math.cos(t * 2.4) * R * 1.3; y += Math.sin(t * 2.4) * R * 1.3; }
+      const x0 = X(p.v.lng), y0 = Y(p.v.lat);
+      let x = x0, y = y0;
+      for (let t = 1; t <= 48 && !free(x, y); t++) {
+        const a = t * 2.4, d = R * (0.8 + t * 0.22);
+        x = x0 + Math.cos(a) * d; y = y0 + Math.sin(a) * d;
+      }
       marks.push({ ...p, x, y, st: day ? openState(p.v, day) : null });
     }
     // 文字標籤：依序試右、左、下、上與四個斜角，和其他標記、標籤重疊或超出邊界就換位置，都放不下就不標
@@ -985,7 +1183,7 @@
     const off = numbered.filter(p => !pts.includes(p));
     box.innerHTML = `<figure class="vmap${day ? ' op' : ''}">${svg}<figcaption>` +
       `<p class="vlegend">${cats.map(([c, t]) => `<span><i class="c-${c}"></i>${esc(t)}</span>`).join('')}<span><i class="stn"></i>捷運站</span>${states}</p>` +
-      `${day ? `<p>${esc(`${openOn === 1 ? '明天' : '今天'} ${md(day)}（${wd(day)}）：有顏色的編號為開放，灰色為休館，虛線為無法判斷、請查官網。`)}</p>` : ''}` +
+      `${day ? `<p>${esc(`${dayWord(day) === '今天' || dayWord(day) === '明天' ? `${dayWord(day)} ` : ''}${md(day)}（${wd(day)}）${HALF_NAMES[openHalf] || ''}：有顏色的編號為開放，灰色為休館，虛線為無法判斷、請查官網。`)}</p>` : ''}` +
       `<p>點地圖上的編號，可看下方該館的資料。${pts.some(p => p.v.approx) ? '部分場館的位置為估計值，' : ''}實際位置以卡片上的地址為準。</p>` +
       `${off.length ? `<p>沒有標在地圖上（${esc(o.offWhy(off.length))}）：${off.map(p => `${p.no} ${esc(shortName(p.v))}`).join('、')}。</p>` : ''}` +
       `<p>捷運車站：臺北捷運公司開放資料（${esc(mrt.updated || '')}），目前只有臺北捷運與環狀線。</p></figcaption></figure>`;
@@ -1013,7 +1211,7 @@
     const week = addDays(NOW.date, 6);
     let slots = 0;
     for (const [d, k] of Object.entries(v.openSlots)) if (d >= NOW.date && d <= week) slots += k;
-    const closures = v.closures.filter(c => c.date >= NOW.date).slice(0, 3).map(c => `${md(c.date)} ${c.text}`).join('、');
+    const closures = v.closures.filter(c => c.date >= NOW.date).slice(0, 3).map(c => `${md(c.date)} ${closureText(c.text)}`).join('、');
     const rows = [['地址', v.address, v.address ? venueMap(v) : ''], ['電話', v.phone], ['開放', v.hours], ['費用', v.fee], ['報名', v.regRule], ['休館', closures], ['營運', v.operator], ['特色', v.notes]].filter(r => r[1]);
     const lib = v.type === 'library';
     // 自費場館分頁裡的卡片標示種類（自費親子館、室內遊戲場、親子課程）
@@ -1045,7 +1243,7 @@
     const badge = no ? `<span class="vno c-${vcat(v)}" aria-label="地圖編號 ${no}">${no}</span>` : '';
     return `<article class="vc" id="vc-${esc(v.id)}"><header><h3>${badge}${esc(v.name)}</h3><span class="tag${v.type === 'paid' ? ' paid' : lib ? ' lib' : ''}">${esc(type)}</span></header>` +
       `${openLine(v)}${tabs ? `<p class="vd">鄰近 ${esc(tabs)}</p>` : ''}<p class="vn">${counts}</p>` +
-      `<dl>${rows.map(([k, val, href]) => `<dt>${esc(k)}</dt><dd>${linkCell(val, href)}</dd>`).join('')}</dl>` +
+      `<dl>${rows.map(([k, val, href]) => `<dt>${esc(k)}</dt><dd>${k === '電話' ? telHTML(val) : linkCell(val, href)}</dd>`).join('')}</dl>` +
       `${v.checked ? `<p class="hint">票價與時間為參考資訊，查核日期 ${esc(v.checked)}。</p>` : ''}` +
       `${v.hint ? `<p class="hint">${esc(v.hint)}</p>` : ''}` +
       `<p class="vb">${links.join('')}</p></article>`;
@@ -1064,7 +1262,7 @@
     const xs = D.expo.list.filter(x => x.vkey === v.id && x.tab === S.view && !(x.end && x.end < NOW.date));
     const soon = xs.filter(x => x.start && x.start > NOW.date).length;
     const kids = xs.filter(x => x.kid).length;
-    const closures = v.closures.filter(c => c.date >= NOW.date).slice(0, 3).map(c => `${md(c.date)} ${c.text}`).join('、');
+    const closures = v.closures.filter(c => c.date >= NOW.date).slice(0, 3).map(c => `${md(c.date)} ${closureText(c.text)}`).join('、');
     const kidText = v.allKid ? '展覽以兒童與親子為主要對象' : v.kidAreas.length ? `館方兒童展區：${v.kidAreas.join('、')}` : '';
     const rows = [['地址', v.address, v.address ? venueMap(v) : ''], ['開放', v.hours], ['費用', v.fee], ['休館', closures], ['親子', kidText]].filter(r => r[1]);
     const links = [];
@@ -1078,7 +1276,7 @@
     const note = v.checked ? `開放時間查核日期 ${v.checked}，以官網公告為準。` : v.hours ? '' : '本站沒有這館的開放時間，請看官網。';
     return `<article class="vc" id="vc-${esc(v.id)}"><header><h3>${badge}${esc(v.name)}</h3><span class="tag">${esc([v.city, v.kind || '展館'].filter(Boolean).join('・'))}</span></header>` +
       `${openLine(v)}<p class="vn">${counts}</p>` +
-      `<dl>${rows.map(([k, val, href]) => `<dt>${esc(k)}</dt><dd>${linkCell(val, href)}</dd>`).join('')}</dl>` +
+      `<dl>${rows.map(([k, val, href]) => `<dt>${esc(k)}</dt><dd>${k === '電話' ? telHTML(val) : linkCell(val, href)}</dd>`).join('')}</dl>` +
       `${note ? `<p class="hint">${esc(note)}</p>` : ''}<p class="vb">${links.join('')}</p></article>`;
   }
   /* 活動分頁的周邊場館：依類型（公共親子館、育兒友善園等其他公共場館、圖書館、自費場館）與館名排列，
@@ -1100,8 +1298,11 @@
     const sub = paidView()
       ? `${where}：自費場館 ${list.length} 間${other ? `（${Object.entries(kinds).map(([k, c]) => `${k} ${c} 間`).join('、')}）` : ''}。票價與營業時間為參考資訊，以各館官網為準。`
       : `${where}：公共親子館 ${n('public') - other} 間${kindText}${libs ? `、公共圖書館 ${libs} 間（近期有親子活動的分館）` : ''}`;
+    // 選了單一地點時，註明這些場館位在哪些行政區
+    const dists = S.loc === 'all' ? '' : locDistricts(S.loc);
+    const subText = dists ? `${sub}${paidView() ? '' : '。'}場館位在${dists}。` : sub;
     const map = { skip: S.loc === 'all', label: `${where}場館與捷運車站位置示意圖`, offWhy: k => `本站沒有這${k > 1 ? '些' : ''}館的位置資料` };
-    return { list, head: '周邊場館', sub, map, card: venueCard };
+    return { list, head: '周邊場館', sub: subText, map, card: venueCard };
   }
   function expoVenueView() {
     if (D.expo.loading || D.expo.error) return { list: [], head: XTAB[S.view].venues, sub: D.expo.loading ? '讀取中…' : '展覽資料暫時無法載入。', map: { skip: true }, card: expoVenueCard };
@@ -1142,7 +1343,7 @@
     if (!S.xall && !x.kid) return false;
     if (S.xcity && x.city !== S.xcity) return false;
     if (venue && S.xvenue && x.vkey !== S.xvenue) return false;
-    if (XQ.length && !XQ.every(t => x.hay.includes(t))) return false;
+    if (XQ.length && !XQ.every(t => termHit(x.hay, t))) return false;
     return true;
   }
   const expoCount = tab => D.expo.list.filter(x => expoMatches(x, tab, { venue: false })).length;
@@ -1167,11 +1368,24 @@
     return `${x.start ? one(x.start) : '即日起'} ～ ${x.end ? one(x.end) : '長期展出'}`;
   }
 
+  /* 親子相關的依據改成白話：「展名提到「兒童」」→「兒童主題」、「兒童向主題「恐龍」」→「恐龍主題」、
+     「介紹提到「親子」「兒童」」→「介紹寫到親子、兒童」、「兒童展區：探索基地」→「兒童展區（探索基地）」 */
+  const KID_WORDS = { 親子: '親子', 大手牽小手: '親子', 闔家: '闔家觀賞', 全家大小: '闔家觀賞', 兒童: '兒童', 孩童: '兒童', 小朋友: '兒童',
+    孩子: '兒童', 兒少: '兒童', 學童: '兒童', 小小: '兒童', 幼兒: '幼兒', 寶寶: '幼兒', 嬰幼: '幼兒' };
+  function kidTag(why) {
+    let m;
+    if ((m = /^展名提到「(.+)」$/.exec(why))) return KID_WORDS[m[1]] === '闔家觀賞' ? '闔家觀賞' : `${KID_WORDS[m[1]] || m[1]}主題`;
+    if ((m = /^兒童向主題「(.+)」$/.exec(why))) return `${m[1]}主題`;
+    if ((m = /^介紹提到((?:「[^」]+」)+)$/.exec(why))) return `介紹寫到${m[1].slice(1, -1).split('」「').join('、')}`;
+    if ((m = /^兒童展區：(.+)$/.exec(why))) return `兒童展區（${m[1]}）`;
+    return why;
+  }
   function expoCard(x) {
     const st = expoStatus(x);
     const map = x.venue || x.address ? MAPS + encodeURIComponent(plain(`${x.venue || ''} ${x.address || ''}`)) : '';
     const tags = [];
-    if (x.kid && x.kidWhy) tags.push(`<span class="kid">${esc(x.kidWhy)}</span>`);
+    if (x.kid && x.kidWhy) tags.push(`<span class="kid">${esc(kidTag(x.kidWhy))}</span>`);
+    if (x.ageText) tags.push(`<span class="age">${esc(x.ageText)}</span>`);  // 介紹寫到的適合年齡、VR 的年齡限制提醒
     if (x.fee) tags.push(`<span>${esc(x.fee)}</span>`);
     if (x.city) tags.push(`<span>${esc(x.city)}</span>`);
     if (x.stale) tags.push('<span class="stale">上次資料</span>');
@@ -1237,6 +1451,12 @@
     }).join('');
   }
   function renderSources() {
+    // 收合時也看得出有沒有來源更新失敗
+    const all = Object.values(D.sources).concat(D.expo.loading || D.expo.error ? [] : Object.values(D.expo.sources));
+    const bad = all.filter(s => !s.ok).length;
+    const sum = $('#src-sum');
+    sum.textContent = bad ? `（${bad} 個來源本次未更新）` : all.length ? '（全部正常）' : '';
+    sum.className = bad ? 'bad' : '';
     $('#sources').innerHTML = sourceItems(D.sources, '筆');
     $('#x-sources').innerHTML = D.expo.loading ? '<li><b>展覽資料</b><span>讀取中…</span></li>'
       : D.expo.error ? `<li><b>展覽資料</b><span class="bad">暫時無法載入</span><span>${esc(D.expo.error)}</span></li>`
@@ -1261,6 +1481,13 @@
     const el = $('#results');
     if (el.getBoundingClientRect().top > window.innerHeight * 0.5) el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
+  /* 重設篩選：期間、狀態、類型、關鍵字、只看免費、日期與場館恢復預設；保留地點、孩子生日、分頁與展覽的設定 */
+  function resetFilters() {
+    S = { ...DEFAULTS, groups: DEFAULTS.groups.slice(), kinds: DEFAULTS.kinds.slice(), kindsKnown: KINDS.slice(), loc: S.loc, birth: S.birth, view: S.view, sub: S.sub, xcity: S.xcity, xall: S.xall, xq: S.xq };
+    autoSpace();
+    syncControls();
+    changed();
+  }
   function bindControls() {
     $('#filters').addEventListener('submit', e => e.preventDefault());
     $('#f-range').addEventListener('change', e => { S.range = e.target.value; S.day = ''; changed(); });
@@ -1280,11 +1507,11 @@
       if (el.value === 'space') S.spaceSet = true;  // 自己勾選或取消過之後，不再依孩子年齡自動切換
       changed();
     });
-    $('#f-reset').addEventListener('click', () => {
-      S = { ...DEFAULTS, groups: DEFAULTS.groups.slice(), kinds: DEFAULTS.kinds.slice(), kindsKnown: KINDS.slice(), loc: S.loc, birth: S.birth, view: S.view, xcity: S.xcity, xall: S.xall, xq: S.xq };
-      autoSpace();
-      syncControls();
+    $('#f-reset').addEventListener('click', resetFilters);
+    $('#we').addEventListener('click', () => {
+      S.day = S.day === 'we' ? '' : 'we';
       changed();
+      if (S.day) scrollToResults();
     });
     $('#strip').addEventListener('click', e => {
       const b = e.target.closest('[data-day]');
@@ -1306,8 +1533,17 @@
       const b = e.target.closest('[data-clear]');
       if (!b) return;
       const k = b.dataset.clear;
-      if (k === 'birth') { S.birth = ''; autoSpace(); syncControls(); } else S[k] = '';
-      changed();
+      if (k === 'all') resetFilters();
+      else {
+        if (k === 'birth') { S.birth = ''; autoSpace(); }
+        else if (k === 'range') S.range = DEFAULTS.range;
+        else if (k === 'groups') S.groups = DEFAULTS.groups.slice();
+        else if (k === 'kinds') { S.kinds = DEFAULTS.kinds.slice(); S.spaceSet = false; autoSpace(); }
+        else if (k === 'free') S.free = false;
+        else S[k] = '';  // day、venue、q
+        syncControls();
+        changed();
+      }
       // 按下的條件按鈕已經消失：焦點移到下一個條件按鈕，沒有的話移到活動排程的標題
       ($('#active [data-clear]') || $('#results')).focus({ preventScroll: true });
     });
@@ -1336,12 +1572,23 @@
       const g = e.target.closest('[data-vid]');
       if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); focusVenue(g.dataset.vid); }
     });
-    // 「今天／明天開放」：再按一次取消
+    // 「哪天開放」：日期再按一次取消；選了日期後可再選上午、下午
     $('#vopen').addEventListener('click', e => {
-      const b = e.target.closest('[data-open]');
+      const b = e.target.closest('[data-open], [data-half]');
       if (!b) return;
-      const k = Number(b.dataset.open);
-      openOn = openOn === k ? -1 : k;
+      if (b.dataset.half != null) openHalf = b.dataset.half;
+      else {
+        openDay = openDay === b.dataset.open ? '' : b.dataset.open;
+        if (!openDay) openHalf = '';
+      }
+      renderVenues();
+    });
+    $('#vopen').addEventListener('change', e => {
+      if (e.target.id !== 'ob-date') return;
+      const v = e.target.value;
+      const ok = /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= NOW.date && v <= addDays(NOW.date, OPEN_DAYS - 1);
+      openDay = ok ? v : '';
+      if (!openDay) openHalf = '';
       renderVenues();
     });
     // 展館卡片的「只看這館展覽」：回到展覽排程，只列出這館的展覽
@@ -1406,6 +1653,8 @@
     // 直接開啟展覽分頁（網址或上次的選擇）時展覽資料一起讀；有勾選入館時段（或孩子未滿 3 歲）時也一起讀
     const h = location.hash.slice(1).replace(/(^|\/)venues$/, '');
     const expoFirst = h === 'expo' || h === 'art' || (!h && !isAct(S.view));
+    // 直接開啟場館資訊時，捷運簡圖的資料（約 6 KB）和其他資料一起讀，第一個畫面就畫好地圖，下方的卡片不會被推下去
+    if (/(^|\/)venues$/.test(location.hash.slice(1))) ensureMrt();
     autoSpace();
     const spacesFirst = S.kinds.includes('space');
     let x, sp;

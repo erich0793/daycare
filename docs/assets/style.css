@@ -12,8 +12,10 @@
   --bg: #ffffff; --ink: #1E2340; --muted: #555b76; --line: #e7e2d2;
   --band: #FFC93C; --band-ink: #1E2340; --band-card: rgba(255,255,255,.62); --band-line: rgba(30,35,64,.16);
   --soft: #FFF6D8; --card: #ffffff; --chip: #f3f1ea;
-  --hot: #CC3B26; --on-hot: #ffffff; --sky: #2F6FE0; --on-sky: #ffffff; --leaf: #2E7D4F; --plum: #7B4BC2;
+  --hot: #CC3B26; --on-hot: #ffffff; --sky: #2A64CC; --on-sky: #ffffff; --leaf: #2E7D4F; --plum: #7B4BC2;
   --grey: #9aa0b4; --grey-bg: #eceef4; --foot: #1E2340; --foot-ink: #f2f0e9; --foot-muted: #c4c8dc;
+  --field: #7d8299;  /* 輸入框邊框：和白底、淺黃底的對比至少 3:1 */
+  --dot-full: #6f7489;  /* 日期格「額滿」圓點：和日期格底色的對比至少 3:1 */
   --text: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", system-ui, sans-serif;
   --round: "Huninn", var(--text);
   color-scheme: light;
@@ -25,6 +27,7 @@
     --soft: #181c36; --card: #1a1e3a; --chip: #232849;
     --hot: #FF7158; --on-hot: #1E2340; --sky: #7DA9FF; --on-sky: #12152B; --leaf: #6FD49A; --plum: #C3A0FF;
     --grey: #6f7593; --grey-bg: #262b4c; --foot: #0b0d1d; --foot-ink: #f2f0e9; --foot-muted: #a8adc6;
+    --field: #6f7593; --dot-full: #8a90ad;
     color-scheme: dark;
   }
 }
@@ -34,6 +37,7 @@
   --soft: #181c36; --card: #1a1e3a; --chip: #232849;
   --hot: #FF7158; --on-hot: #1E2340; --sky: #7DA9FF; --on-sky: #12152B; --leaf: #6FD49A; --plum: #C3A0FF;
   --grey: #6f7593; --grey-bg: #262b4c; --foot: #0b0d1d; --foot-ink: #f2f0e9; --foot-muted: #a8adc6;
+  --field: #6f7593; --dot-full: #8a90ad;
   color-scheme: dark;
 }
 
@@ -96,14 +100,22 @@ h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -.01e
 .dn b { font-size: 18px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--hot); flex: none; }
 .dot.d-u { background: transparent; box-shadow: inset 0 0 0 2px var(--sky); }
-.dot.d-f { background: var(--grey); }
+.dot.d-f { background: var(--dot-full); }
 .dot.d-e { background: var(--grey); opacity: .45; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 12px; font-size: 14px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
+/* 「本週末」：日期列下方的快速選擇，選了之後週六、週日兩格也會標示 */
+.we { min-height: 40px; padding: 4px 14px; border-radius: 999px; border: 1.5px solid var(--band-ink); background: var(--band-card); color: var(--band-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.we small { font-weight: 400; font-size: 13px; font-variant-numeric: tabular-nums; }
+.we.on { background: var(--band-ink); color: var(--band); }
 .legend .next { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .alerts { padding: 0 max(5vw, 16px); max-width: calc(1240px + 10vw); }
-.alert { margin: 16px 0 0; padding: 12px 16px; border-radius: 12px; background: var(--soft); border: 1.5px solid var(--hot); }
+.alert { padding: 8px 14px; border-radius: 12px; background: var(--soft); border: 1.5px solid var(--hot); font-size: 14px; line-height: 1.6; }
+.alert + .alert { margin-top: 8px; }
+#alerts:not(:empty) { padding-top: 12px; }  /* 用 padding（不用 margin），提醒的高度才量得準 */
+html:not(.ready) #alerts { min-height: var(--alerts-h, 0px); }  /* 資料載入前先留好上次提醒的高度 */
+html:not(.ready)[data-tab=events] .k-paid, html:not(.ready)[data-tab=paid] .k-free { display: none; }  /* 載入前先藏起另一個分頁才有的活動類型 */
 .alert-act { margin-top: 10px; }
 /* 資料載入失敗：收起用不到的日期列、篩選條件與側欄，只留說明與「重新載入」 */
 .failed :is(.strip, .legend, #fbox, .rm-panel, .cl-panel) { display: none; }
@@ -123,6 +135,8 @@ html:not([data-sub=venues]) .sub[data-sub=list] small, [data-sub=venues] .sub[da
 [data-sub=venues] #evview, [data-sub=venues] .x-list-only { display: none; }
 [data-sub=venues] #xview { padding-bottom: 20px; }
 html:not([data-sub=venues]) .venues-band { display: none; }
+/* 直接開啟場館資訊時，資料載入前先留一個畫面高的空間，頁尾不會先出現在畫面上又被推下去 */
+html[data-sub=venues]:not(.ready) .venues-band { min-height: 100vh; }
 /* 捲到標題或用鍵盤（Tab）移動時，不要躲在固定的切換列後面；
    列表裡另有黏在上方的日期標題，列表內的連結與按鈕再多留日期標題的高度 */
 html { scroll-padding-top: calc(var(--subs-h) + 12px); }
@@ -140,12 +154,16 @@ html { scroll-padding-top: calc(var(--subs-h) + 12px); }
 .fbox { background: var(--soft); border-radius: 18px; }
 .fbox > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 52px; padding: 12px 16px 0; color: var(--ink); font-weight: 700; width: auto; }
 .fbox > summary small { font-weight: 400; color: var(--muted); font-size: 14px; }
+.fbox > summary::-webkit-details-marker { display: none; }
+.fbox > summary .pv { margin-left: auto; color: var(--sky); font-size: 14px; white-space: nowrap; }
+.fbox > summary .pv::after { content: "展開 ▾"; }
+.fbox[open] > summary .pv::after { content: "收合 ▴"; }
 .fbox:not([open]) > summary { padding-bottom: 12px; }
 .filters { padding: 12px 16px 16px; display: grid; gap: 12px; }
 .f-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .f { display: grid; gap: 4px; flex: 1 1 150px; font-size: 14px; color: var(--muted); }
 .f.grow { flex: 2 1 220px; }
-.f input, .f select { min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); width: 100%; }
+.f input, .f select { min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--field); background: var(--card); color: var(--ink); width: 100%; }
 .chips { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .chips legend { float: left; font-size: 14px; color: var(--muted); margin-right: 4px; padding: 0; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 14px 4px 10px; border-radius: 999px; background: var(--card); border: 1.5px solid var(--line); cursor: pointer; font-size: 15px; user-select: none; }
@@ -161,11 +179,13 @@ html { scroll-padding-top: calc(var(--subs-h) + 12px); }
 .results-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin: 28px 0 8px; }
 .results-head h2, .panel h2, .foot h2 { font-size: clamp(24px, 3vw, 30px); line-height: 1.1; }
 .summary { color: var(--muted); font-size: 15px; }
+.locnote { margin: -4px 0 10px; color: var(--muted); font-size: 14px; }  /* 地點包含的行政區 */
 .active { display: flex; flex-wrap: wrap; gap: 8px; }
 .active:not(:empty) { margin-bottom: 8px; }
 .active button { min-height: 40px; border-radius: 999px; border: 0; background: var(--ink); color: var(--bg); padding: 4px 16px; font-weight: 700; cursor: pointer; }
 /* 「填孩子生日」提示：篩選條件收合時（手機預設收合）才顯示 */
 .active .ask { background: var(--card); color: var(--ink); border: 1.5px dashed var(--ink); }
+.active .reset { background: var(--card); color: var(--ink); border: 1.5px solid var(--ink); }
 .fbox[open] ~ .active .ask { display: none; }
 
 .dg { margin-top: 8px; }
@@ -186,10 +206,15 @@ html { scroll-padding-top: calc(var(--subs-h) + 12px); }
 .bd { display: grid; gap: 4px; }
 .bd h4 { font-weight: 700; font-size: 17px; line-height: 1.4; }
 .wh { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 15px; }
-.wh .km { color: var(--muted); white-space: nowrap; }
+.wh .km { color: var(--muted); overflow-wrap: anywhere; }
+/* 館名與地址連到 Google 地圖：後面的「地圖」標示，連結也加高一點比較好點 */
+.maplink { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 6px; min-height: 32px; text-decoration: none; }
+.maplink .nm { text-decoration: underline; text-underline-offset: 3px; }
+.mapx { display: inline-block; padding: 0 5px; border: 1px solid currentColor; border-radius: 5px; font-size: 12px; font-weight: 400; line-height: 1.45; }
 .tg { display: flex; flex-wrap: wrap; gap: 6px; }
-.tg span { font-size: 13px; padding: 1px 8px; border-radius: 6px; background: var(--chip); white-space: nowrap; }
+.tg span { font-size: 13px; padding: 1px 8px; border-radius: 6px; background: var(--chip); max-width: 100%; overflow-wrap: anywhere; }
 .tg .stale { background: var(--soft); border: 1px solid var(--hot); }
+.tg .na { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }  /* 有填生日時，沒寫適合年齡的活動 */
 .st { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .pill { display: inline-block; white-space: nowrap; font-size: 14px; font-weight: 700; padding: 3px 12px; border-radius: 999px; }
 .p-avail { background: var(--hot); color: var(--on-hot); }
@@ -199,7 +224,10 @@ html { scroll-padding-top: calc(var(--subs-h) + 12px); }
 .p-ended { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--grey); }
 .pill small { font-size: 12px; font-weight: 400; }  /* 「應已開放報名（以官網為準）」的括號 */
 .go { min-height: 40px; padding: 6px 14px; font-size: 14px; }
-.ev.past, .ev.g-ended { opacity: .62; }
+/* 已結束、已截止的場次：改用較淡的文字顏色與灰色標籤（不用半透明，文字對比才夠） */
+.ev:is(.past, .g-ended) :is(h4, .tm b, .tm span, .wh, .tg span) { color: var(--muted); }
+.ev:is(.past, .g-ended) .pill { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--grey); }
+.ev:is(.past, .g-ended) .btn.go { border-color: var(--grey); color: var(--muted); }
 .ev.cx h4 { text-decoration: line-through; }
 /* 今天稍早已結束的場次：收成一行，點開才列出 */
 .pastbox { border-bottom: 1px solid var(--line); }
@@ -212,6 +240,11 @@ html { scroll-padding-top: calc(var(--subs-h) + 12px); }
 .pastbox > .ev:last-child { border-bottom: 0; }
 details { font-size: 15px; }
 summary { cursor: pointer; color: var(--sky); width: max-content; min-height: 32px; display: flex; align-items: center; }
+/* 活動與展覽的「詳情」：加大可點的範圍，並標出可以展開 */
+:is(.bd, .xc) > details > summary { min-height: 44px; min-width: 88px; gap: 4px; }
+:is(.bd, .xc) > details > summary::-webkit-details-marker { display: none; }
+:is(.bd, .xc) > details > summary::after { content: "▾"; font-size: 13px; }
+:is(.bd, .xc) > details[open] > summary::after { content: "▴"; }
 details dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 6px 0; }
 details dt { color: var(--muted); }
 details dd { margin: 0; overflow-wrap: anywhere; }
@@ -262,7 +295,7 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .vc dd { margin: 0; overflow-wrap: anywhere; }
 .vb { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
 .vb .btn { min-height: 40px; font-size: 14px; padding: 6px 12px; }
-/* 今天／明天開放：兩顆切換按鈕與按下後的館數摘要 */
+/* 哪天開放：日期按鈕、其他日期、上午／下午與選了之後的館數摘要 */
 .vopen { display: grid; gap: 6px; margin: 0 0 14px; }
 .ob-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .ob { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px 6px 12px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -270,6 +303,11 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .ob:hover { background: var(--chip); }
 .ob.on { background: var(--ink); color: var(--bg); }
 .ob.on::before { background: currentColor; }
+.ob-lab { align-self: center; font-size: 14px; font-weight: 700; color: var(--muted); }
+.ob-date { position: relative; padding-right: 12px; }
+.ob-date input { min-height: 32px; padding: 2px 6px; border: 1.5px solid var(--field); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 15px; }
+.ob-date.on input { border-color: var(--bg); }
+.ob-half[hidden] { display: none; }
 .ob-sum { font-size: 14px; color: var(--muted); }
 .ob-sum:empty { display: none; }
 /* 卡片上的開放狀態：開放（綠）、休館（灰）、請查官網（虛線） */
@@ -296,9 +334,9 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .c-paid { --c: var(--plum); }
 .vmap .mk { cursor: pointer; outline: none; }
 .vmap .mk circle { fill: var(--c); stroke: var(--card); stroke-width: 2; }
-.vmap .mk text { fill: var(--on-hot); font-size: 12px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.vmap .mk text { fill: var(--on-hot); font-size: 13px; font-weight: 700; text-anchor: middle; pointer-events: none; }
 .vlegend [class^="c-"], .vno { background: var(--c); }
-/* 按下「今天／明天開放」後：休館的館變灰，無法判斷的館改成虛線空心 */
+/* 在「哪天開放」選了日期後：休館的館變灰，無法判斷的館改成虛線空心 */
 .vmap .mk.s-closed circle { fill: var(--grey-bg); stroke: var(--grey); stroke-width: 1.5; }
 .vmap .mk.s-closed text { fill: var(--muted); }
 .vmap .mk.s-unknown circle { fill: var(--card); stroke: var(--c); stroke-width: 2.5; stroke-dasharray: 4 3; }
@@ -334,6 +372,7 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .xd { font-size: 15px; font-variant-numeric: tabular-nums; }
 .xc h4 { font-weight: 700; font-size: 18px; line-height: 1.4; }
 .tg .kid { background: var(--band); color: var(--band-ink); font-weight: 700; white-space: normal; }
+.tg .age { background: transparent; border: 1px solid var(--ink); font-weight: 700; }  /* 介紹寫到的適合年齡 */
 .xc .vb { margin-top: auto; padding-top: 4px; }
 .x-note { margin-top: 20px; }
 
@@ -350,6 +389,16 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .sources .ok { color: #8fe3b0; font-weight: 700; }
 .sources .bad { color: #ff9a86; font-weight: 700; }
 .src-sub { font-size: 18px; margin-top: 8px; color: var(--foot-ink); }
+/* 頁尾依主題收合的說明 */
+.fd { border-top: 1px solid rgba(255,255,255,.14); }
+.fd > summary { width: auto; min-height: 48px; justify-content: space-between; gap: 12px; color: var(--foot-ink); font-weight: 700; }
+.fd > summary::-webkit-details-marker { display: none; }
+.fd > summary::after { content: "展開 ▾"; color: #9cc0ff; font-size: 14px; font-weight: 400; white-space: nowrap; }
+.fd[open] > summary::after { content: "收合 ▴"; }
+.fd > summary small { margin-left: 8px; font-size: 14px; font-weight: 400; color: var(--foot-muted); }
+.fd > summary small.bad { color: #ff9a86; font-weight: 700; }
+.fd[open] { padding-bottom: 12px; }
+.fd > :not(summary) + :not(summary) { margin-top: 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* 分頁：<html data-view> 在 <head> 就先設定好，資料載入前就顯示正確的分頁 */
@@ -382,10 +431,10 @@ html:not([data-view=expo]) .expo-only { display: none; }
   .col, .side { display: contents; }
   .fbox { order: 1; }
   .rm-panel { order: 2; }
-  .results-head, .active, .list, .more-row { order: 3; }
+  .results-head, .locnote, .active, .list, .more-row { order: 3; }
   .results-head { margin: 12px 0 0; }
   .cl-panel { order: 4; }
-  /* 手機與平板：周邊場館的標題、今天／明天開放與地圖在最上面，接著近期休館，再來是各館卡片 */
+  /* 手機與平板：周邊場館的標題、哪天開放與地圖在最上面，接著近期休館，再來是各館卡片 */
   .vcol { display: contents; }
   .vgrid .results-head { order: 1; margin: 0; }
   .vgrid .vopen { order: 2; margin: 0; }
@@ -428,6 +477,9 @@ html:not([data-view=expo]) .expo-only { display: none; }
   .ob-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ob { justify-content: center; padding: 6px 8px; font-size: 14px; white-space: normal; text-align: center; line-height: 1.3; }
   .ob::before { display: none; }
+  .ob-lab, .ob-date { grid-column: 1 / -1; }
+  .ob-half { grid-template-columns: auto repeat(3, minmax(0, 1fr)); }
+  .ob-half .ob-lab { grid-column: auto; }
   .x-head .summary { flex-basis: 100%; }
   .xc { padding: 14px 16px; }
   .xbar { gap: 8px 10px; padding: 10px 12px; }

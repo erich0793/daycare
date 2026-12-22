@@ -4,6 +4,7 @@
 * 依展館分到「展覽」（tab = "expo"）或「美術館」（tab = "art"）分頁。
 * kid / kidWhy：是否與親子相關，以及判斷依據（兒童展區、展名或介紹中的關鍵字），
   讓使用者自行斟酌；判斷是自動推定，不代表主辦單位的建議年齡。
+* ageText：介紹裡寫到的適合年齡（例如「介紹寫 3–10 歲」），VR 體驗另外提醒多有年齡限制；沒有時不寫。
 """
 from __future__ import annotations
 
@@ -36,8 +37,9 @@ ADULT_TITLE = re.compile(r"大人的|成人限定|限成人|18\s*禁|十八禁|�
 TICKET_NOISE = re.compile(r"票|優待|優惠|入場費|身高|免費入場")
 
 EXHIBIT = re.compile(r"(?<![發進拓伸施影])展(?![開現望演延翅])|博覽會|exhibition", re.I)
+# 不是展覽的活動（講座、課程、市集，以及匹克球巡迴賽、路跑等運動賽事）
 NOT_EXHIBIT = re.compile(r"攻略|快閃店|講座|課程|課】|工作坊|研習|徵件|徵選|招募|說明會|見面會|簽名會|感謝祭|"
-                         r"音樂會|演唱會|記者會|論壇|研討會|藏書祭|書市|市集")
+                         r"音樂會|演唱會|記者會|論壇|研討會|藏書祭|書市|市集|匹克球|pickleball|路跑|馬拉松|錦標賽", re.I)
 ONLINE = re.compile(r"線上|online|網路展", re.I)
 # 文化部「展覽類」也收錄快閃店、主題咖啡廳；與親子無關的就不列入
 SHOP = re.compile(r"快閃|限定店|caf[eé]|咖啡|餐廳|市集", re.I)
@@ -56,6 +58,29 @@ def kid_words(text: str | None) -> list[str]:
         if m.group(0) not in found:
             found.append(m.group(0))
     return found
+
+
+# 介紹裡的適合年齡：同一句要提到兒童、幼兒等字詞（「逾 400 歲的雲杉」「35 歲左右的雕塑家」不算），票價說明的句子不算
+_AGE_CONTEXT = re.compile(r"兒童|幼兒|孩童|小朋友|孩子|小孩|親子|學童|寶寶|嬰幼|學齡")
+_AGE_RANGE = re.compile(r"(?<![\d.])(\d{1,2})\s*歲?\s*(?:-|－|–|—|~|～|至|到)\s*(\d{1,2})\s*歲")
+_AGE_BOUND = re.compile(r"(?<![\d.])(\d{1,2})\s*歲\s*(以上|以下)")
+_VR = re.compile(r"(?<![A-Za-z])VR(?![A-Za-z])|虛擬實境", re.I)
+
+
+def age_text(title: str | None, desc: str | None) -> str | None:
+    """介紹寫到的適合年齡（「介紹寫 3–10 歲」「介紹寫 6 歲以上」）；VR 體驗沒有寫年齡時提醒多有年齡限制。"""
+    for s in re.split(r"[。！？!?\n；;]", desc or ""):
+        if TICKET_NOISE.search(s) or not _AGE_CONTEXT.search(s):
+            continue
+        m = _AGE_RANGE.search(s)
+        if m and 0 <= int(m.group(1)) < int(m.group(2)) <= 18:
+            return f"介紹寫 {int(m.group(1))}–{int(m.group(2))} 歲"
+        m = _AGE_BOUND.search(s)
+        if m and int(m.group(1)) <= 18:
+            return f"介紹寫 {int(m.group(1))} 歲{m.group(2)}"
+    if _VR.search(title or ""):
+        return "VR 體驗多有年齡限制，請查官網"
+    return None
 
 
 def kid_reason(venue: dict, title: str, place: str | None, desc: str | None,
@@ -294,7 +319,7 @@ def make(venue: dict, source: str, native_id, title: str, *, start=None, end=Non
                 break
     desc = clean_desc(desc)
     kid, why = kid_reason(venue, title, place, desc, kid_hint)
-    return {
+    rec = {
         "id": f"{source}-{native_id}",
         "source": source,
         "venueId": venue.get("id"),
@@ -313,6 +338,10 @@ def make(venue: dict, source: str, native_id, title: str, *, start=None, end=Non
         "desc": desc,
         "url": safe_url(url),
     }
+    ages = age_text(title, desc)
+    if ages:
+        rec["ageText"] = ages
+    return rec
 
 
 def _norm_title(title: str) -> str:
