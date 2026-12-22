@@ -7,7 +7,7 @@ retries, nothing from it is listed and the page shows its notice instead
 (Sources.withheld), as the site owner asked.
 
 新北親子館的入館時段（kind=space，數量多、網頁預設不顯示）另存 spaces.json，
-網頁勾選「新北入館時段」時才下載；各館 7 天內可預約的時段數則先算好放在 venues.json（openSlots）。
+網頁勾選「新北親子館免費自由玩時段」時才下載；各館 7 天內可預約的時段數則先算好放在 venues.json（openSlots）。
 
 「場館資訊」的「今天／明天開放」：各館的每週開放日、國定假日的開放方式與推算出的休館日
 （opendays.annotate），以及辦公日曆表的國定假日（venues.json 的 holidays）；
