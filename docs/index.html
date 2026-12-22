@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>親子活動追蹤</title>
-<meta name="description" content="自動彙整板橋、土城、新莊、臺北東區、中正、大安森林公園一帶的公共親子館、公共圖書館與自費親子場館活動、報名時間與剩餘名額，臺北市育兒友善園，國家兒童未來館願景館與籌備處活動，新北市玩具銀行玩聚窩，臺中市區的公共親子館，以及臺北市、新北市、桃園市、臺中市、臺南市的親子展覽與藝術館展覽。">
+<meta name="description" content="自動彙整板橋、土城、新莊、臺北東區、中正、大安森林公園一帶的公共親子館、公共圖書館與自費親子場館活動、報名時間與剩餘名額，臺北市育兒友善園，國家兒童未來館願景館與籌備處活動，新北市玩具銀行玩聚窩，臺中市區的公共親子館，以及臺北市、新北市、桃園市、臺中市、臺南市的親子展覽與美術館展覽。">
 <meta name="theme-color" content="#FFC93C">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 文字使用裝置內建的中文字型；粉圓體只用在標題、分頁名稱與日期時間，
      用 text= 只下載這些字（新增標題時要把字加進來，tests/test_site.py 會檢查），而且不擋住畫面顯示 -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&amp;display=swap&amp;text=%E8%A6%AA%E5%AD%90%E6%B4%BB%E5%8B%95%E8%BF%BD%E8%B9%A4%E6%8E%92%E7%A8%8B%E5%A0%B1%E5%90%8D%E6%8F%90%E9%86%92%E8%BF%91%E6%9C%9F%E4%BC%91%E9%A4%A8%E5%91%A8%E9%82%8A%E5%A0%B4%E5%9C%96%E6%9B%B8%E8%87%AA%E8%B2%BB%E8%B3%87%E8%A8%8A%E6%96%99%E4%BE%86%E6%BA%90%E8%88%87%E6%9B%B4%E6%96%B0%E4%BD%BF%E7%94%A8%E9%A0%88%E7%9F%A5%E5%B1%95%E8%A6%BD%E3%80%81%E8%97%9D%E8%A1%93%E6%98%9F%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E6%97%A5%E5%87%BA%E4%B8%AD%E5%8D%B3%E5%B0%87%E9%96%8B%E5%85%A8%E5%A4%A9%E5%B8%B8%E8%A8%AD%EF%BC%8F%E9%95%B7%E8%B5%B70123456789%2F%3A%EF%BC%9A%EF%BC%88%EF%BC%89%EF%BD%9E%E2%80%94%E2%80%93-%2C%20" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&amp;display=swap&amp;text=%E8%A6%AA%E5%AD%90%E6%B4%BB%E5%8B%95%E8%BF%BD%E8%B9%A4%E6%8E%92%E7%A8%8B%E5%A0%B1%E5%90%8D%E6%8F%90%E9%86%92%E8%BF%91%E6%9C%9F%E4%BC%91%E9%A4%A8%E5%91%A8%E9%82%8A%E5%A0%B4%E5%9C%96%E6%9B%B8%E8%87%AA%E8%B2%BB%E8%B3%87%E8%A8%8A%E6%96%99%E4%BE%86%E6%BA%90%E8%88%87%E6%9B%B4%E6%96%B0%E4%BD%BF%E7%94%A8%E9%A0%88%E7%9F%A5%E5%B1%95%E8%A6%BD%E3%80%81%E8%97%9D%E8%A1%93%E7%BE%8E%E5%BB%8A%E6%98%9F%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E6%97%A5%E5%87%BA%E4%B8%AD%E5%8D%B3%E5%B0%87%E9%96%8B%E5%85%A8%E5%A4%A9%E5%B8%B8%E8%A8%AD%EF%BC%8F%E9%95%B7%E8%B5%B70123456789%2F%3A%EF%BC%9A%EF%BC%88%EF%BC%89%EF%BD%9E%E2%80%94%E2%80%93-%2C%20" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="assets/style.css">
 <script>
   /* 資料載入前先決定要顯示的分頁（網址或上次的選擇），避免載入後版面跳動 */
@@ -55,7 +55,7 @@
       <a class="view" href="#all"><b>親子館與圖書館</b><small>讀取中…</small></a>
       <a class="view" href="#paid/all"><b>自費場館</b><small>讀取中…</small></a>
       <a class="view" href="#expo"><b>展覽</b><small>讀取中…</small></a>
-      <a class="view" href="#art"><b>藝術館</b><small>讀取中…</small></a>
+      <a class="view" href="#art"><b>美術館</b><small>讀取中…</small></a>
     </nav>
     <nav class="locs ev-only" id="locs" aria-label="選擇地點">
       <a class="loc" href="#all" title="全部地點"><span>全部地點</span><b>…</b></a>
@@ -86,12 +86,23 @@
   </div>
 </header>
 
-<!-- 兩個活動分頁共用的「活動排程｜場館資訊」切換，捲動時固定在畫面上方；連結與數量由 app.js 填入（名稱要和 app.js 的 SUBS 一致） -->
-<nav class="subs ev-only" id="subs" aria-label="切換活動排程或場館資訊">
+<!-- 各分頁共用的「活動排程｜場館資訊」切換（展覽分頁為「展覽排程｜場館資訊」），捲動時固定在畫面上方；
+     連結與數量由 app.js 填入（名稱要和 app.js 的 SUBS 一致） -->
+<nav class="subs" id="subs" aria-label="切換排程或場館資訊">
   <div class="wrap"><div class="seg" id="seg">
     <a class="sub" data-sub="list" href="#all"><b>活動排程</b><small>讀取中…</small></a>
     <a class="sub" data-sub="venues" href="#all/venues"><b>場館資訊</b><small>讀取中…</small></a>
   </div></div>
+  <script>
+    /* 直接開啟展覽分頁時，資料載入前先換好第一顆的名稱與兩顆的連結 */
+    (function () {
+      var t = document.documentElement.dataset.tab, a = document.querySelectorAll('#seg .sub');
+      if (t !== 'expo' && t !== 'art') return;
+      a[0].firstChild.textContent = '展覽排程';
+      a[0].setAttribute('href', '#' + t);
+      a[1].setAttribute('href', '#' + t + '/venues');
+    })();
+  </script>
 </nav>
 
 <div class="wrap alerts" id="alerts"></div>
@@ -160,8 +171,9 @@
         <h2 id="cl-h">近期休館</h2>
         <ul id="closures" class="closures"></ul>
         <button type="button" class="btn small" id="cl-more" aria-controls="closures" hidden></button>
-        <p class="hint free-only">臺北市、新北市、臺中市親子館每週一固定休館，國定假日多休館；臺北市親子館另依月行事曆公告。臺北市立圖書館的休館日取自每月藝文活動表。</p>
+        <p class="hint free-only">臺北市、新北市、臺中市親子館每週一固定休館（不列出），國定假日多休館；國定假日的休館日依各館公告的規則與政府行政機關辦公日曆表推算。臺北市親子館另依月行事曆公告，臺北市立圖書館的休館日取自每月藝文活動表。</p>
         <p class="hint paid-only">自費場館的公休日、包場與特殊營業時間請以各館官網或粉專公告為準。</p>
+        <p class="hint expo-only">美術館、博物館多在週一固定休館（不列出），國定假日的開放方式各館不同；這裡列出各館公告的休館日，以及依公告規則與政府行政機關辦公日曆表推算的休館日。換展與臨時休館請以官網為準。</p>
       </section>
     </aside>
   </div>
@@ -184,24 +196,31 @@
         <label class="chip"><input type="radio" name="xc" value="臺中市"> 臺中市</label>
         <label class="chip"><input type="radio" name="xc" value="臺南市"> 臺南市</label>
       </fieldset>
-      <label class="chip"><input type="checkbox" id="x-all"> 也顯示一般展覽</label>
-      <label class="f grow" for="x-q"><span>關鍵字</span>
+      <label class="chip x-list-only"><input type="checkbox" id="x-all"> 也顯示一般展覽</label>
+      <label class="f grow x-list-only" for="x-q"><span>關鍵字</span>
         <input id="x-q" type="search" placeholder="例如：恐龍、繪本、科學、兒童展區">
       </label>
     </form>
-    <div id="xlist" class="xlist"><p class="empty loading">載入中…</p></div>
-    <p class="hint x-note">資料每天自動更新，取自文化部藝文活動開放資料，以及北美館、新北市美術館、朱銘美術館、新板藝廊、華山、松菸、中正紀念堂、科教館、桃園市立美術館（含兒童美術館）、國美館、中美館、科博館、南美館、臺史博的官方網站。「親子相關」由程式依展名、館方兒童展區、館方分類與介紹文字自動判斷，僅供參考，不代表主辦單位建議的年齡；展期、票價、開放時間與是否需預約，請以各館官方網站為準。</p>
+    <div id="x-active" class="active x-active x-list-only"></div>
+    <div id="xlist" class="xlist x-list-only"><p class="empty loading">載入中…</p></div>
+    <p class="hint x-note x-list-only">資料每天自動更新，取自文化部藝文活動開放資料，以及北美館、新北市美術館、朱銘美術館、新板藝廊、華山、松菸、中正紀念堂、科教館、桃園市立美術館（含兒童美術館）、國美館、中美館、科博館、南美館、臺史博的官方網站。「親子相關」由程式依展名、館方兒童展區、館方分類與介紹文字自動判斷，僅供參考，不代表主辦單位建議的年齡；展期、票價、開放時間與是否需預約，請以各館官方網站為準。</p>
   </div>
 </main>
 
-<section class="band venues-band ev-only" aria-labelledby="ven-h">
+<section class="band venues-band" aria-labelledby="ven-h">
   <div class="wrap vgrid">
     <div class="vcol">
       <div class="results-head">
         <h2 id="ven-h">周邊場館</h2>
+        <script>/* 展覽分頁的場館資訊：資料載入前先換好標題（要和 app.js 的 XTAB 一致） */ (function () { var n = { expo: '展覽場館', art: '美術館與藝廊' }[document.documentElement.dataset.tab]; if (n) document.getElementById('ven-h').textContent = n; })();</script>
         <p id="ven-sub" class="summary"></p>
       </div>
-      <!-- 場館與捷運車站的位置示意圖（app.js 依各館位置畫出，只在選擇單一地點時顯示） -->
+      <!-- 「今天／明天開放」：按下後在地圖與卡片上標出開放、休館與無法判斷的場館（app.js 填入） -->
+      <div class="vopen" id="vopen" hidden>
+        <div class="ob-row" id="ob-row" role="group" aria-label="標出某天開放的場館"></div>
+        <p class="ob-sum" id="ob-sum" aria-live="polite"></p>
+      </div>
+      <!-- 場館與捷運車站的位置示意圖（app.js 依各館位置畫出；活動分頁在選擇單一地點時顯示，展覽分頁只畫雙北） -->
       <div id="vmap"></div>
       <div id="venues" class="venues"></div>
       <p class="more-row"><button type="button" class="btn" id="ven-more" aria-controls="venues" hidden></button></p>
@@ -216,7 +235,7 @@
     <section aria-labelledby="src-h">
       <h2 id="src-h">資料來源與更新</h2>
       <ul id="sources" class="sources"></ul>
-      <h3 class="src-sub">展覽、藝術館</h3>
+      <h3 class="src-sub">展覽、美術館</h3>
       <ul id="x-sources" class="sources"></ul>
       <p>每天自動更新三次（約 06:50、12:50、20:50；中午那次排在新北 12:00、臺北 12:30 開放報名之後，GitHub 排程偶有數十分鐘延遲），資料直接取自下列官方網站：</p>
       <ul class="links">
@@ -232,6 +251,7 @@
         <li><a href="https://atpass.ntpclib.gov.tw/activities/8e109e8bb57a4b44b21e31c34db87dba" target="_blank" rel="noopener">新北市立圖書館：活動報名網</a></li>
         <li><a href="https://www.library.ntpc.gov.tw/multiplehtml/ActvInfo?categoryCode=006" target="_blank" rel="noopener">新北市立圖書館：說故事公告</a></li>
         <li><a href="https://tpml.gov.taipei/cp.aspx?n=F4BBE17D3087D721" target="_blank" rel="noopener">臺北市立圖書館：每月藝文活動表</a></li>
+        <li><a href="https://data.gov.tw/dataset/14718" target="_blank" rel="noopener">政府資料開放平臺：中華民國政府行政機關辦公日曆表</a>（行政院人事行政總處；本站經新北市資料開放平台讀取，用來判斷國定假日）</li>
       </ul>
       <p>「場館資訊」位置示意圖上的捷運站名與路線，取自臺北捷運公司開放資料（<a href="https://data.gov.tw/dataset/131734" target="_blank" rel="noopener">車站資料</a>、<a href="https://data.gov.tw/dataset/131326" target="_blank" rel="noopener">路線車站</a>、<a href="https://data.gov.tw/dataset/128428" target="_blank" rel="noopener">出入口座標</a>；政府資料開放授權條款第 1 版），車站有增減時才人工更新，不在每天的更新中讀取。</p>
       <p>展覽另外直接取自各館官方網站：</p>
@@ -266,9 +286,10 @@
         <li>「圖書館活動」收錄各地點附近的新北市立、臺北市立圖書館分館中，以兒童或親子為對象的活動（說故事、繪本、親子讀書會、兒童影片等）；親職講座歸在「親職講座」。說故事公告為文字公告，只收錄寫明日期與時間的場次，報名方式不明時顯示「詳見公告」；臺北市立圖書館「各分館」皆有的活動不逐館列出。周邊場館只列出近期有親子活動的分館。</li>
         <li>臺中市區（原臺中市 8 區：中、東、南、西、北、北屯、西屯、南屯區）：臺中市育兒資源網無法自動讀取，因此只列出區內公共親子館的基本資料（取自臺中市政府資料開放平台的親子館名冊）；各館活動與報名請點卡片上的官網按鈕。台中信誼親子書房與文化部開放資料中的售票親子展演列在「自費場館」分頁。名冊每年才更新一次，名冊還沒收錄的新館由本站先行補上，卡片上會註明。</li>
         <li>各地點分頁列出附近的場館與活動；為保護使用者的隱私，網站不顯示場館與各地點的距離，場館也不依遠近排列（依類型與館名排列）。臺中市區依地址的行政區界定範圍。</li>
-        <li>「場館資訊」的位置示意圖是本站自己畫的簡圖，只標出周邊場館與鄰近的捷運站名，沒有使用第三方地圖，也不顯示距離。部分場館的位置為估計值，實際位置以卡片上的地址為準；沒有位置資料的場館（例如玩聚窩、健寶園）不標在地圖上，圖下會註明。目前只有臺北捷運與環狀線的車站，沒有機場捷運與臺中捷運；選擇「全部地點」或「臺中市區」時不顯示地圖。</li>
+        <li>「場館資訊」的位置示意圖是本站自己畫的簡圖，只標出周邊場館與鄰近的捷運站名，沒有使用第三方地圖，也不顯示距離。部分場館的位置為估計值，實際位置以卡片上的地址為準；沒有位置資料的場館（例如玩聚窩、健寶園）不標在地圖上，圖下會註明。目前只有臺北捷運與環狀線的車站，沒有機場捷運與臺中捷運；活動分頁選擇「全部地點」或「臺中市區」時不顯示地圖，展覽分頁只畫雙北離捷運站不遠的展館。</li>
+        <li>「場館資訊」的「今天」「明天」開放按鈕，依各館公告的每週開放日與休館日（含臺北市親子館月行事曆、臺北市立圖書館藝文活動表、各館官網公告的休館規則），以及政府行政機關辦公日曆表的國定假日，推算當天是否開館；只判斷當天是否開館，不判斷現在是否在開放時段內。沒有開放日資料的館（例如公共圖書館），以及國定假日開放方式不明的館，標示為「請查官網」。颱風等臨時休館不會反映，出發前請以官網公告為準。</li>
         <li>自費場館的票價、營業時間為參考資訊（卡片上註明查核日期），常有平假日、會員與線上購票差異。多數自費場館沒有可自動讀取的場次，只列在「自費場館」分頁的「場館資訊」；目前只有信誼小太陽親子館與台中信誼親子書房列出課程場次與剩餘名額。</li>
-        <li>「展覽」「藝術館」收錄臺北市、新北市、桃園市、臺中市、臺南市尚未結束、半年內開展的展覽；「親子相關」為程式自動判斷，僅供參考。新板藝廊以當代藝術展為主，夏季的新北市兒童藝術節特展會標示為親子相關；其他展覽只在勾選「也顯示一般展覽」時列出。桃園市立美術館的展覽列表頁有防護驗證，本站只能讀取官網首頁列出的最新展覽；首頁有時也要求驗證，這時沿用上次的資料。</li>
+        <li>「展覽」「美術館」收錄臺北市、新北市、桃園市、臺中市、臺南市尚未結束、半年內開展的展覽；「親子相關」為程式自動判斷，僅供參考。兩個分頁的「場館資訊」列出本站直接讀取官網展覽的館，開放時間與休館規則由本站查核各館官網（卡片上註明查核日期），文化部資料中的其他展覽場地不列出。新板藝廊以當代藝術展為主，夏季的新北市兒童藝術節特展會標示為親子相關；其他展覽只在勾選「也顯示一般展覽」時列出。桃園市立美術館的展覽列表頁有防護驗證，本站只能讀取官網首頁列出的最新展覽；首頁有時也要求驗證，這時沿用上次的資料。</li>
         <li>孩子生日只存在您這台裝置的瀏覽器中，不會上傳。</li>
       </ul>
     </section>

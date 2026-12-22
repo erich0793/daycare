@@ -1,7 +1,7 @@
-"""展覽與藝術館展覽（臺北市、新北市、桃園市、臺中市、臺南市）：文化部藝文活動開放資料，加上主要展館的官方網站。
+"""展覽與美術館展覽（臺北市、新北市、桃園市、臺中市、臺南市）：文化部藝文活動開放資料，加上主要展館的官方網站。
 
 * 每個來源（ex-culture、ex-tfam…）各自抓取；某一館失敗時只沿用該館上次的資料。
-* 依展館分到「展覽」（tab = "expo"）或「藝術館」（tab = "art"）分頁。
+* 依展館分到「展覽」（tab = "expo"）或「美術館」（tab = "art"）分頁。
 * kid / kidWhy：是否與親子相關，以及判斷依據（兒童展區、展名或介紹中的關鍵字），
   讓使用者自行斟酌；判斷是自動推定，不代表主辦單位的建議年齡。
 """
@@ -425,7 +425,7 @@ def _hash_id(text: str) -> str:
 # ---------------------------------------------------------------- 文化部藝文活動開放資料
 
 def culture_tab(name: str) -> str:
-    """文化部資料的場館分到哪個分頁：美術館與藝文空間為「藝術館」；博物館（「…工藝博物館」等）為「展覽」。"""
+    """文化部資料的場館分到哪個分頁：美術館與藝文空間為「美術館」；博物館（「…工藝博物館」等）為「展覽」。"""
     if "博物館" in name and "美術" not in name:
         return "expo"
     return "art" if ART_VENUE.search(name) else "expo"
@@ -1052,6 +1052,29 @@ def labels(cfg: dict) -> dict[str, str]:
     out = {CULTURE: (cfg.get("culture") or {}).get("label") or CULTURE_LABEL}
     for v in cfg.get("venues") or []:
         out[f"ex-{v['id']}"] = v["name"]
+    return out
+
+
+# 場館卡片（網站「場館資訊」）用到的設定欄位；開放日與休館日另由 opendays.annotate 推算
+VENUE_CARD_KEYS = ("name", "short", "tab", "city", "kind", "address", "hours", "fee", "lat", "lng", "approx", "kidAreas",
+                   "allKid", "checked", "openDays", "onHolidays", "closedOn", "afterHoliday", "closedRules",
+                   "closedDates")
+
+
+def venue_cards(cfg: dict) -> list[dict]:
+    """設定檔的展館與分館 -> 場館卡片資料（依設定檔順序；分館接在本館後面，parent 為本館 id）。"""
+    out = []
+    for v in cfg.get("venues") or []:
+        card = {k: v[k] for k in VENUE_CARD_KEYS if k in v}
+        card.update({"id": v["id"], "url": v.get("site"), "source": f"ex-{v['id']}"})
+        out.append(card)
+        for name, b in (v.get("branches") or {}).items():
+            if not b.get("id"):
+                continue
+            branch = {k: b[k] for k in VENUE_CARD_KEYS if k in b}
+            branch.update({"id": b["id"], "name": name, "tab": v["tab"], "city": b.get("city") or v["city"],
+                           "url": b.get("site") or v.get("site"), "source": f"ex-{v['id']}", "parent": v["id"]})
+            out.append(branch)
     return out
 
 

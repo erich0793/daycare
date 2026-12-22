@@ -96,11 +96,12 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(query.get("display"), ["swap"])
         subset = set(query["text"][0])
         views = re.findall(r"name: '([^']+)'", re.search(r"const VIEWS = \[(.*?)\];", APP).group(1))
-        tabs = re.findall(r"\w+: \{ name: '([^']+)', lead:", APP)
-        subs = re.findall(r"name: '([^']+)'", re.search(r"const SUBS = \[(.*?)\];", APP).group(1))
-        self.assertEqual(views, ["親子館與圖書館", "自費場館", "展覽", "藝術館"])
-        self.assertEqual(subs, ["活動排程", "場館資訊"])
-        self.assertTrue(tabs)
+        # 展覽分頁的標題與場館資訊的標題（XTAB 的 name、venues）
+        tabs = [n for pair in re.findall(r"\w+: \{ name: '([^']+)', venues: '([^']+)', lead:", APP) for n in pair]
+        subs = re.findall(r"(?:name|expo): '([^']+)'", re.search(r"const SUBS = \[(.*?)\];", APP).group(1))
+        self.assertEqual(views, ["親子館與圖書館", "自費場館", "展覽", "美術館"])
+        self.assertEqual(subs, ["活動排程", "展覽排程", "場館資訊"])
+        self.assertEqual(tabs, ["展覽", "展覽場館", "美術館", "美術館與藝廊"])
         needed = set("".join(PAGE.headings + views + tabs + subs) + DYNAMIC) - set(" \n\t ")
         missing = sorted(needed - subset)
         self.assertFalse(missing, f"粉圓體的 text= 缺少這些字（標題會混用兩種字型）：{''.join(missing)}")
@@ -114,13 +115,30 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(placeholders, expected, "index.html 預先放好的分頁要和 app.js 的 VIEWS 一致（順序、名稱、連結）")
 
     def test_sub_switch_placeholder_matches_app(self):
-        """「活動排程｜場館資訊」切換列的佔位要和 app.js 的 SUBS 一致；場館資訊的網址結尾是 /venues"""
-        nav = re.search(r'<nav class="subs ev-only" id="subs"[^>]*>(.*?)</nav>', INDEX, re.S).group(1)
+        """「活動排程｜場館資訊」切換列的佔位要和 app.js 的 SUBS 一致；場館資訊的網址結尾是 /venues。
+        每個分頁都有切換列（展覽分頁的第一顆叫「展覽排程」，資料載入前由 index.html 的小程式先換好）"""
+        nav = re.search(r'<nav class="subs" id="subs"[^>]*>(.*?)</nav>', INDEX, re.S).group(1)
         placeholders = re.findall(r'<a class="sub" data-sub="([^"]+)" href="([^"]+)"><b>([^<]+)</b>', nav)
-        subs = re.findall(r"\{ id: '([^']+)', name: '([^']+)' \}", re.search(r"const SUBS = \[(.*?)\];", APP).group(1))
+        subs_src = re.search(r"const SUBS = \[(.*?)\];", APP).group(1)
+        subs = re.findall(r"\{ id: '([^']+)', name: '([^']+)'", subs_src)
         expected = [(sid, "#all/venues" if sid == "venues" else "#all", name) for sid, name in subs]
         self.assertEqual(placeholders, expected)
+        expo_name = re.search(r"expo: '([^']+)'", subs_src).group(1)
+        self.assertIn(f"'{expo_name}'", nav, "展覽分頁的切換列佔位要換成 SUBS 的 expo 名稱")
         self.assertIn("venues$/", INDEX, "<head> 要先依網址決定顯示活動排程或場館資訊，避免載入後版面跳動")
+
+    def test_venue_heading_placeholder_matches_app(self):
+        """展覽分頁的場館資訊標題：index.html 在資料載入前先換好的名稱要和 app.js 的 XTAB.venues 相同"""
+        names = dict(re.findall(r"(\w+): \{ name: '[^']+', venues: '([^']+)', lead:", APP))
+        script = re.search(r"var n = \{ expo: '([^']+)', art: '([^']+)' \}", INDEX)
+        self.assertTrue(script, "#ven-h 後面要有換標題的小程式")
+        self.assertEqual({"expo": script.group(1), "art": script.group(2)}, names)
+
+    def test_open_buttons_container(self):
+        """「今天／明天開放」放在場館資訊的標題與地圖之間，按下後的摘要用 aria-live 讀出；頁尾寫明國定假日的資料來源"""
+        self.assertTrue(re.search(r'id="ven-sub".*?<div class="vopen" id="vopen" hidden>.*?id="ob-row".*?'
+                                  r'<p class="ob-sum" id="ob-sum" aria-live="polite"></p>.*?<div id="vmap"></div>', INDEX, re.S))
+        self.assertIn("https://data.gov.tw/dataset/14718", INDEX, "頁尾要寫明國定假日（辦公日曆表）的來源")
 
     def test_paid_venues_complete(self):
         """「自費場館」分頁的周邊場館卡片：所屬分頁、種類與查核日期都要有，連結只用 https"""
@@ -182,7 +200,7 @@ class SiteTest(unittest.TestCase):
                          "空白日期格的圓點數要和 app.js 的 MAX 相同，佔位高度才會一樣")
 
     def test_expo_lead_placeholder_matches_app(self):
-        lead = re.search(r"expo: \{ name: '展覽', lead: '([^']+)' \}", APP).group(1)
+        lead = re.search(r"expo: \{ name: '展覽', venues: '[^']+', lead: '([^']+)' \}", APP).group(1)
         self.assertIn(f'<p id="x-lead" class="x-lead">{lead}</p>', INDEX,
                       "index.html 預先放好的展覽說明要和 app.js 的 XTAB.expo.lead 相同")
 
