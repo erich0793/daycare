@@ -43,6 +43,8 @@
 </script>
 </head>
 <body>
+<!-- 鍵盤使用者按 Tab 第一個出現：跳過頁首的分頁、地點與日期（文字與目標由 app.js 依目前畫面更新） -->
+<a class="skip" id="skip" href="#results">跳到活動列表</a>
 <header class="band top">
   <div class="wrap">
     <div class="head">
@@ -144,14 +146,14 @@
           <label class="chip"><input type="checkbox" name="k" value="show"> 親子展演</label>
           <label class="chip"><input type="checkbox" name="k" value="library"> 圖書館活動</label>
           <label class="chip"><input type="checkbox" name="k" value="adult"> 親職講座</label>
-          <label class="chip"><input type="checkbox" name="k" value="space"> 新北入館時段</label>
+          <label class="chip"><input type="checkbox" name="k" value="space"> 新北免費入館時段</label>
           <label class="chip"><input type="checkbox" id="f-free"> 只看免費</label>
         </fieldset>
         <p class="f-end"><button type="button" class="btn" id="f-reset">重設篩選</button></p>
       </form>
       </details>
       <div class="results-head">
-        <h2 id="results">活動排程</h2>
+        <h2 id="results" tabindex="-1">活動排程</h2>
         <p id="summary" class="summary"></p>
       </div>
       <p class="hint paid-only">信誼等自費場館的課程與活動，以及文化部開放資料中的售票親子展演。票價、場次與報名方式以各館官網為準。</p>
@@ -163,7 +165,7 @@
     <aside class="side">
       <section class="panel rm-panel" aria-labelledby="rm-h">
         <h2 id="rm-h">報名提醒</h2>
-        <p class="hint">依各館公告的報名規則與已公布活動推算（未來 5 週）。有填孩子生日時，只計入適合年齡的活動。點「活動報名開放」等字樣可開啟官方報名頁。</p>
+        <p class="hint">依各館報名規則與已公布活動推算未來 5 週；點「活動報名開放」可開啟官方報名頁。</p>
         <ol id="remind" class="remind"></ol>
         <button type="button" class="btn small" id="rm-more" hidden></button>
       </section>
@@ -182,7 +184,7 @@
 <main class="band main" id="xview" aria-labelledby="x-h">
   <div class="wrap">
     <div class="x-head">
-      <h2 id="x-h">展覽</h2>
+      <h2 id="x-h" tabindex="-1">展覽</h2>
       <p id="x-sum" class="summary"></p>
     </div>
     <p id="x-lead" class="x-lead">臺北市、新北市、桃園市、臺中市、臺南市的博物館、文創園區、紀念館與科學館中，與親子相關的展覽。</p>
@@ -207,11 +209,12 @@
   </div>
 </main>
 
-<section class="band venues-band" aria-labelledby="ven-h">
+<!-- 活動分頁的「場館資訊」時，app.js 把這個區塊標成主要內容（role="main"） -->
+<section class="band venues-band" id="vband" aria-labelledby="ven-h">
   <div class="wrap vgrid">
     <div class="vcol">
       <div class="results-head">
-        <h2 id="ven-h">周邊場館</h2>
+        <h2 id="ven-h" tabindex="-1">周邊場館</h2>
         <script>/* 展覽分頁的場館資訊：資料載入前先換好標題（要和 app.js 的 XTAB 一致） */ (function () { var n = { expo: '展覽場館', art: '美術館與藝廊' }[document.documentElement.dataset.tab]; if (n) document.getElementById('ven-h').textContent = n; })();</script>
         <p id="ven-sub" class="summary"></p>
       </div>
@@ -279,7 +282,8 @@
         <li>名額與狀態只在每次更新時擷取，開放報名當下變動很快，顯示的剩餘名額可能已不正確。</li>
         <li>「親子館與圖書館」分頁收錄免費入館的公共場館：公共親子館、公共圖書館、臺北市育兒友善園、國家兒童未來館願景館與新北市玩具銀行玩聚窩（新北市親子館的課程多半另收 NT$100–300 的活動費用，仍屬公共親子館、列在這個分頁；可勾選「只看免費」）。「自費場館」分頁收錄需付費入場的民間親子場館（信誼小太陽親子館、台中信誼親子書房等自費親子館，室內遊戲場，以及健寶園等親子課程中心）與其課程，以及文化部開放資料中的售票親子展演（標明免費的展演留在「親子館與圖書館」）。兩個分頁都可在畫面上方切換「活動排程」與「場館資訊」：場館資訊列出近期休館，以及周邊場館的地址、電話、開放時間、費用與官網連結。</li>
         <li>臺北市親子館列表只收錄需線上報名的活動；免報名的館內活動（如團體律動、說故事）請看各館「月行事曆」。</li>
-        <li>新北市親子館入館多需預約「免費親子空間」時段，預設不顯示；可在「類型」勾選「新北入館時段」。</li>
+        <li>新北市親子館入館多需預約免費的「親子自由探索」「免費親子空間」等時段（不是課程，時段內可自由玩），列在「類型」的「新北免費入館時段」。有填孩子生日而且未滿 3 歲時預設列出，其他時候預設不列出；自己勾選或取消後，就依您的選擇。場館資訊卡片上的「N 個免費入館時段可預約」可直接列出該館的時段。</li>
+        <li>今天已經結束的場次（沒寫結束時間的以開始時間為準）收在今天的「今天稍早已結束」裡，不算進各處的場數。上次更新時「尚未開放」、但報名時間已經到了的場次，顯示為「應已開放報名（以官網為準）」並算進可報名；是否還有名額請以官網為準。</li>
         <li>臺北市育兒友善園是社會局補助、民間團體辦理的社區親子空間（0–6歲，免費）。台北育兒網沒有各園的活動列表，因此只在「場館資訊」的周邊場館列出鄰近各地點的園，以及地址、電話、開放時間與各園臉書；入館方式與活動請點卡片上的按鈕查看。</li>
         <li>國家兒童未來館願景館（新北市板橋區漢生東路64號，免費）列在板橋分頁；籌備處公告的活動（工作坊、講座）讀自官網的活動公告，只收錄在願景館舉辦、寫明日期的場次，講座歸在「親職講座」。願景館於 2026 年 12 月 27 日（日）後結束現階段營運服務，網站屆時不再列出這館；之後籌備處在其他地點辦理的活動不會自動收錄。</li>
         <li>新北市玩具銀行「玩聚窩」（新北市板橋區縣民大道二段88號3樓，免費）列在板橋分頁；開放時間與入館方式每次更新時讀取官網的入館須知。入館採事前預約：每週二晚上在玩具銀行臉書粉專公布當週的預約表單，預約額滿時可現場排隊。預約表單只公布在臉書貼文，本站無法讀取，所以不顯示各場次是否額滿。官網「活動報報」中在玩聚窩舉辦、寫明日期的親子活動也會列出。</li>
@@ -290,7 +294,7 @@
         <li>「場館資訊」的「今天」「明天」開放按鈕，依各館公告的每週開放日與休館日（含臺北市親子館月行事曆、臺北市立圖書館藝文活動表、各館官網公告的休館規則），以及政府行政機關辦公日曆表的國定假日，推算當天是否開館；只判斷當天是否開館，不判斷現在是否在開放時段內。沒有開放日資料的館（例如公共圖書館），以及國定假日開放方式不明的館，標示為「請查官網」。颱風等臨時休館不會反映，出發前請以官網公告為準。</li>
         <li>自費場館的票價、營業時間為參考資訊（卡片上註明查核日期），常有平假日、會員與線上購票差異。多數自費場館沒有可自動讀取的場次，只列在「自費場館」分頁的「場館資訊」；目前只有信誼小太陽親子館與台中信誼親子書房列出課程場次與剩餘名額。</li>
         <li>「展覽」「美術館」收錄臺北市、新北市、桃園市、臺中市、臺南市尚未結束、半年內開展的展覽；「親子相關」為程式自動判斷，僅供參考。兩個分頁的「場館資訊」列出本站直接讀取官網展覽的館，開放時間與休館規則由本站查核各館官網（卡片上註明查核日期），文化部資料中的其他展覽場地不列出。新板藝廊以當代藝術展為主，夏季的新北市兒童藝術節特展會標示為親子相關；其他展覽只在勾選「也顯示一般展覽」時列出。桃園市立美術館的展覽列表頁有防護驗證，本站只能讀取官網首頁列出的最新展覽；首頁有時也要求驗證，這時沿用上次的資料。</li>
-        <li>孩子生日只存在您這台裝置的瀏覽器中，不會上傳。</li>
+        <li>有填孩子生日時，活動列表與報名提醒只列出適合孩子年齡的活動（沒有註明年齡的活動照常列出）。孩子生日只存在您這台裝置的瀏覽器中，不會上傳。</li>
       </ul>
     </section>
   </div>
