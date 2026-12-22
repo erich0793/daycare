@@ -12,6 +12,9 @@ retries, nothing from it is listed and the page shows its notice instead
 「場館資訊」的「今天／明天開放」：各館的每週開放日、國定假日的開放方式與推算出的休館日
 （opendays.annotate），以及辦公日曆表的國定假日（venues.json 的 holidays）；
 展覽分頁的場館卡片寫在 exhibitions.json 的 venues。
+
+各館的嬰幼兒設施（哺乳室、尿布台、寶寶區等）與自費場館的「1 大 1 嬰」票價由人工查核官方資料，
+寫在 config/facilities.json，每次更新時併入場館的 fac 欄位（facilities.attach）。
 """
 from __future__ import annotations
 
@@ -21,7 +24,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from . import culture, exhibitions, friendly, hsinyi, library, ncfm, newtaipei, opendays, taichung, taipei, toybank
+from . import culture, exhibitions, facilities, friendly, hsinyi, library, ncfm, newtaipei, opendays, taichung, taipei, toybank
 from .common import Fetcher, nearby, now_tw, today_tw
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -425,6 +428,13 @@ def run(args) -> int:
     for v in venues:  # 每週開放日、國定假日的開放方式與推算出的休館日
         opendays.annotate(v, holidays, today, hol_end)
     expo_venues = [opendays.annotate(v, holidays, today, hol_end) for v in exhibitions.venue_cards(xcfg)]
+    # 嬰幼兒設施與 1 大 1 嬰票價（config/facilities.json，人工查核官方資料）；活動場館與展館的代號不重複，一起比對
+    fac_cfg = facilities.load(Path(args.config).parent / "facilities.json")
+    for msg in facilities.problems(fac_cfg):
+        log(f"嬰幼兒設施設定檔：{msg}")
+    absent = facilities.attach(venues + expo_venues, fac_cfg)
+    if absent:  # 例如近期沒有親子活動、因此沒有列出的圖書館分館
+        log(f"嬰幼兒設施：{len(absent)} 館目前不在場館清單中（{'、'.join(absent[:5])}{' 等' if len(absent) > 5 else ''}）")
 
     unique: dict[str, dict] = {}
     for e in ev.records:
