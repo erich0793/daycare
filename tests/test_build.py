@@ -89,7 +89,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual([loc["id"] for loc in venues["locations"]], [loc["id"] for loc in LOCATIONS])
 
     def test_open_days_and_holidays(self):
-        """場館資訊的「今天／明天開放」：每週開放日、國定假日（辦公日曆表）與推算出的休館日。"""
+        """場館資訊的「哪天開放」：每週開放日、只開上午或下午的星期、國定假日（辦公日曆表）與推算出的休館日。"""
         self.assertEqual(run_build(self.out), 0)
         venues = self.load("venues.json")
         self.assertEqual(venues["holidays"], [{"date": "2026-12-25", "name": "行憲紀念日"},
@@ -102,6 +102,8 @@ class BuildTests(unittest.TestCase):
         self.assertEqual((taipei["openDays"], taipei["onHolidays"]), ([0, 2, 3, 4, 5, 6], "closed"))
         self.assertIn({"date": "2026-12-25", "text": "行憲紀念日休館"}, taipei["closures"])
         self.assertNotIn("openDays", by_id["lb-tp-764e9ba0"], "圖書館沒有開放時間：網站顯示請查官網")
+        self.assertEqual(by_id["nt-Z0011"]["halfDays"], {"0": "am"}, "新北市親子館週日只開上午")
+        self.assertNotIn("halfDays", taipei, "臺北市親子館開放日整天開放")
         expo = {v["id"]: v for v in self.load("exhibitions.json")["venues"]}
         self.assertEqual(expo["tfam"]["onHolidays"], "weekly")
         self.assertIn({"date": "2026-12-07", "text": "每月第一個週一休館"}, expo["xinban"]["closures"])

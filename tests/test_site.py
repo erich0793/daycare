@@ -135,7 +135,7 @@ class SiteTest(unittest.TestCase):
         self.assertEqual({"expo": script.group(1), "art": script.group(2)}, names)
 
     def test_open_buttons_container(self):
-        """「今天／明天開放」放在場館資訊的標題與地圖之間，按下後的摘要用 aria-live 讀出；頁尾寫明國定假日的資料來源"""
+        """「哪天開放」放在場館資訊的標題與地圖之間，按下後的摘要用 aria-live 讀出；頁尾寫明國定假日的資料來源"""
         self.assertTrue(re.search(r'id="ven-sub".*?<div class="vopen" id="vopen" hidden>.*?id="ob-row".*?'
                                   r'<p class="ob-sum" id="ob-sum" aria-live="polite"></p>.*?<div id="vmap"></div>', INDEX, re.S))
         self.assertIn("https://data.gov.tw/dataset/14718", INDEX, "頁尾要寫明國定假日（辦公日曆表）的來源")
@@ -193,10 +193,13 @@ class SiteTest(unittest.TestCase):
             self.assertIn(f"https://data.gov.tw/dataset/{dataset}", INDEX, "頁尾要寫明捷運資料的來源")
 
     def test_strip_placeholder_matches_dot_limit(self):
-        placeholder = re.search(r"new Array\((\d+)\)\.join\('<i class=\"dot\"></i>'\)", INDEX)
+        placeholder = re.search(r"var max = (\d+), n = max", INDEX)
         limit = re.search(r"const MAX = (\d+);", APP)
         self.assertTrue(placeholder and limit)
-        self.assertEqual(int(placeholder.group(1)) - 1, int(limit.group(1)),
+        self.assertIn("new Array(n + 1).join('<i class=\"dot\"></i>')", INDEX)
+        self.assertIn("localStorage.getItem('daycare-strip')", INDEX)
+        self.assertIn("const STRIP_DOTS = 'daycare-strip';", APP)
+        self.assertEqual(int(placeholder.group(1)), int(limit.group(1)),
                          "空白日期格的圓點數要和 app.js 的 MAX 相同，佔位高度才會一樣")
 
     def test_expo_lead_placeholder_matches_app(self):

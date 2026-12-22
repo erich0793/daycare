@@ -48,7 +48,42 @@ HOURS = [
 ]
 
 
+# 只開上午或下午的星期：新北市親子館多數週日只開上午；其他開放時間的文字都是整天開放
+SUNDAY_MORNING = {"0": "am"}
+HALVES = {
+    "多數週二至週六 09:00–12:00、13:30–16:30/17:00，週日上午；週一休館（各館略有不同，以下方各館公告為準）": SUNDAY_MORNING,
+    "週二至週六09:00-12:00/13:30-17:０0、周日09:00-12:00": SUNDAY_MORNING,
+    ("遊戲區開放時間：星期二至星期五上午10:00至12:00 下午14:00至16:30 星期六 上午10:00至12:00 下午14:00至16:00 "
+     "星期日上午10:00至12:00，下午時間休館(國定假日休息)"): SUNDAY_MORNING,
+    "服務時間：週一至週六上午09：00至子下午16：30 週日上午09:00至中午12：00": SUNDAY_MORNING,
+    ("遊戲區開放時間：星期二至星期六上午09:00至12:00 下午13:30至16:30 星期日上午09:00至12:00。"
+     "週日下午時間與週一休館。"): SUNDAY_MORNING,
+    "週二至週日09:00~12:00 13:30~17:00 周日親子館下午公休": SUNDAY_MORNING,
+    "營運時間，周二~周六09:00-12:00、13:30-16:30，周日09:00-12:00": SUNDAY_MORNING,
+    "週二至週六9-12、13:30-16:30，週日9-12時": SUNDAY_MORNING,
+}
+
+
 class ParseHoursTests(unittest.TestCase):
+    def test_half_days(self):
+        """只開上午或下午的星期；其餘目前的開放時間文字都是整天開放（括號裡的清潔時段、寒暑假時段不算）"""
+        for text, _days, _holidays in HOURS:
+            with self.subTest(text=text):
+                self.assertEqual(opendays.parse_hours(text)["halfDays"], HALVES.get(text, {}))
+        self.assertTrue(set(HALVES) <= {t for t, _d, _h in HOURS})
+
+    def test_half_day_wording(self):
+        cases = {
+            "週二至週六 9:00-17:00，週日下午休館": {"0": "am"},  # 前面的星期不受後面「週日下午休館」影響
+            "週二至週日 9:00–17:00，週三上午休館": {"3": "pm"},
+            "週六、日 14:00–17:00；週二至週五 9:00–17:00": {"0": "pm", "6": "pm"},
+            "週二至週日 上午9:00到下午5:00": {},
+            "週二至週日 13:00–17:00": {"0": "pm", "2": "pm", "3": "pm", "4": "pm", "5": "pm", "6": "pm"},
+        }
+        for text, want in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(opendays.parse_hours(text)["halfDays"], want)
+
     def test_current_hours_texts(self):
         for text, days, holidays in HOURS:
             with self.subTest(text=text):
@@ -144,6 +179,19 @@ class AnnotateTests(unittest.TestCase):
         self.assertIn({"date": "2027-02-11", "text": "連續假期後休館"}, nmth["closures"], "春節連假有開放週一")
         self.assertIn({"date": "2027-03-02", "text": "連續假期後休館"}, nmth["closures"], "3/1 補假週一照常開館")
         self.assertNotIn("2026-12-28", [c["date"] for c in nmth["closures"]], "一般的週一休館不算")
+
+    def test_half_days_follow_open_days(self):
+        """halfDays 只寫開放日；設定檔的 openDays、halfDays 優先，整天開放時不寫"""
+        text = "多數週二至週六 09:00–12:00、13:30–16:30/17:00，週日上午；週一休館（各館略有不同，以下方各館公告為準）"
+        v = opendays.annotate({"hours": text}, [], date(2026, 12, 1), date(2026, 12, 31))
+        self.assertEqual(v["halfDays"], {"0": "am"})
+        v = opendays.annotate({"hours": text, "openDays": [2, 3, 4, 5, 6]}, [], date(2026, 12, 1), date(2026, 12, 31))
+        self.assertNotIn("halfDays", v, "週日不開放時不寫週日只開上午")
+        v = opendays.annotate({"hours": "週二至週日 9:00–17:00", "halfDays": {"6": "pm"}}, [], date(2026, 12, 1),
+                              date(2026, 12, 31))
+        self.assertEqual(v["halfDays"], {"6": "pm"})
+        v = opendays.annotate({"hours": "週二至週日 9:00–17:00"}, [], date(2026, 12, 1), date(2026, 12, 31))
+        self.assertNotIn("halfDays", v)
 
     def test_config_overrides(self):
         v = self.annotate(hours="依百貨營業時間（約 11:00–21:30，週五、週六至 22:00）", openDays=ALL, onHolidays="open")

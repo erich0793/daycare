@@ -116,6 +116,33 @@ class KidTests(unittest.TestCase):
     def test_adult_titles_win(self):
         self.assertEqual(X.kid_reason({}, "大人的童話 Abraxas", None, "適合親子同遊"), (False, None))
 
+    def test_age_text_from_description(self):
+        """介紹寫到的適合年齡：同一句要提到兒童等字詞；票價說明、不是孩子年齡的「歲」不算；VR 體驗提醒年齡限制"""
+        cases = [
+            ("動力夢工廠", "探索基地的親子互動教育展，提供3至10歲兒童與陪伴者一個自在探索的藝術教育空間。", "介紹寫 3–10 歲"),
+            ("小小建築師", "適合 4-12 歲的小朋友動手做。", "介紹寫 4–12 歲"),
+            ("科學遊樂園", "建議6歲以上兒童在家長陪同下體驗。", "介紹寫 6 歲以上"),
+            ("奇幻自然", "踏進展場首先映入眼簾是一件逾400歲的巨大臺灣雲杉標本，小朋友可以用觸覺感受。", None),
+            ("關鍵字", "本展聚焦35歲左右新世代雕塑家。", None),
+            ("恐龍展", "兒童票 6 歲以下免費入場。", None),
+            ("《VR探索虛實穿越》小王子奇幻星旅", None, "VR 體驗多有年齡限制，請查官網"),
+            ("XR 沉浸玩家｜三大 VR 節目", "適合 7-12 歲兒童。", "介紹寫 7–12 歲"),
+            ("DIVERSE 藝術展", None, None),
+        ]
+        for title, desc, want in cases:
+            with self.subTest(title=title):
+                self.assertEqual(X.age_text(title, desc), want)
+        rec = X.make({"id": "v", "name": "館"}, "ex-x", 1, "動力夢工廠", desc="提供3至10歲兒童自在探索的空間。")
+        self.assertEqual(rec["ageText"], "介紹寫 3–10 歲")
+        self.assertNotIn("ageText", X.make({"id": "v", "name": "館"}, "ex-x", 2, "油畫個展", desc="作品三十件。"))
+
+    def test_sports_events_are_not_exhibitions(self):
+        """匹克球巡迴賽、路跑等運動賽事不是展覽（例如松菸的 SNOOPY PICKLEBALL TOUR）"""
+        for title in ("SNOOPY PICKLEBALL TOUR 台北松菸站", "史努比匹克球體驗", "親子路跑", "城市馬拉松"):
+            self.assertTrue(X.NOT_EXHIBIT.search(title), title)
+        for title in ("史努比特展", "運動科學特展", "球的藝術"):
+            self.assertIsNone(X.NOT_EXHIBIT.search(title), title)
+
     def test_themes(self):
         self.assertEqual(X.kid_reason({}, "TOMICA & PLARAIL交通慶典", None, None), (True, "兒童向主題「TOMICA」"))
         self.assertEqual(X.kid_reason({}, "恐龍大進擊", None, None), (True, "兒童向主題「恐龍」"))
