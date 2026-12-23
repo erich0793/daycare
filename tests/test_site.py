@@ -238,6 +238,10 @@ class SiteTest(unittest.TestCase):
         self.assertIn('<button type="button" class="we fv" id="favs" aria-pressed="false">', INDEX)
         keep = re.search(r"function saveState\(\) \{\s*const \{ ([^}]+) \} = S;", APP).group(1)
         self.assertIn("fav", [k.strip() for k in keep.split(",")], "「只看收藏」不存進篩選條件，下次打開回到一般列表")
+        # 來源暫時缺漏（文化部親子展演常在清晨到中午暫不列出）時，不可以把查不到的收藏刪掉：只有使用者取消時才刪除
+        self.assertEqual(APP.count("FAV.delete("), 1)
+        toggle = re.search(r"function toggleFav\(id\) \{(.*?)\n  \}", APP, re.S).group(1)
+        self.assertIn("FAV.delete(id)", toggle)
 
     def test_day_in_url_and_share_text(self):
         """網址的 ?day= 只記住「只看某天」：<head> 的小程式判斷分頁前要先去掉；分享的網址只用網站首頁，不帶地點"""

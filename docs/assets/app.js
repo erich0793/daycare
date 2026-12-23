@@ -244,10 +244,6 @@
   function addSpaces(doc) {
     D.events = mergeEvents(D.events, ((doc && doc.events) || []).map(x => prepEvent(x, D.venueById)));
     D.spaces = 'ok';
-    // 全部資料都讀到了：收藏裡已不在資料中的活動（例如官網已移除）不再保留，下次不必為了找它再讀取入館時段
-    let gone = false;
-    for (const id of [...FAV.keys()]) if (!eventById(id)) { FAV.delete(id); gone = true; }
-    if (gone) saveFavs();
   }
   /* 勾選「新北親子館免費自由玩時段」時才讀取；讀到後重新顯示 */
   function ensureSpaces() {
@@ -398,8 +394,8 @@
     END = S.range === 'all' ? '9999-12-31' : addDays(NOW.date, Number(S.range) - 1);
     Q = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     XQ = S.xq.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    // 有收藏的活動不在目前的資料裡時（例如收藏了新北親子館的自由玩時段、之後取消勾選），也讀取入館時段
-    if (S.kinds.includes('space') || (D.spaces === 'none' && [...FAV.keys()].some(id => !eventById(id)))) ensureSpaces();
+    // 收藏的新北活動不在目前的資料裡時（例如收藏了自由玩時段、之後取消勾選），也讀取入館時段
+    if (S.kinds.includes('space') || (D.spaces === 'none' && missingFavs().some(isNtpcId))) ensureSpaces();
     regroup();
     current = D.events.filter(x => matches(x));
     pastToday = S.day && !dayHit(NOW.date) ? [] : D.events.filter(x => isPast(x) && matches(x, { past: true }));
@@ -701,11 +697,12 @@
   }
 
   function renderActive() {
-    // 選了單一地點時，在活動排程的標題下註明這個地點包含哪些行政區（例如「東區」「大安森林公園」）
-    const dists = S.loc === 'all' ? '' : locDistricts(S.loc);
+    // 選了單一地點時，在活動排程的標題下註明這個地點包含哪些行政區（例如「東區」「大安森林公園」）；
+    // 只看收藏時不套用地點，改為說明目前查不到的收藏
+    const dists = S.fav || S.loc === 'all' ? '' : locDistricts(S.loc);
     const note = $('#locnote');
-    note.textContent = !dists ? '' : isArea(S.loc) ? `${locName(S.loc)}包含${dists}。` : `「${locName(S.loc)}」一帶的場館位在${dists}。`;
-    note.hidden = !dists;
+    note.textContent = S.fav ? missingFavText() : !dists ? '' : isArea(S.loc) ? `${locName(S.loc)}包含${dists}。` : `「${locName(S.loc)}」一帶的場館位在${dists}。`;
+    note.hidden = !note.textContent;
     // 每個和預設不同的條件都是一個按鈕，按一下清除；兩項以上（不算生日）時另有「重設篩選」
     const applied = appliedFilters();
     const chips = applied.map(f => `<button type="button" data-clear="${f.key}" aria-label="清除：${esc(f.text)}">${esc(f.text)} ✕</button>`);
@@ -990,9 +987,17 @@
   const eventById = id => D.events.find(x => x.id === id);
   /* 某個分頁還沒結束的收藏場數 */
   const favCount = view => D.events.filter(x => FAV.has(x.id) && x.paid === paidView(view) && x.date >= NOW.date && !isPast(x)).length;
+  /* 收藏了、但目前資料裡沒有的活動：來源暫時無法更新（文化部親子展演常在清晨到中午缺漏）或官網已移除。
+     收藏保留到活動日期過後，資料恢復就會再列出 */
+  const missingFavs = () => [...FAV.keys()].filter(id => !eventById(id));
+  const isNtpcId = id => id.startsWith('nt-');  // 新北市親子館的活動與入館時段（spaces.json 只有這一種）
+  function missingFavText() {
+    const n = missingFavs().filter(id => (!S.day || dayHit(FAV.get(id))) && !(isNtpcId(id) && D.spaces === 'loading')).length;
+    return n ? `另有 ${num(n)} 場收藏目前查不到（官方資料暫時缺漏，或活動已從官網移除）。收藏會保留，資料恢復後自動列出。` : '';
+  }
   function renderFavBtn() {
     const b = $('#favs');
-    b.querySelector('small').textContent = num(favCount('events') + favCount('paid'));  // 還沒結束、資料裡仍有的收藏
+    b.querySelector('small').textContent = num(favCount('events') + favCount('paid') + missingFavs().length);  // 還沒結束的收藏
     b.setAttribute('aria-pressed', String(!!S.fav));
     b.classList.toggle('on', !!S.fav);
   }
