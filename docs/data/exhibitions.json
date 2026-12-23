@@ -1,118 +1,118 @@
 {
-  "generatedAt": "2026-12-23T22:30:11+08:00",
-  "today": "2026-12-23",
-  "horizon": "2027-06-21",
+  "generatedAt": "2026-12-24T03:21:24+08:00",
+  "today": "2026-12-24",
+  "horizon": "2027-06-22",
   "sources": {
     "ex-culture": {
       "label": "文化部藝文活動開放資料（展覽）",
       "ok": true,
       "error": null,
-      "count": 83,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "count": 78,
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-tfam": {
       "label": "臺北市立美術館",
       "ok": true,
       "error": null,
       "count": 5,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-ntcam": {
       "label": "新北市美術館",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-juming": {
       "label": "朱銘美術館",
       "ok": true,
       "error": null,
       "count": 3,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-xinban": {
       "label": "新板藝廊",
       "ok": true,
       "error": null,
       "count": 1,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-huashan": {
       "label": "華山1914文化創意產業園區",
       "ok": true,
       "error": null,
       "count": 7,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-songshan": {
       "label": "松山文創園區",
       "ok": true,
       "error": null,
       "count": 13,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-cksmh": {
       "label": "國立中正紀念堂",
       "ok": true,
       "error": null,
       "count": 9,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-ntsec": {
       "label": "國立臺灣科學教育館",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-tmofa": {
       "label": "桃園市立美術館",
       "ok": true,
       "error": null,
       "count": 2,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-ntmofa": {
       "label": "國立臺灣美術館",
       "ok": true,
       "error": null,
       "count": 5,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-tcam": {
       "label": "臺中市立美術館",
       "ok": true,
       "error": null,
       "count": 6,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-nmns": {
       "label": "國立自然科學博物館",
       "ok": true,
       "error": null,
       "count": 8,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-tnam": {
       "label": "臺南市美術館",
       "ok": true,
       "error": null,
       "count": 3,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     },
     "ex-nmth": {
       "label": "國立臺灣歷史博物館",
       "ok": true,
       "error": null,
       "count": 4,
-      "updatedAt": "2026-12-23T22:30:11+08:00"
+      "updatedAt": "2026-12-24T03:21:24+08:00"
     }
   },
   "venues": [
     {"address": "臺北市中山區中山北路三段181號", "checked": "2026-12-21", "city": "臺北市", "closures": [{"date": "2027-02-05", "text": "除夕休館"}, {"date": "2027-02-06", "text": "春節（初一）休館"}], "fac": {"checked": "2026-12-22", "items": [{"k": "nursing", "src": [0], "t": "設有哺集乳室，自行前往並登記"}], "sources": [{"label": "臺北市政府衛生局「臺北市哺集乳室」（政府資料開放平臺）", "url": "https://data.gov.tw/dataset/128668"}]}, "hours": "週二至週日 09:30–17:30，週六延長至 20:30；週一休館；除夕、初一休館", "id": "tfam", "kidAreas": ["兒童藝術教育中心"], "kind": "美術館", "lat": 25.072415, "lng": 121.524808, "name": "臺北市立美術館", "onHolidays": "weekly", "openDays": [0, 2, 3, 4, 5, 6], "short": "北美館", "source": "ex-tfam", "tab": "art", "url": "https://www.tfam.museum/Common/editor.aspx?id=230&ddlLang=zh-tw"},
     {"address": "新北市鶯歌區館前路300號", "checked": "2026-12-21", "city": "新北市", "fac": {"checked": "2026-12-22", "items": [{"k": "nursing", "src": [0], "t": "1 樓"}], "sources": [{"label": "新北市政府衛生局「新北市依法應設置哺集乳室清冊」（政府資料開放平臺）", "url": "https://data.gov.tw/dataset/125055"}]}, "hours": "週二至週日 09:30–17:30，週六延長至 20:30；週一休館", "id": "ntcam", "kidAreas": ["探索基地"], "kind": "美術館", "name": "新北市美術館", "openDays": [0, 2, 3, 4, 5, 6], "short": "新北市美術館", "source": "ex-ntcam", "tab": "art", "url": "https://ntcart.museum/"},
-    {"address": "新北市金山區西勢湖2號", "checked": "2026-12-21", "city": "新北市", "closures": [{"date": "2026-12-23", "text": "卸、佈展休館"}, {"date": "2026-12-24", "text": "卸、佈展休館"}, {"date": "2026-12-25", "text": "卸、佈展休館"}], "hours": "10:00–17:00（16:00 停止售票）；每週一休館，逢國定假日照常開放", "id": "juming", "kidAreas": ["兒童藝術中心"], "kind": "美術館", "lat": 25.246654, "lng": 121.611228, "name": "朱銘美術館", "onHolidays": "open", "openDays": [0, 2, 3, 4, 5, 6], "short": "朱銘美術館", "source": "ex-juming", "tab": "art", "url": "https://www.juming.org.tw/mainssl/modules/MySpace/index.php?sn=ec&pg=ZC143727"},
+    {"address": "新北市金山區西勢湖2號", "checked": "2026-12-21", "city": "新北市", "closures": [{"date": "2026-12-24", "text": "卸、佈展休館"}, {"date": "2026-12-25", "text": "卸、佈展休館"}], "hours": "10:00–17:00（16:00 停止售票）；每週一休館，逢國定假日照常開放", "id": "juming", "kidAreas": ["兒童藝術中心"], "kind": "美術館", "lat": 25.246654, "lng": 121.611228, "name": "朱銘美術館", "onHolidays": "open", "openDays": [0, 2, 3, 4, 5, 6], "short": "朱銘美術館", "source": "ex-juming", "tab": "art", "url": "https://www.juming.org.tw/mainssl/modules/MySpace/index.php?sn=ec&pg=ZC143727"},
     {"address": "新北市板橋區漢生東路166號3樓", "approx": true, "checked": "2026-12-21", "city": "新北市", "closures": [{"date": "2026-12-25", "text": "行憲紀念日休館"}, {"date": "2027-01-01", "text": "中華民國開國紀念日休館"}, {"date": "2027-01-04", "text": "每月第一個週一休館"}, {"date": "2027-02-01", "text": "每月第一個週一休館"}, {"date": "2027-02-04", "text": "小年夜休館"}, {"date": "2027-02-05", "text": "除夕休館"}, {"date": "2027-02-06", "text": "春節（初一）休館"}, {"date": "2027-02-07", "text": "春節（初二）休館"}, {"date": "2027-02-08", "text": "春節（初三）休館"}, {"date": "2027-02-09", "text": "春節補假休館"}, {"date": "2027-02-10", "text": "春節補假休館"}, {"date": "2027-02-28", "text": "和平紀念日休館"}, {"date": "2027-03-01", "text": "和平紀念日補假休館"}, {"date": "2027-04-04", "text": "兒童節休館"}, {"date": "2027-04-05", "text": "民族掃墓節休館"}, {"date": "2027-04-06", "text": "兒童節補假休館"}], "fac": {"checked": "2026-12-22", "items": [{"k": "nursing", "src": [0], "t": "3 樓"}], "sources": [{"label": "新北市政府衛生局「新北市依法應設置哺集乳室清冊」（政府資料開放平臺）", "url": "https://data.gov.tw/dataset/125055"}]}, "fee": "免費", "hours": "週一至週日 09:00–17:00（每月第一個週一、國定假日休館）", "id": "xinban", "kind": "藝廊", "lat": 25.0138, "lng": 121.4655, "name": "新板藝廊", "onHolidays": "closed", "openDays": [0, 1, 2, 3, 4, 5, 6], "short": "新板藝廊", "source": "ex-xinban", "tab": "art", "url": "https://www.culture.ntpc.gov.tw/newtaipeigallery/xmdoc/cont?xsmsid=0H236500623054249715"},
     {"address": "臺北市中正區八德路一段1號", "checked": "2026-12-21", "city": "臺北市", "fac": {"checked": "2026-12-22", "items": [{"k": "nursing", "src": [0], "t": "果酒大樓 1 樓樓梯下方、果酒大樓 2 樓，自行前往並登記"}], "sources": [{"label": "臺北市政府衛生局「臺北市哺集乳室」（政府資料開放平臺）", "url": "https://data.gov.tw/dataset/128668"}]}, "hours": "戶外空間 24 小時開放；室內展覽與店家依各自公告；遊客服務中心每日 09:30–21:00", "id": "huashan", "kind": "文創園區", "lat": 25.0432788, "lng": 121.5293005, "name": "華山1914文化創意產業園區", "onHolidays": "open", "openDays": [0, 1, 2, 3, 4, 5, 6], "short": "華山1914", "source": "ex-huashan", "tab": "expo", "url": "https://www.huashan1914.com/"},
     {"address": "臺北市信義區光復南路133號", "checked": "2026-12-21", "city": "臺北市", "fac": {"checked": "2026-12-22", "items": [{"k": "nursing", "src": [0, 1], "t": "在性別友善廁所對面，有沙發、洗手台"}, {"c": "嬰兒推車", "k": "stroller", "src": [0], "t": "服務中心（辦公廳舍 1 樓）備有嬰兒推車 4 台"}], "sources": [{"label": "松山文創園區「園區服務」", "url": "https://www.songshanculturalpark.org/service"}, {"label": "臺北市政府衛生局「臺北市哺集乳室」（政府資料開放平臺）", "url": "https://data.gov.tw/dataset/128668"}]}, "hours": "每日開放：戶外空間 24 小時，室內空間 08:00–22:00；各展覽時間依主辦單位公告", "id": "songshan", "kind": "文創園區", "lat": 25.0435451, "lng": 121.5593832, "name": "松山文創園區", "onHolidays": "open", "openDays": [0, 1, 2, 3, 4, 5, 6], "short": "松菸", "source": "ex-songshan", "tab": "expo", "url": "https://www.songshanculturalpark.org/about"},
@@ -180,7 +180,6 @@
     {"address": "臺南市仁德區文華路二段66號", "city": "臺南市", "desc": "【常設展】藝術廳\n西洋藝術作品以三大展廳呈現，包括「藝術廳」、「雕塑大道」、「羅丹廳」。遊走其間，能夠感受猶如置身國外美術館般的特別體驗，是許多台灣民眾印象深刻的主題場域。「藝術廳」將13至20世紀的藝術作品分成四個時期、八個展間呈現，跟隨策展邏輯循序觀賞，即可了解西洋藝術發展的時代概念。\n「雕塑大道」為館內唯一採用天窗設計的挑高空間，雕塑作品隨日照變化展現出光影層次的肌理美感，更加引人入勝。此區展示古希臘羅馬時代至20世紀的作品，希望建構出基礎的西洋雕塑觀賞脈絡。 「羅丹廳」帶您認識「現代雕塑之父」身處的時代背景與藝術環境，集結了羅丹本身，以及他的老師、同儕和學生的作品，並打造四大雕塑家工作室。從觀察與對照之中，可以看見羅丹與前後代、同輩之間的關係。", "end": "2026-12-31", "fee": "常設展全票 200、常設展優惠票 150", "id": "ex-culture-696fe8b226b3243b1ca0c12c", "source": "ex-culture", "start": "2026-01-01", "tab": "expo", "title": "臺南市奇美博物館【常設展】藝術廳", "url": "https://www.chimeimuseum.org/", "venue": "臺南市奇美博物館"},
     {"address": "桃園市龍潭區高原路768號", "city": "桃園市", "desc": "臺灣客家茶文化館常設展 —「尋客茶路」。以茶之名，一趟連結世界與臺灣內山的文化之路 路上交織著臺灣茶百年歷史與茶山風貌，看見臺灣人敬天、謝地、待人的生活內涵，理解茶葉到茶湯的風味緣由，紀錄東方美人冠軍茶師的土地精算哲學。", "end": "2026-12-31", "fee": "全票 160、優待票 80", "id": "ex-culture-69ab2e8426b3242a48a9d92b", "source": "ex-culture", "start": "2026-01-01", "tab": "expo", "title": "臺灣客家茶文化館常設展 - 尋客茶路", "url": "https://cloud.culture.tw/frontsite/inquiry/eventInquiryAction.do?method=showEventDetail&uid=69ab2e8426b3242a48a9d92b", "venue": "臺灣客家茶文化館"},
     {"address": "桃園市龍潭區高原路768號", "city": "桃園市", "desc": "花與茶的結合，是一場古老而續寫的圓舞曲。\n在這場旋律中，花的香氣與茶的味道編織出一段段難忘的故事，故事中充滿了文化、歷史和工藝的深沉。近年來，由於眾多茶品牌的持續推廣，東方窨製花茶再次贏得了大眾的喜愛，但它與西方花茶有著怎樣的區別呢？\n此次花與茶圓舞曲特展，除了介紹富含深厚文化背景以及製作工藝的東方窨花茶，還有富含豐富詩意的西方花茶聞香之樹，一起體驗一場東西方融合的嗅覺饗宴!", "end": "2026-12-31", "fee": "全票 160、優待票 80", "id": "ex-culture-69ab2e8526b3242a48a9d92d", "source": "ex-culture", "start": "2026-01-01", "tab": "expo", "title": "臺灣客家茶文化館特展 - 花與茶圓舞曲", "url": "https://cloud.culture.tw/frontsite/inquiry/eventInquiryAction.do?method=showEventDetail&uid=69ab2e8526b3242a48a9d92d", "venue": "臺灣客家茶文化館"},
-    {"address": "臺北市南港區忠孝東路七段99號", "city": "臺北市", "end": "2030-12-31", "id": "ex-culture-6955575326b32416dc3491e4", "source": "ex-culture", "start": "2026-01-01", "tab": "expo", "title": "2026【唱 我們的歌 流行音樂故事展】", "url": "https://www.opentix.life/program/1997861121855938561", "venue": "臺北流行音樂中心文化館"},
     {"address": "桃園市八德區", "city": "桃園市", "desc": "本所收集各式抓周服飾及用品展出，讓民眾於洽公之餘參觀，讓您瞭解出生傳統禮俗，歡迎踴躍參觀。", "end": "2026-12-31", "id": "ex-culture-6973eaea26b32454e437c3db", "source": "ex-culture", "start": "2026-01-02", "tab": "expo", "title": "「孩好有你」出生禮俗展", "url": "https://cloud.culture.tw/frontsite/inquiry/eventInquiryAction.do?method=showEventDetail&uid=6973eaea26b32454e437c3db", "venue": "桃園市八德區"},
     {"address": "臺中市北區精武路291之3號", "city": "臺中市", "desc": "卸下一天的疲憊，推開家門，迎面而來的是什麼呢？ˎˊ˗\n是舒適溫馨的生活感、還是每一天寫下的故事？\n是書香、還是流動中的空氣，所記錄下來的情感記憶。\n▪ 展覽介紹｜\n本次細膩溫潤的設計概念及展區布置，以作家陳千武客廳及書房為主體，輔以AI新科技，將珍貴的文史內容，如作家陳千武的手稿、記錄文學紀事的影像資料等，透過互動相框、電子書架等數位方式呈現，為讀者帶來互動感十足的動態展場敘述。\n原本靜態平面的文獻，加上視覺與聽覺的引導，以及沉浸式的展場條件，更具自明性。不只縮短讀者與文史之間的距離，也進一步展現時光不可逆卻可親近的魅力與特性。\n展場中也復刻作家陳千武因公務繁忙，與夫人常以「冰箱留言」的方式，彼此傳遞生活訊息的展區設計。歡迎讀者在冰箱留言板，與陳千武一起用「冰箱留言」留下屬於您的足跡。\n致力於文學推廣及教育，並為後世開創更健全、豐富創作環境的陳千武先生，留下筆力極致且熱情深刻的創作精神，…", "end": "2026-12-31", "id": "ex-culture-6984f0f026b32454e437c753", "source": "ex-culture", "start": "2026-01-02", "tab": "expo", "title": "「陳千武文學客廳」特色展覽", "url": "https://www.facebook.com/share/p/1CAKRmn7MY/", "venue": "臺中市精武圖書館"},
     {"address": "桃園市桃園區", "city": "桃園市", "desc": "地政檔案豐富多元，也關係著民眾財產權益，本所與八德、龜山及蘆竹所合作，藉由「時光列車」、「百年尋驛」及「i趣桃園」等三大主題，見證日治時期至今，土地行政及跨所發展樣貌，結合在地民間信仰「桃園大廟景福宮」、「五福宮」、「三元宮」、「壽山巖觀音寺」，跨所、跨域合作展出「寺廟」、「土地公」及「百年鐵道」等歷史文化之美，廟語如神，再現百年風華。", "end": "2026-12-31", "id": "ex-culture-698b826a26b32454e437c8b6", "source": "ex-culture", "start": "2026-01-02", "tab": "expo", "title": "地政鑄檔 案藏桃園", "url": "https://cloud.culture.tw/frontsite/inquiry/eventInquiryAction.do?method=showEventDetail&uid=698b826a26b32454e437c8b6", "venue": "桃園市桃園區"},
@@ -260,14 +259,11 @@
     {"address": "臺中市北區館前路1號", "city": "臺中市", "end": "2027-04-06", "id": "ex-nmns-Exhibition-000623", "kid": true, "kidWhy": "科博館特展（自然科學教育，適合親子）", "place": "地球環境廳/1F/必可飛劇場前廳", "source": "ex-nmns", "start": "2026-12-11", "tab": "expo", "title": "埔原新頁:平埔原住民族復權", "url": "https://www.nmns.edu.tw/ch/exhibitions/special-exhibitions/Exhibition-000623/", "venue": "國立自然科學博物館", "venueId": "nmns"},
     {"address": "臺北市南海路四十七號", "city": "臺北市", "desc": "民眾與社區關懷據點共享社區資源，並積極融入社區活動，創造各項歡樂無限的景象。本會鼓勵銀髮長者及學生透過畫筆創意揮灑，將社區舉辦歡樂藝文活動，化作藝術作品。本會將美術專家評選出100件得獎作品作定點展覽。\nMembers of the public and community care centers share community resources and actively participate in local activities, creating countless moments of joy. The Society encourages seniors and students to express their creativity through painting, transforming joyful community arts and cultural act…", "end": "2026-12-27", "id": "ex-culture-6b09562026b3245efc7538b3", "place": "美學空間", "source": "ex-culture", "start": "2026-12-12", "tab": "art", "title": "2026《社區共享．歡樂無限》繪畫得獎作品定點展覽", "url": "https://www.arte.gov.tw/pro1_exh_now.asp?KeyID=4614", "venue": "國立臺灣藝術教育館"},
     {"address": "臺北市民生東路二段24號", "city": "臺北市", "desc": "千活藝術中心\n12月12日∼27日\n內在的觀照，往往決定畫家在創作上表達的態度和方向，進而影響畫面的呈現。畫面的形與色蘊含著我多年來對藝術思想的體會和探\n索，透過寫生及觀察，讓心靈與自然產生最真摯的對話。\n漫步於台灣土地與歐洲文化風情之間，作品蘊藏著個人對景物的深刻情感和追求畫面優雅的詩意。此乃我對藝術生命的註解。不論是\n戶外現場寫生時捕捉的靈動流光，或是回到畫室，透過影像沉澱後在大幅畫布上對自然的重新詮釋，無一不源自數十年來的內心體會與\n思想建構。\n不追求外表形式的刻板複製，而是將對土地質量、幾何結構、大氣光影的洞察及內心深處的抽象情感，轉化為畫布上豐富的調子。在\n微妙的冷暖推移與層層色彩中，每一道紮實而富有力量的筆觸，皆是內心集結感受後的解答，也是多年來對藝術思考的自然流露。\n視線隨景而動，畫由心生。在光影與心境交織的世界裡，靜靜凝結成創作當下最純粹且真摯的生命能量。（文╱李萬全）", "end": "2026-12-27", "id": "ex-culture-6afe96fa647ad3bb538f97ac", "source": "ex-culture", "start": "2026-12-12", "tab": "art", "title": "留美旅法畫家 李萬全個展", "url": "https://www.leewanchuan.com/events", "venue": "千活藝術中心"},
-    {"address": "臺北市信義區松高路79號", "city": "臺北市", "end": "2027-04-13", "id": "ex-culture-6ad7a1c526b3245efc7536cd", "source": "ex-culture", "start": "2026-12-12", "tab": "art", "title": "現代藝術百年：莫內到馬諦斯-托雷多美術館珍藏展II", "url": "https://www.opentix.life/program/2107772014162726913", "venue": "富邦美術館1樓"},
     {"address": "臺北市南海路四十七號", "city": "臺北市", "desc": "人間有味是清歡。是創作者累積30多年畫筆生涯，堅持利用工作餘暇寄情藝術，展出有台灣鄉土溫情的兒童插畫、畫室裡的靜物寫生、旅途中的色彩光影，期望透過作品，邀您在繁華步調中放慢腳步，尋回生命最純粹的日常美好滋味。\n“Finding Joy in Life’s Simple Pleasures” reflects the artist’s more than 30 years of artistic dedication, during which she has consistently devoted her spare time to art. The exhibition features children’s illustrations imbued with the warmth of rural Taiwan, still-life paintings created in he…", "end": "2026-12-27", "id": "ex-culture-6b09562026b3245efc7538b4", "kid": true, "kidWhy": "介紹提到「兒童」", "place": "第3展覽廳", "source": "ex-culture", "start": "2026-12-16", "tab": "art", "title": "人間有味是清歡", "url": "https://www.arte.gov.tw/pro1_exh_now.asp?KeyID=4613", "venue": "國立臺灣藝術教育館"},
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "工筆花鳥畫家張克齊（1950–2025）辭世一週年紀念展，以其畫室「鳩安居」為題，展出110件花卉、禽鳥與走獸佳作，並呈現手稿及文房用具，帶領觀眾走進藝術家的創作日常。秉持「所畫之物，必所親見」的信念，張克齊透過細膩觀...", "end": "2027-01-05", "fee": "免費", "id": "ex-cksmh-61197", "place": "2展廳", "source": "ex-cksmh", "start": "2026-12-16", "tab": "expo", "title": "鳩安居歲月-張克齊藝術回顧展", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61197", "venue": "國立中正紀念堂", "venueId": "cksmh"},
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "日本超人氣大型交通世界登台！結合動態鐵道造景、經典小汽車與互動闖關的親子交通慶典！結合日本TAKARATOMY旗下兩大代表性玩具品牌——「TOMICA多美小汽車」與「PLARAIL多美火車」，本展首度將日本大型交通世界巡迴展移師台灣舉辦！打破傳統靜態陳列模式，融合大規模動態鐵道造景、歷年經典小汽車展...", "end": "2027-03-01", "id": "ex-cksmh-61193", "kid": true, "kidWhy": "兒童向主題「TOMICA」", "place": "1展廳", "source": "ex-cksmh", "start": "2026-12-17", "tab": "expo", "title": "TOMICA & PLARAIL交通慶典 in TAIPEI", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61193", "venue": "國立中正紀念堂", "venueId": "cksmh"},
-    {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "本次年度設計展以《鼓動未來》為主題，共包括「起搏、脈絡、共振、回響、未來」五大展區，展出涵蓋視覺設計、數位繪畫、攝影、UI介面、遊戲設計及影音動畫等共89件獲獎...", "end": "2026-12-23", "fee": "免費", "id": "ex-cksmh-61195", "place": "3展廳", "source": "ex-cksmh", "start": "2026-12-18", "tab": "expo", "title": "金赫獎年度設計展《鼓動未來》", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61195", "venue": "國立中正紀念堂", "venueId": "cksmh"},
     {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "藝術家蔡美慧曾旅居海內外，師事多位書畫名家，熟練花鳥、山水與人物技法，本次個展回望藝術創作歷程，把對家人、土地與生命的深厚情感化為筆墨與釉彩。展出作品涵蓋水墨、陶瓷及溼壁畫、洋彩瓷等媒材，題材橫跨人物、山水、花卉及蟲...", "end": "2027-01-03", "fee": "免費", "id": "ex-cksmh-61194", "place": "4展廳", "source": "ex-cksmh", "start": "2026-12-19", "tab": "expo", "title": "洄瀾情深 蔡美慧畫藝暨陶瓷展", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61194", "venue": "國立中正紀念堂", "venueId": "cksmh"},
     {"address": "臺北市中正區仁愛路一段45號2F", "city": "臺北市", "desc": "搬到東京後，生活做了一次徹底的減法。居住與創作的空間合而為一，日子不再被緊湊的行程切割，而是隨著光線與步履自然展開。每日漫步東京巷弄，讓我重新學會凝視生活：不再追逐遠方宏大的風景，而是低頭觀看那些從水泥縫隙間悄然生長的花草。這十四幅小尺幅木板油畫，便是在這樣安靜而克制的日常中逐漸孕育而成。\n身處異鄉，生活回歸獨處、閱讀與觀察。我反覆閱讀董橋的文字，感受歲月沉澱後的溫潤，也從日本俳句中學習凝視當下。松尾芭蕉筆下籬笆下的薺菜花，以及大衛．霍克尼晚年持續描繪花卉的創作，都讓我體會到：真正豐盈的生活，不在遠方，而在是否願意為眼前微小的生命停下腳步。\n這批花卉作品的色調帶著幽微與陰鬱，但這並非悲傷，而是一種篤定的自我表達。谷崎潤一郎在《陰翳禮讚》中談及美存在於明暗交錯之間。畫面中的暗綠、深紫與墨色，正是我過濾白日喧囂後，為內在生命保留的靜謐空間。花朵不必依靠豔麗證明自己，也能在陰翳中安靜而堅韌地綻…", "end": "2027-01-31", "id": "ex-culture-6b1501d4647a94570fc7aef9", "source": "ex-culture", "start": "2026-12-19", "tab": "art", "title": "煙雨．半窗．一潭夜 - 堉泉個展", "url": "https://cloud.culture.tw/frontsite/inquiry/eventInquiryAction.do?method=showEventDetail&uid=6b1501d4647a94570fc7aef9", "venue": "穎川畫廊"},
-    {"address": "臺南市龍崎區崎頂里新市子49號", "city": "臺南市", "end": "2027-02-14", "id": "ex-culture-6b0867d426b3245efc7538aa", "source": "ex-culture", "start": "2026-12-19", "tab": "expo", "title": "2027龍崎光節：空山祭《山息共鳴》", "url": "https://www.opentix.life/program/2119633545334366208", "venue": "臺南市龍崎區虎形山公園"},
     {"address": "新北市鶯歌區館前路300號", "city": "新北市", "desc": "「無主之歌──在廢墟與體系之間」展覽旨在透過藝術家的創作，審視後疫情時代捲土重來的民族主義、加劇的全球化與強勢資本主義。展覽從當代社會現實出發，結合美學、哲學與抽象思考視角，回應當代政治、社會、文化和經濟體系所衍生的諸多現象；並以冷戰作為歷史起點，探討理想的不可企及，以及現代性、遷徙、難民、衝突等多重議題。\n哲學家許煜在《後歐洲》中指出，在西方現代性發展的影響下，全球逐漸被納入一套以控制、效率與資本為核心的單一技術理性邏輯之中。這不僅深刻形塑當今緊密交織的全球經濟，也持續向科技、文化與環境等領域擴張。這種前所未有的現象，切斷人們與傳統空間、身分及歸屬感之間的連結，進而形成一種心理上「無家可歸」的疏離狀態。尤有甚者，這場危機已從人類社會延伸至自然界，與全球生態系統所面臨的失衡和崩解相關聯。這種人與非人所共同遭遇的流離失所處境，提醒我們從根本上重新思考人與人之間、以及人與地球之間的關係。\n美…", "end": "2027-03-21", "fee": "NT$100", "id": "ex-ntcam-H2611002", "place": "3A、3B、4A、4B展覽室", "source": "ex-ntcam", "start": "2026-12-19", "tab": "art", "title": "無主之歌──在廢墟與體系之間", "url": "https://ntcart.museum/exhibition_content.aspx?id=H2611002", "venue": "新北市美術館", "venueId": "ntcam"},
     {"address": "臺北市中正區八德路一段1號", "city": "臺北市", "desc": "《死亡筆記本》20週年來了，同時，《死亡筆記本》動畫代理商「回歸線娛樂」與「優視傳播」於2026年12月19日至2027年4月6日，在華山1914文化創意產業園區西一館舉辦「死亡筆記本【正義的對決】沉浸體驗展」。這是《死亡筆記本》睽違許久的盛大活動，也是全台首次的沉浸式解謎體驗展，現場有動畫還原的經典空間、沉浸式劇情解謎、大型拍照打卡點與全新周邊商品。\n故事裡，奇樂以死亡制裁罪惡，L以真相捍衛正義，兩種正義正面交鋒。新世界的神究竟由誰定義？等你走進現場，親眼見證！\n【亮點一｜全台首次！整座展場都是你的解謎現場】\n展覽打造開放式空間探索，參加者可在場景之間自由穿梭，處處是線索。任務密令會陸續送到手機，完成任務即可獲得當期限定解謎紀念收藏卡，L線、奇樂線各有專屬款式，全7款！\n【亮點二｜踏進夜神月與L的房間 動畫經典場景真實重現】\n從夜神月的房間、L的調查空間，到彌海砂房間，展場高度還原動畫…", "end": "2027-04-06", "hours": "體驗展：18:00停止售票進場 / 商售區：18:45 停止進場", "id": "ex-huashan-6b16533afd5bae136c3b3218", "place": "西1館 第二乾餾場", "source": "ex-huashan", "start": "2026-12-19", "tab": "expo", "title": "死亡筆記本【正義的對決】沉浸體驗展", "url": "https://www.huashan1914.com/exhibition/%E6%AD%BB%E4%BA%A1%E7%AD%86%E8%A8%98%E6%9C%AC%E3%80%90%E6%AD%A3%E7%BE%A9%E7%9A%84%E5%B0%8D%E6%B1%BA%E3%80%91%E6%B2%89%E6%B5%B8%E9%AB%94%E9%A9%97%E5%B1%95", "venue": "華山1914文化創意產業園區", "venueId": "huashan"},
     {"address": "臺北市中正區八德路一段1號", "city": "臺北市", "desc": "繼高雄、台北兩站快閃店之後，《藥師少女的獨語》再度回到華山！「回歸線娛樂」與「優視傳播」於2026年12月19日至2027年4月6日，在華山1914文化創意產業園區中4B館舉辦「藥師少女的獨語【宮廷的試煉】沉浸體驗展」。這一次，活動全面升級為沉浸體驗展，在享受大型場景布置，以及與由現場NPC互動的同時，與貓貓和壬氏攜手合作，挑戰各式各樣的任務！\n宮廷深處，究竟隱藏著什麼祕密？跟隨貓貓從藥材、氣味與周遭環境找出可疑之處，或與壬氏一同追查宮廷中的蛛絲馬跡。不同的劇情將在宮廷內發生，等你走進現場，一起解開謎團！\n【亮點一｜宮廷風格大型場景登場！體驗《藥師少女的獨語》的世界！】\n細緻打造的大型場景，營造出充滿故事氛圍的沉浸式空間。從宮門、廳堂，到香氣與燈光等細節，皆經過精心設計，彷彿置身於作品世界中。還能在各具特色的拍照景點留下身影，在宮廷中留下難忘的回憶吧！\n【亮點二｜貓貓線與壬氏線 雙主角、…", "end": "2027-04-06", "hours": "體驗展：18:00 停止售票進場 / 商售區：18:45 停止進場", "id": "ex-huashan-6b164fa2fd5bae136c3b31b1", "place": "中4B館 米酒作業場", "source": "ex-huashan", "start": "2026-12-19", "tab": "expo", "title": "藥師少女的獨語【宮廷的試煉】沉浸體驗展", "url": "https://www.huashan1914.com/exhibition/%E8%97%A5%E5%B8%AB%E5%B0%91%E5%A5%B3%E7%9A%84%E7%8D%A8%E8%AA%9E%E3%80%90%E5%AE%AE%E5%BB%B7%E7%9A%84%E8%A9%A6%E7%85%89%E3%80%91%E6%B2%89%E6%B5%B8%E9%AB%94%E9%A9%97%E5%B1%95", "venue": "華山1914文化創意產業園區", "venueId": "huashan"},
@@ -284,14 +280,13 @@
     {"address": "新北市金山區西勢湖2號", "city": "新北市", "desc": "本次的微型雕塑展，以「掌中造物｣為探討的主題與表現形式，作品設定以手掌中可拿捏的範圍尺度，強雕雙手操縱下所能展現的世界，企圖在於這設定的方寸格局邊界的空間中，將微觀的世界指向宏觀視野的想像，如何展現物質小世界召喚出大宇宙格局的思維？如何藉由以小喻大的觀點、以讓雕塑的小尺度及不同觀看的視角，得以翻轉延續出一種新形態的雕塑語言？\n事實上一件雕刻品愈小，則形式本質愈是存在。微型雕塑是藝術家在直接感性的操作中，運用雙手在手中重複的拿捏翻轉過程，不斷的推促物質所引發生成流動的變化，進一層得於讓視觸覺焦距得於延伸於作品的臨近邊界，引發一種身體性貼近的觀看方式，以引領觀者深入閱讀作品所展現的細緻內容。\n微型尺度的設定暗示了觀看與空間的距離，微型作品所顯示的是某種片段思維所凝聚的具體樣貌，其中操作過程也蘊含了形隨意轉抑或意隨形轉的造形運動現象。如此感性的行為也脫離了認知上嚴格而正確的關係，便成為複雜而變…", "end": "2027-05-23", "id": "ex-juming-412640", "place": "第一展覽室", "source": "ex-juming", "start": "2026-12-26", "tab": "art", "title": "掌中造物－微型雕塑展", "url": "https://www.juming.org.tw/main/modules/MySpace/index.php?xmlid=412640", "venue": "朱銘美術館", "venueId": "juming"},
     {"address": "臺北市中正區八德路一段1號", "city": "臺北市", "desc": "《好事成群》大石曉規 2027 新春個展\nLittle Friends, Big World\nしあわせが集まる\n幸福不一定是什麼了不起的大事，也可能是一個微笑、一份陪伴，或是許多平凡小事的集合。\n迎接 2027 羊年，多納藝術邀請日本藝術家大石曉規（Akinori Oishi），以充滿童趣的線條與招牌微笑小人物，帶領觀眾走進一個充滿想像力的世界。從成群的小羊，到貓咪、狗狗、兔子等動物夥伴，一張張笑臉在畫面中相遇、聚集，傳遞著簡單而純粹的快樂。\n《好事成群》不僅呼應羊年的吉祥寓意，也象徵每一份微小的幸福，都能在相聚與陪伴之中逐漸累積。\n展覽期間，多納藝術也將舉辦開幕茶會，並於農曆新年前特別邀請李墨父帶來寫春聯活動，以筆墨傳遞新春祝福，為新的一年增添喜氣與美好寓意。\n新的一年，歡迎帶著家人、朋友與心愛的毛孩來到華山，與大石曉規筆下的小小夥伴們相遇，一起迎接好事成群、幸福滿滿的一年！", "end": "2027-02-21", "id": "ex-huashan-6b2112bdfd5bae136c3bf828", "place": "西7-2館", "source": "ex-huashan", "start": "2026-12-30", "tab": "expo", "title": "《好事成群》大石曉規 2027 新春個展 Little Friends, Big World", "url": "https://www.huashan1914.com/exhibition/%E5%A4%9A%E7%B4%8D-%E3%80%8A%E5%A5%BD%E4%BA%8B%E6%88%90%E7%BE%A4%E3%80%8B", "venue": "華山1914文化創意產業園區", "venueId": "huashan"},
     {"address": "臺南市中西區中正路1號", "city": "臺南市", "desc": "你最近一趟旅行是什麼時候？最喜歡去哪裡旅行？ 曾幾何時，旅行已經變成我們日常生活的一部份，不論是國旅或出國觀光，在社群上曬出風景與美食照，是許多人的共同經驗。 然而，旅行不只是身體的移動，更是視角與心境的轉換。當人們用文字記錄下旅途中的所見所聞，便是最初形式的旅行書寫。 臺灣的旅行文學，時間跨越數百年，題材也豐富多元，如同旅人的腳步一樣走遍世界各地。今天的我們，不必讀萬卷書，就能行萬里路，閱讀這些作品，讀者便跟著一起出走、遊覽，感受文化衝擊，在瀏覽世界的同時，重新回望自我。 請跟著本展覽，踏上旅行文學的腳步，一同追尋旅行的意義。", "end": "2027-01-03", "id": "ex-culture-69f7a63626b3243414ccc55a", "source": "ex-culture", "start": "2027-01-01", "tab": "expo", "title": "字遊，自在：旅行文學展", "url": "https://event.culture.tw/mocweb/reg/NMTL/Detail.init.ctr?actId=50194", "venue": "國立臺灣文學館"},
-    {"address": "臺北市中山區玉門街1號", "city": "臺北市", "end": "2027-04-06", "id": "ex-culture-6ae22db926b3245efc75373e", "source": "ex-culture", "start": "2027-01-01", "tab": "expo", "title": "《最強台灣媽——媽祖文化展》", "url": "https://www.opentix.life/program/2115274531652624385", "venue": "臺北花博公園流行館"},
     {"address": "新北市金山區西勢湖2號", "city": "新北市", "desc": "2009年，朱銘美術館以《關鍵字：日常、雕塑、無處》為題，重新思考雕塑的邊界。歷經十餘年的媒介革新與社會變遷，數位技術、網路文化與新的物質環境已深刻改變了藝術的觀看與創作方法。本展延續「關鍵字」計畫，聚焦35歲左右新世代雕塑家，以「圖像」、「記憶」與「碎片」為三個策展子題。三個子題由三位策展人蔡秉儒、黃慕怡與黃耀陞分別發展，在不同作品之間形成多重對話，回應當代雕塑複數的發展狀態。\n「圖像」反映數位時代觀看方式的轉變。從攝影、印刷到人工智慧生成影像，圖像不再只是雕塑再現的對象，更成為形體生成的方法。透過不同媒介的轉譯，藝術家探索和交織雕塑、材料、空間與身體的關係。\n「記憶」從個人感知出發，反思傳統紀念碑所承載的集體歷史。藝術家運用鑄造、掃描等多元技術轉化物件與形體，將環境歷史與生活痕跡納入創作。作品喚起身體記憶，並揭示日常生活中潛藏的紀念碑性。\n「碎片」既是造形形式，也是觀看世界的方法。藝…", "end": "2027-12-26", "id": "ex-juming-412474", "place": "本館", "source": "ex-juming", "start": "2027-01-05", "tab": "art", "title": "關鍵字：圖像、記憶、碎片", "url": "https://www.juming.org.tw/main/modules/MySpace/index.php?xmlid=412474", "venue": "朱銘美術館", "venueId": "juming"},
     {"address": "新北市板橋區大觀路一段59號", "city": "新北市", "desc": "「凝白之境──德化白瓷典藏展」，主要呈現德化白瓷「白、潤、透、雅」的獨特氣韻。展覽分為「百相凝瓷」、「當代・意象」、「制器尚象」、「新庭雅具」四大單元，匯集人物造像、當代瓷塑、雅致陳設器與主題茶具等日用雅物，多方面展現德化白瓷跨越古今的藝術風貌，搭建起傳統文脈與當代創新對話交融的橋樑。", "end": "2027-01-16", "id": "ex-culture-6b238a98647a7a6fb5be8550", "source": "ex-culture", "start": "2027-01-06", "tab": "expo", "title": "凝白之境──德化白瓷典藏展", "url": "https://cloud.culture.tw/frontsite/inquiry/eventInquiryAction.do?method=showEventDetail&uid=6b238a98647a7a6fb5be8550", "venue": "有章藝術博物館"},
+    {"address": "臺北市中正區中山南路21號", "city": "臺北市", "desc": "本展以「墨緣傳承」為精神，粘景承從小隨父親習字，陸續跟隨許多名師學習、精進各書體至今。 展出60餘幅作品，包含粘景承以先父珍藏春聯詞句與手稿為靈感寫成的40對春聯及連屏、傳統對聯、篆刻等。呈現父子兩代及師生間的書藝情誼，...", "end": "2027-01-17", "fee": "免費", "id": "ex-cksmh-61200", "place": "4展廳", "source": "ex-cksmh", "start": "2027-01-06", "tab": "expo", "title": "粘景承書法春聯展", "url": "https://event.culture.tw/mocweb/reg/CKSMH/Detail.init.ctr?actId=61200", "venue": "國立中正紀念堂", "venueId": "cksmh"},
     {"address": "臺中市南屯區大墩六街208號", "city": "臺中市", "desc": "一個人在台灣、一個人在捷克，有時候兩人又跑到世界的其他地方。\n但無論到哪一定會去公園玩，因為有太多事情在公園發生了，所以就把它們都畫下來吧！\n兩位獲波隆那書展肯定的創作者，用畫筆記錄世界各地與日常觀察，\n從速寫到繪本創作，帶你在輕鬆步調中發現生活裡的小驚喜。\n｜關於插畫家｜\n張梓鈞\n插畫家、繪本作家。喜歡哲學、大自然、和有趣的人一起做好玩的事。作品散見於國內外，獲多項國際獎項肯定。首部繪本《今天Today is the day》獲選為2022年波隆那拉加茲獎100本好書，2023年於⻄班牙出版繪本《Quién Soy》。合作繪本有《臺灣探險號，出發！》、《畫途中：台灣第一位女畫家 陳進》、《我看無 Guá khuànn-bô》。\n個人官網：https://tzuchunchang.com/\n鵬雄 Peng Hsiung\n台灣插畫藝術家，畢業於捷克布拉格應用藝術大學（UMPRUM）。創作以…", "end": "2027-01-31", "id": "ex-culture-6b1faf27647a7a6fb5be8549", "kid": true, "kidWhy": "介紹提到「繪本」", "source": "ex-culture", "start": "2027-01-09", "tab": "expo", "title": "〈公園裡什麼都有〉張梓鈞 x 鵬雄 插畫聯展", "url": "https://www.smohouse.com/space/2027_1_exhibition/", "venue": "Smohouse思默好時 - 3F好睞空間"},
     {"address": "臺北市中山區明水路469、471號1樓", "city": "臺北市", "desc": "青雲畫廊呈獻《無界繁生——色彩語彙與材質表現的重構》，集結賴冠仲的漆面雕塑與王婕林的複合媒材繪畫，從立體造形與平面繪畫的交會，探索色彩、材質與觀看經驗之間的關係。\n賴冠仲以不鏽鋼為造形基礎，透過漆彩的鋪陳與曲面的轉折，將自然意象、音樂節奏與生活感知轉化為富有動勢的雕塑形體。隨著觀者移步，光影與色澤在量體之間流轉，展現雕塑於空間中的多重樣貌。王婕林則以花卉為創作母題，透過色層的交疊、滲透與肌理的堆疊，使自然形態逐漸走向抽象，描繪生命的生長節律與內在情感的流動。\n從雕塑的繞行到繪畫的近觀，兩位藝術家以各自的媒材語彙，開展色彩與形式的多重可能。《無界繁生》邀請觀者在光影、色域與材質的交織之間，感受形態的流動與變化，體會生命不斷生成的豐富樣貌。", "end": "2027-02-20", "id": "ex-culture-6b2359e6647a7a6fb5be854f", "source": "ex-culture", "start": "2027-01-09", "tab": "expo", "title": "無界繁生 王婕林＆賴冠仲聯展", "url": "https://www.facebook.com/share/1EH5bm2beH/", "venue": "展覽日期"},
     {"address": "臺北市信義區光復南路133號", "city": "臺北市", "desc": "「Pikmin Bloom Journey」是一項付費活動，玩家可以和皮克敏一起散步、完成任務、遇見特殊的飾品皮克敏，並獲得限定 Mii 服裝、明信片等獎勵。\n此活動是 Pikmin Bloom 在臺北舉辦的實體活動。購票時可以選擇 2027 年 1 月 30 日（六）或 1 月 31 日（日）其中一天參加，並僅能於所選日期前往特殊地點。造訪特殊地點，即可獲得以當地特色為主題的金色花苗、白色蝴蝶蘭精華，以及活動限定設計的明信片。\n和急性子的白色皮克敏一起展開一趟臺北特別旅程，讓它體驗放慢腳步、徒步探索的樂趣吧！\n活動資訊｜\n活動日期：2027 年 1 月 30 日（六）或 1 月 31 日（日）\n活動時間：9:00 - 18:00\n活動地點：\n松山文創園區：二號・三號倉庫、文創大街、椰林大道、巴洛克花園\n臺北文創：文化廣場\n台北 101 水舞廣場、中山文化公園\n票務資訊｜\n本活動僅限持有…", "end": "2027-01-31", "id": "ex-songshan-83eaa0d6-e93a-466f-a228-82ee3ea550cc", "place": "2、3 號倉庫、文創大街、椰林大道、巴洛克花園", "source": "ex-songshan", "start": "2027-01-30", "tab": "expo", "title": "Pikmin Bloom Journey 2027 in 臺北", "url": "https://www.songshanculturalpark.org/exhibition/activity/83eaa0d6-e93a-466f-a228-82ee3ea550cc", "venue": "松山文創園區", "venueId": "songshan"},
     {"address": "臺北市信義區光復南路133號", "city": "臺北市", "desc": "《流光藝境》以旅居加拿大的華裔女性藝術家 ZHEN-RU 的攝影創作為核心，攜手臺灣科技藝術團隊，將瞬息流轉的光色凝鍊為一場跨越視覺、聽覺、嗅覺等感官與心靈的沉浸式藝術旅程。展覽以「看見色、聆聽聲、嗅聞香、交流語、體驗觸、沉浸意、遊嘻雲」七個單元，開啟感官與想像交織的奇幻之境。\n色境中，流溢的色光隨身影泛起漣漪，擾動影像的色彩與律動；香境裡，幽微香氣縈繞霧靄，流轉光色在虛實之間勾勒出若隱若現的光畫；語境則讓聲波隨語意變幻，激盪出色彩與影像的共鳴。聲境中，悠揚旋律與影像相互追逐；身境裡，光的點線隨身體靠近而甦醒，讓觀者在步移景換間，成為作品的一部分。行至意境，歷次展出的流光影像匯聚於杯燈光牆，點點微光如燭火輕顫，悄然點亮心中的祝福。最後，樂境以自由嬉遊的雲光，為旅程留下輕盈的歡愉。\n在 ZHEN-RU 的影像宇宙裡，藝術不再只是凝視的對象，而是一處可以走入、感受與回望自身的心靈風景。願每位…", "end": "2027-04-18", "id": "ex-songshan-93467495-eb6f-442c-8b0a-936bba45f0c4", "place": "1 號倉庫", "source": "ex-songshan", "start": "2027-01-30", "tab": "expo", "title": "流光藝境", "url": "https://www.songshanculturalpark.org/exhibition/activity/93467495-eb6f-442c-8b0a-936bba45f0c4", "venue": "松山文創園區", "venueId": "songshan"},
-    {"address": "臺中市西屯區中科路2201號（臺中綠美圖）", "city": "臺中市", "desc": "「環境與建築」是 SANAA 長期持續思考的核心議題。建築不是作為劃分內外、創造界線的物體存在，而是試圖成為連結人的行為與周遭環境的場所。\n本展覽以「環境與建築」為主題，呈現 SANAA、妹島和世建築設計事務所與西澤立衛建築設計事務所三個事務所的設計實踐，以及與藝術家沃爾特．尼德邁爾的長年合作計劃。\n三個建築事務所之間的活動彼此影響、相互延展，在不同的建築計畫中探索環境與建築的關係，以及其具體的實踐方式。同時，從事務所成立初期至今，回顧其對環境與建築的理解，以及設計方法與實現方式的變化。透過不同時期、不同地域與不同尺度的建築作品，展覽呈現建築如何與環境建立關係，並邀請觀者重新思考建築、人的行為與所處環境之間的連結。\n同時，本次也將展出與SANAA合作逾25年的義大利藝術家沃爾特．尼德邁爾作品，透過主題「越界的空間：對話」，將Bildraum S(SANAA建築)與Alpine Lands…", "end": "2027-05-09", "id": "ex-tcam-kazuyo-sejima-ryue-nishizawa-sanaa-architecture-environment", "place": "展覽室A、B、C 及 臺中市立圖書館 世界講堂", "source": "ex-tcam", "start": "2027-01-30", "tab": "art", "title": "妹島和世＋西沢立衛／SANAA展「環境與建築」(合作藝術家：沃爾特．尼德邁爾)", "url": "https://www.tcam.museum/zh/exhibition/kazuyo-sejima-ryue-nishizawa-sanaa-architecture-environment", "venue": "臺中市立美術館", "venueId": "tcam"},
-    {"address": "臺北市信義區光復南路133號", "city": "臺北市", "end": "2027-05-02", "id": "ex-culture-6acbc40226b324165c32e5da", "kid": true, "kidWhy": "兒童向主題「寶可夢」", "place": "5號倉庫", "source": "ex-culture", "start": "2027-02-08", "tab": "expo", "title": "寶可夢 × 工藝展：美與匠心的綺趣相遇", "url": "https://www.opentix.life/program/2105226400121249793", "venue": "松山文創園區", "venueId": "songshan"}
+    {"address": "臺中市西屯區中科路2201號（臺中綠美圖）", "city": "臺中市", "desc": "「環境與建築」是 SANAA 長期持續思考的核心議題。建築不是作為劃分內外、創造界線的物體存在，而是試圖成為連結人的行為與周遭環境的場所。\n本展覽以「環境與建築」為主題，呈現 SANAA、妹島和世建築設計事務所與西澤立衛建築設計事務所三個事務所的設計實踐，以及與藝術家沃爾特．尼德邁爾的長年合作計劃。\n三個建築事務所之間的活動彼此影響、相互延展，在不同的建築計畫中探索環境與建築的關係，以及其具體的實踐方式。同時，從事務所成立初期至今，回顧其對環境與建築的理解，以及設計方法與實現方式的變化。透過不同時期、不同地域與不同尺度的建築作品，展覽呈現建築如何與環境建立關係，並邀請觀者重新思考建築、人的行為與所處環境之間的連結。\n同時，本次也將展出與SANAA合作逾25年的義大利藝術家沃爾特．尼德邁爾作品，透過主題「越界的空間：對話」，將Bildraum S(SANAA建築)與Alpine Lands…", "end": "2027-05-09", "id": "ex-tcam-kazuyo-sejima-ryue-nishizawa-sanaa-architecture-environment", "place": "展覽室A、B、C 及 臺中市立圖書館 世界講堂", "source": "ex-tcam", "start": "2027-01-30", "tab": "art", "title": "妹島和世＋西沢立衛／SANAA展「環境與建築」(合作藝術家：沃爾特．尼德邁爾)", "url": "https://www.tcam.museum/zh/exhibition/kazuyo-sejima-ryue-nishizawa-sanaa-architecture-environment", "venue": "臺中市立美術館", "venueId": "tcam"}
   ]
 }
