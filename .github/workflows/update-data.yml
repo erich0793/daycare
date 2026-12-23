@@ -30,6 +30,10 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          # 一次只執行一個更新，其他的排隊（見 concurrency）。輪到時要取出分支最新的版本，不是觸發當下的版本：
+          # 前一個更新已寫入新資料，用舊版本會在「提交資料」時衝突
+          ref: ${{ github.ref }}
 
       - name: 單元測試
         run: python3 -m unittest discover -s tests -t .
