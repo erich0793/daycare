@@ -207,6 +207,15 @@ class SiteTest(unittest.TestCase):
         self.assertIn(f'<p id="x-lead" class="x-lead">{lead}</p>', INDEX,
                       "index.html 預先放好的展覽說明要和 app.js 的 XTAB.expo.lead 相同")
 
+    def test_filter_labels_match_options(self):
+        """「已隱藏圖書館活動」「也列出已截止／取消的場次」等標籤用的名稱，要和篩選條件裡的勾選項目相同，
+        使用者看到標籤才找得到對應的選項"""
+        for name, const in (("g", "GROUP_NAMES"), ("k", "KIND_NAMES")):
+            names = dict(re.findall(r"(\w+): '([^']+)'", re.search(rf"const {const} = \{{(.*?)\}};", APP).group(1)))
+            boxes = dict(re.findall(rf'<input type="checkbox" name="{name}" value="(\w+)"> ([^<]+)</label>', INDEX))
+            self.assertTrue(names)
+            self.assertEqual(names, boxes)
+
     def test_baby_facility_labels_match_scraper(self):
         """場館卡片的嬰幼兒設施：app.js 的 FAC 要和 scraper/facilities.py 的 KINDS 一致（種類、順序、名稱）；
         篩選按鈕放在「哪天開放」下方，按下後的摘要用 aria-live 讀出"""

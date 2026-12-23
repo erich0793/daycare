@@ -302,7 +302,7 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .vd { font-size: 15px; font-weight: 700; }
 .vn { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 15px; }
 .vn b { font-size: 20px; color: var(--hot); }
-/* 「N 個免費入館時段可預約」：看起來像連結的按鈕，點了列出這館的入館時段 */
+/* 「N 個免費自由玩時段可預約」：看起來像連結的按鈕，點了列出這館的入館時段 */
 .vn .vlink { display: inline-flex; align-items: baseline; gap: 2px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--sky); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .vc dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 14px; line-height: 1.55; }
 .vc dt { color: var(--muted); white-space: nowrap; }

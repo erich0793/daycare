@@ -1,6 +1,6 @@
 /* 親子活動追蹤：讀取 data/venues.json 與 data/events.json（親子館、自費場館、公共圖書館的活動），
    依地點、日期、狀態、年齡篩選並排程顯示。第一個畫面用不到的資料晚一點才讀：
-   新北親子館的免費入館時段（data/spaces.json）在勾選「新北免費入館時段」時才讀取（孩子未滿 3 歲時預設勾選）；
+   新北親子館的免費入館時段（data/spaces.json，網頁上稱「新北親子館免費自由玩時段」）在勾選時才讀取（孩子未滿 3 歲時預設勾選）；
    「展覽」「美術館」分頁的 data/exhibitions.json 在活動排程畫好後才讀取（直接開啟展覽分頁時一開始就讀取）。 */
 {
 
@@ -57,14 +57,14 @@
   /* 「類型」篩選的全部選項；新增類型時，舊的篩選設定會自動勾選預設開啟的新類型（見 loadState） */
   const KINDS = ['activity', 'course', 'show', 'library', 'adult', 'space'];
   const OLD_KINDS = ['activity', 'course', 'show', 'adult', 'space'];
-  /* spaceSet：使用者自己勾選或取消過「新北免費入館時段」；沒有的話依孩子年齡決定（見 autoSpace） */
+  /* spaceSet：使用者自己勾選或取消過「新北親子館免費自由玩時段」；沒有的話依孩子年齡決定（見 autoSpace） */
   const DEFAULTS = { view: 'events', loc: 'all', range: '30', groups: ['avail', 'upcoming', 'full'], kinds: ['activity', 'course', 'show', 'library', 'adult'], kindsKnown: KINDS, spaceSet: false, birth: '', q: '', free: false, day: '', venue: '', xcity: '', xall: false, xq: '', xvenue: '', fav: false };
   /* 孩子未滿這個月齡時，預設顯示新北親子館的免費入館時段（自由玩） */
   const BABY_MONTHS = 36;
   /* 篩選條件的名稱（「已套用 N 項」與列表上方可清除的條件按鈕用） */
   const RANGE_NAMES = { 7: '7 天內', 14: '14 天內', 30: '30 天內', all: '全部日期' };
   const GROUP_NAMES = { avail: '可報名／參加', upcoming: '尚未開放', full: '額滿', ended: '已截止／取消' };
-  const KIND_NAMES = { activity: '親子館活動', course: '信誼課程', show: '親子展演', library: '圖書館活動', adult: '親職講座', space: '新北免費入館時段' };
+  const KIND_NAMES = { activity: '親子館活動', course: '信誼課程', show: '親子展演', library: '圖書館活動', adult: '親職講座', space: '新北親子館免費自由玩時段' };
   const VIEWS = [{ id: 'events', name: '親子館與圖書館' }, { id: 'paid', name: '自費場館' }, { id: 'expo', name: '展覽' }, { id: 'art', name: '美術館' }];
   /* 活動排程版面的兩個分頁：免費的公共親子館、圖書館、玩具銀行、育兒友善園等放「親子館與圖書館」；
      信誼等自費場館的活動，以及沒有場館資料的售票親子展演（標明免費的除外）放「自費場館」 */
@@ -249,7 +249,7 @@
     for (const id of [...FAV.keys()]) if (!eventById(id)) { FAV.delete(id); gone = true; }
     if (gone) saveFavs();
   }
-  /* 勾選「新北入館時段」時才讀取；讀到後重新顯示 */
+  /* 勾選「新北親子館免費自由玩時段」時才讀取；讀到後重新顯示 */
   function ensureSpaces() {
     if (D.spaces !== 'none') return;
     D.spaces = 'loading';
@@ -398,7 +398,7 @@
     END = S.range === 'all' ? '9999-12-31' : addDays(NOW.date, Number(S.range) - 1);
     Q = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     XQ = S.xq.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    // 有收藏的活動不在目前的資料裡時（例如收藏了新北免費入館時段、之後取消勾選），也讀取入館時段
+    // 有收藏的活動不在目前的資料裡時（例如收藏了新北親子館的自由玩時段、之後取消勾選），也讀取入館時段
     if (S.kinds.includes('space') || (D.spaces === 'none' && [...FAV.keys()].some(id => !eventById(id)))) ensureSpaces();
     regroup();
     current = D.events.filter(x => matches(x));
@@ -583,16 +583,17 @@
     const list = appliedFilters();
     $('#fsum').textContent = list.length ? `已套用 ${list.length} 項：${list.map(f => f.short || f.text).join('、')}` : '未套用';
   }
-  /* 預設勾選的類型：孩子未滿 3 歲時也列出新北免費入館時段（見 autoSpace） */
+  /* 預設勾選的類型：孩子未滿 3 歲時也列出新北親子館的免費自由玩時段（見 autoSpace） */
   function defaultKinds() {
     const baby = !!S.birth && ageMonths(S.birth, NOW.date) < BABY_MONTHS;
     return DEFAULTS.kinds.concat(baby ? ['space'] : []);
   }
-  /* 勾選和預設不同的地方，例如「不含額滿」「加上新北免費入館時段」 */
-  function diffText(sel, def, names, here) {
+  /* 勾選和預設不同的地方，例如「已隱藏額滿的場次」「也列出新北親子館免費自由玩時段」；
+     名稱和篩選條件裡的勾選項目相同，才找得到對應的選項 */
+  function diffText(sel, def, names, here, tail = '') {
     const drop = here.filter(k => !sel.includes(k) && def.includes(k)).map(k => names[k]);
     const add = here.filter(k => sel.includes(k) && !def.includes(k)).map(k => names[k]);
-    return [drop.length ? `不含${drop.join('、')}` : '', add.length ? `加上${add.join('、')}` : ''].filter(Boolean).join('，');
+    return [drop.length ? `已隱藏${drop.join('、')}${tail}` : '', add.length ? `也列出${add.join('、')}${tail}` : ''].filter(Boolean).join('，');
   }
   /* 和預設不同的篩選條件（日期、場館、生日、關鍵字、只看免費、期間、狀態、類型）；
      篩選條件標題的「已套用 N 項」與列表上方可一鍵清除的條件按鈕共用 */
@@ -611,10 +612,10 @@
     const q = S.q.trim();
     if (q) out.push({ key: 'q', text: `關鍵字「${q}」` });
     if (S.free) out.push({ key: 'free', text: '只看免費' });
-    const g = diffText(S.groups, DEFAULTS.groups, GROUP_NAMES, Object.keys(GROUP_NAMES));
-    if (g) out.push({ key: 'groups', text: `狀態：${g}` });
+    const g = diffText(S.groups, DEFAULTS.groups, GROUP_NAMES, Object.keys(GROUP_NAMES), '的場次');
+    if (g) out.push({ key: 'groups', text: g });
     const k = diffText(S.kinds, defaultKinds(), KIND_NAMES, KINDS.filter(x => kindsHere.has(x)));
-    if (k) out.push({ key: 'kinds', text: `類型：${k}` });
+    if (k) out.push({ key: 'kinds', text: k });
     return out;
   }
 
@@ -722,7 +723,7 @@
     if (c.full) parts.push(`額滿 ${num(c.full)}`);
     if (c.ended) parts.push(`已截止 ${num(c.ended)}`);
     const wait = !S.kinds.includes('space') || paidView() || D.spaces === 'ok' ? ''
-      : D.spaces === 'error' ? '（新北免費入館時段暫時無法載入）' : '（新北免費入館時段讀取中…）';
+      : D.spaces === 'error' ? '（新北親子館免費自由玩時段暫時無法載入）' : '（新北親子館免費自由玩時段讀取中…）';
     $('#summary').textContent = parts.join('，') + wait;
   }
 
@@ -1541,8 +1542,8 @@
       : v.type === 'paid' && !evs.length
       ? '<span>現場或線上購票，無固定場次</span>'
       : `<span><b>${num(evs.length)}</b> 場活動</span><span><b>${num(open)}</b> 場${lib ? '可報名／參加' : '可報名'}</span>` +
-        // 點了列出這館的免費入館時段（回到活動排程、只看這館，並勾選「新北免費入館時段」）
-        `${slots ? `<button type="button" class="vlink" data-venue="${esc(v.id)}" data-space="1"><b>${num(slots)}</b> 個免費入館時段可預約（7 天內）</button>` : ''}`;
+        // 點了列出這館的免費自由玩時段（回到活動排程、只看這館，並勾選「新北親子館免費自由玩時段」）
+        `${slots ? `<button type="button" class="vlink" data-venue="${esc(v.id)}" data-space="1"><b>${num(slots)}</b> 個免費自由玩時段可預約（7 天內）</button>` : ''}`;
     const badge = no ? `<span class="vno c-${vcat(v)}" aria-label="地圖編號 ${no}">${no}</span>` : '';
     return `<article class="vc" id="vc-${esc(v.id)}"><header><h3>${badge}${esc(v.name)}</h3><span class="tag${v.type === 'paid' ? ' paid' : lib ? ' lib' : ''}">${esc(type)}</span></header>` +
       `${openLine(v)}${tabs ? `<p class="vd">鄰近 ${esc(tabs)}</p>` : ''}<p class="vn">${counts}</p>${facBlock(v)}` +
@@ -1862,7 +1863,7 @@
       if (!b) return;
       S.venue = b.dataset.venue;
       S.day = '';
-      // 「N 個免費入館時段可預約」：一起列出入館時段
+      // 「N 個免費自由玩時段可預約」：一起列出入館時段
       if (b.dataset.space && !S.kinds.includes('space')) { S.kinds = S.kinds.concat('space'); S.spaceSet = true; syncControls(); }
       showList();
       changed();
