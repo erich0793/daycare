@@ -210,6 +210,7 @@ html { scroll-padding-top: calc(var(--subs-h) + 12px); }
 .ev, .vc, .xc { content-visibility: auto; }
 .ev { contain-intrinsic-size: auto 150px; }
 .vc { contain-intrinsic-size: auto 420px; }
+.venues.full .vc { content-visibility: visible; }  /* 點地圖上的編號後：需要知道前面每張卡片的高度才捲得準 */
 .xc { contain-intrinsic-size: auto 260px; }
 .tm { display: grid; align-content: start; }
 .tm b { font-size: 24px; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -374,18 +375,29 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .ost.s-open { background: var(--leaf); color: var(--on-hot); }
 .ost.s-closed { background: var(--grey-bg); color: var(--muted); }
 .ost.s-unknown { border: 1.5px dashed var(--grey); color: var(--ink); }
-/* 周邊場館地圖：場館（依種類上色、附編號）與捷運車站；路線用淡淡的路線色 */
+/* 周邊場館地圖：場館（依種類上色、附編號）與捷運車站、火車站；路線用淡淡的路線色，鐵路是灰底加白色虛線 */
 #vmap:empty { display: none; }
 .vmap { margin: 4px 0 16px; background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; }
-.vmap svg { display: block; width: 100%; height: auto; font-family: var(--text); }
+.vmap > svg { display: block; width: 100%; height: auto; font-family: var(--text); }
 .vmap .ln path { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: .6; }
-.vmap .st circle { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.vmap .ln .ra { stroke: var(--grey); stroke-width: 5; stroke-linecap: butt; opacity: 1; }
+.vmap .ln .rb { stroke: var(--card); stroke-width: 2.5; stroke-linecap: butt; stroke-dasharray: 6 6; opacity: 1; }
+.vmap .st :is(circle, rect) { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
 .vmap .st .x { stroke-width: 2.2; }
 .vmap .stl text { fill: var(--muted); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 .vmap .vl text { fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 3.5px; stroke-linejoin: round; }
-.vmap .stl text { font-size: 11px; }
+.vmap :is(.stl, .sn) text, .vmap .rt { font-size: 11px; }
 .vmap .vl text { font-size: 12px; }
-@media (min-width: 600px) { .vmap .stl text { font-size: 12px; } .vmap .vl text { font-size: 13px; } }
+/* 較寬的地圖字大一點（app.js 依地圖寬度加上 wd，排版時用同樣的字級計算，文字才不會重疊） */
+.vmap.wd :is(.stl, .sn) text, .vmap.wd .rt { font-size: 12px; }
+.vmap.wd .vl text { font-size: 13px; }
+/* 火車沿線：離捷運站較遠的館，標在地圖左側由北到南的車站旁；整列都可以點 */
+.vmap .rg { fill: var(--chip); }
+.vmap .rt { fill: var(--ink); font-weight: 700; }
+.vmap .sn text { fill: var(--muted); text-anchor: end; }
+.vmap .rs .vl text { stroke: none; }
+.vmap .tie { fill: none; stroke: var(--grey); stroke-width: 1.5; }
+.vmap .hit { fill: transparent; }
 /* 場館種類的顏色：公共親子館、其他公共場館、圖書館、自費場館；展覽分頁的展館（c-x）與公共親子館同色 */
 .c-pub, .c-x { --c: var(--hot); }
 .c-other { --c: var(--leaf); }
@@ -412,6 +424,7 @@ details dd { margin: 0; overflow-wrap: anywhere; }
 .vlegend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink); font-weight: 700; }
 .vlegend i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; }
 .vlegend .stn { width: 9px; height: 9px; border: 1.5px solid var(--ink); background: var(--card); }
+.vlegend .rw { border-radius: 2px; }
 /* 卡片上的地圖編號 */
 .vno { display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-right: 8px; padding: 0 6px; border-radius: 999px; color: var(--on-hot); font-size: 14px; font-weight: 700; vertical-align: 2px; font-variant-numeric: tabular-nums; }
 .vc.flash { animation: vflash 1.8s ease-out; }

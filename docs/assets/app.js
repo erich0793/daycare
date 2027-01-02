@@ -1332,15 +1332,21 @@
   }
 
   /* ---------- 周邊場館地圖 ----------
-     只畫場館與捷運車站（路線用淡淡的路線色），不載入第三方地圖圖磚；範圍依畫出的場館位置自動決定，
-     不使用任何地點的中心，也不標示距離。捷運資料 assets/mrt.json 由 tools/build_mrt.py 產生，第一次打開場館資訊時才讀 */
-  let mrt = null;
+     只畫場館、捷運車站與火車站（路線用淡淡的顏色），不載入第三方地圖圖磚；範圍依畫出的場館位置自動決定，
+     不使用任何地點的中心，也不標示距離。捷運資料 assets/mrt.json 由 tools/build_mrt.py 產生、火車站資料 assets/rail.json
+     由 tools/build_rail.py 產生，第一次打開場館資訊時才讀。
+     附近有捷運站的館畫在捷運圖上，其他的館（桃園、臺中、臺南等）標在左側的「火車沿線」；
+     全部的館都不在捷運站附近、又都在同一帶時（例如臺中市區、只選桃園市），改畫以火車站為底的圖 */
+  let maps = null;      // { mrt, rail }，讀不到的那一份是 null
   let mapNote = false;  // 「地圖說明」是否展開（重畫地圖後維持原樣，不記住）
-  function ensureMrt() {
-    if (mrt) return;
-    mrt = { loading: true };
-    lazy('assets/mrt.json').then(doc => { mrt = doc && doc.stations && doc.lines ? doc : { error: true }; }, () => { mrt = { error: true }; })
-      .then(() => { if (S.sub === 'venues' && document.documentElement.classList.contains('ready')) renderVenues(); });
+  function ensureMaps() {
+    if (maps) return;
+    maps = { loading: true };
+    const get = (url, part) => lazy(url).then(doc => (doc && doc.stations && doc[part] ? doc : null), () => null);
+    Promise.all([get('assets/mrt.json', 'lines'), get('assets/rail.json', 'line')]).then(([mrt, rail]) => {
+      maps = { mrt, rail };
+      if (S.sub === 'venues' && document.documentElement.classList.contains('ready')) renderVenues();
+    });
   }
   /* 場館種類：決定地圖標記與卡片編號的顏色（展覽分頁的展館為 x） */
   const vcat = v => (v.tab ? 'x' : v.type === 'paid' ? 'paid' : v.type === 'library' ? 'lib' : v.kindLabel ? 'other' : 'pub');
@@ -1367,64 +1373,97 @@
     seenView = { w, h: seenView.w === w ? Math.min(seenView.h, h) : h };
     return seenView.h;
   }
-  /* 畫地圖；沒有畫（沒有位置資料、附近沒有捷運站、捷運資料還沒讀到）時回傳 false。
-     o.skip：不畫（全部地點、沒有捷運資料的縣市）；o.nearOnly：只畫離捷運站不遠的館（展覽分頁的展館分散各地）；
-     o.label：地圖的名稱；o.cats：圖例的場館種類（省略時依場館類型）；o.offWhy：沒畫在圖上的原因 */
-  function renderVenueMap(list, o) {
-    const box = $('#vmap');
-    const numbered = list.map((v, i) => ({ v, no: i + 1 }));
-    const cand = o.skip ? [] : numbered.filter(p => hasPos(p.v));
-    if (cand.length && !mrt) ensureMrt();
-    if (!cand.length || !mrt || mrt.loading || mrt.error) { box.innerHTML = ''; return false; }
-    // 每館最近的捷運站
-    const near = new Map(cand.map(p => {
-      let best = null, bd = Infinity;
-      for (const xy of Object.values(mrt.stations)) {
-        const d = Math.hypot((xy[0] - p.v.lng) * Math.cos(p.v.lat * Math.PI / 180), xy[1] - p.v.lat);
-        if (d < bd) { bd = d; best = xy; }
-      }
-      return [p, { xy: best, d: bd }];
-    }));
-    const pts = o.nearOnly ? cand.filter(p => near.get(p).d < 0.027) : cand;  // 約 3 公里內有捷運站
-    if (!pts.length) { box.innerHTML = ''; return false; }
-    // 量這一欄實際的寬度：容器空著時是隱藏的（#vmap:empty），先放個空元素讓它顯示；手機版外層是 display: contents，不能量外層
-    box.innerHTML = '<i></i>';
-    const W = Math.max(280, Math.round(box.clientWidth || 340));
-    const narrow = W < 560;
-    // 範圍：畫出的場館，加上每館最近的捷運站（2 公里內），看得出各館靠近哪一站；至少約 1.3 公里見方
-    const frame = pts.map(({ v }) => [v.lng, v.lat]);
-    for (const p of pts) { const n = near.get(p); if (n.d < 0.018) frame.push(n.xy); }
-    let w = Infinity, e = -Infinity, s = Infinity, n = -Infinity;
-    for (const [lng, lat] of frame) { w = Math.min(w, lng); e = Math.max(e, lng); s = Math.min(s, lat); n = Math.max(n, lat); }
-    const kx = Math.cos(((s + n) / 2) * Math.PI / 180);
-    const sx = Math.max((e - w) * kx, 0.012), sy = Math.max(n - s, 0.012);
-    const cx = (w + e) / 2, cy = (s + n) / 2;
-    // 高度依範圍的長寬比決定，但不超過畫面高度的 55%：捲到切換列下方時，按鈕和整張地圖同時看得到；
-    // 手機再縮到打開頁面、還沒往下捲時就看得到整張地圖（選了日期後多出的時段那一列不計，地圖才不會跟著變大變小）
-    const vh = viewHeight();
-    const extra = [$('#ob-half'), $('#fac-sum')].reduce((h, el) => h + (el.offsetHeight ? el.offsetHeight + 8 : 0), 0);
-    const room = phone.matches ? vh - (box.getBoundingClientRect().top + window.scrollY - extra) - 12 : Infinity;
-    const H = Math.max(Math.min(Math.round(W * Math.min(Math.max(sy / sx, 0.62), 1.1)), narrow ? 440 : 480, Math.round(vh * 0.55), Math.round(room)), narrow ? 280 : 260);
-    const PX = narrow ? 44 : 72, PY = 30;
-    const k = Math.min((W - 2 * PX) / sx, (H - 2 * PY) / sy);
-    const X = lng => W / 2 + (lng - cx) * kx * k;
-    const Y = lat => H / 2 - (lat - cy) * k;
-    const r1 = x => Math.round(x * 10) / 10;
+  const r1 = x => Math.round(x * 10) / 10;
+  /* 兩點（經度, 緯度）的遠近，以緯度 1 度為單位（約 111 公里）；只用來找最近的車站與排版，不顯示出來 */
+  const apart = (a, b) => Math.hypot((a[0] - b[0]) * Math.cos(a[1] * Math.PI / 180), a[1] - b[1]);
+  function nearest(v, stations, names = Object.keys(stations)) {
+    let best = null;
+    for (const name of names) {
+      const d = apart([v.lng, v.lat], stations[name]);
+      if (!best || d < best.d) best = { name, xy: stations[name], d };
+    }
+    return best;
+  }
+  /* 一個編號（可以點、可以用鍵盤操作）；hit 為加大的點選範圍 */
+  const markSvg = (m, R, hit = '') => `<g class="mk c-${vcat(m.v)}${m.st ? ` s-${m.st.s}` : ''}" data-vid="${esc(m.v.id)}" tabindex="0" role="button" ` +
+    `aria-label="${esc(`${m.no} ${m.v.name}${m.st ? `，${openText(m.st)}` : ''}：看這館的資料`)}">${hit}` +
+    `<circle cx="${r1(m.x)}" cy="${r1(m.y)}" r="${R}"/><text x="${r1(m.x)}" y="${r1(m.y + R * 0.38)}">${m.no}</text></g>`;
+  const railPath = d => `<path class="ra" d="${d}"/><path class="rb" d="${d}"/>`;  // 鐵路：灰底加白色虛線
+  const railStop = (x, y) => `<rect x="${r1(x - 3.5)}" y="${r1(y - 3.5)}" width="7" height="7" rx="1"/>`;
+
+  /* 火車沿線（示意）：離捷運站較遠的館標在最近的主要車站旁，車站由北到南排列，間距只大致反映遠近。
+     HUBS 依沿線的順序；數字是沒有館的車站加入的順位（高度夠時由大到小加入，看得出大概在哪裡），0 表示有館才列 */
+  const HUBS = { 基隆: 0, 汐止: 0, 臺北: 9, 板橋: 5, 樹林: 0, 鶯歌: 0, 桃園: 4, 高鐵桃園: 0, 中壢: 0, 新竹: 6, 苗栗: 0, 臺中: 7, 彰化: 0, 嘉義: 3, 臺南: 8 };
+  const hubs = rail => Object.keys(HUBS).filter(n => rail.stations[n]);
+  const STRIP = { R: 13, row: 28, line: 17, top: 25, bottom: 6, pad: 6 };
+  function planStrip(pts, rail, narrow, font) {
+    const names = hubs(rail);
+    const at = Object.fromEntries(names.map(n => [n, []]));
+    for (const p of pts) at[nearest(p.v, rail.stations, names).name].push(p);
+    const need = names.filter(n => at[n].length || n === '臺北');
+    const span = names.slice(names.indexOf(need[0]), names.indexOf(need[need.length - 1]) + 1);
+    const size = narrow ? 12 : 13;
+    // 較寬的畫面寫完整的館名；手機用簡稱，超過 4 個字時分成兩行（朱銘／美術館）
+    const label = v => { const s = narrow ? shortName(v) : v.name; return narrow && s.length > 4 ? [s.slice(0, -3), s.slice(-3)] : [s]; };
+    const wide = Math.max(...pts.flatMap(p => label(p.v)).map(t => textWidth(t, `700 ${size}px ${font}`)));
+    const stop = Math.ceil(textWidth('臺北', `400 ${size - 1}px ${font}`));
+    const x = STRIP.pad + stop + 9;  // 鐵路的位置：左邊是站名，右邊是編號與館名
+    const high = n => Math.max(at[n].length * STRIP.row, STRIP.line);
+    return { rail, at, need, span, size, label, x, high, w: Math.ceil(x + 9 + STRIP.R * 2 + 4 + wide + STRIP.pad),
+      min: STRIP.top + need.reduce((h, n) => h + high(n), 0) + STRIP.bottom };
+  }
+  function stripSvg(plan, W, H) {
+    const { rail, at, size, label, x, high } = plan, { R, row, line, top, pad } = STRIP;
+    let spare = H - plan.min;
+    const show = new Set(plan.need);
+    for (const n of plan.span.filter(k => !show.has(k) && HUBS[k]).sort((a, b) => HUBS[b] - HUBS[a])) if (spare >= line + 2) { show.add(n); spare -= line; }
+    const stops = plan.span.filter(n => show.has(n));
+    const gaps = stops.slice(1).map((n, i) => Math.sqrt(apart(rail.stations[stops[i]], rail.stations[n])));
+    const sum = gaps.reduce((a, b) => a + b, 0) || 1;
+    const mx = x + 9 + R, tx = mx + R + 4;
+    let y = top, names = '', dots = '', ties = '', labels = '', marks = '', y0 = 0, y1 = 0;
+    stops.forEach((n, i) => {
+      if (i) y += spare * gaps[i - 1] / sum;
+      const c = y + high(n) / 2, ps = at[n];
+      y += high(n);
+      if (!i) y0 = c;
+      y1 = c;
+      dots += railStop(x, c);
+      const parts = n.length > 3 ? [n.slice(0, -2), n.slice(-2)] : [n];
+      names += parts.map((t, k) => `<text x="${r1(x - 7)}" y="${r1(c + size * 0.33 + (k - (parts.length - 1) / 2) * size)}">${esc(t)}</text>`).join('');
+      const ys = ps.map((_, k) => c + (k - (ps.length - 1) / 2) * row);
+      if (ys.length > 1) ties += `M${r1(x + 6)} ${r1(ys[0])}V${r1(ys[ys.length - 1])}`;
+      ps.forEach((p, k) => {
+        const m = { ...p, x: mx, y: ys[k] }, ls = label(p.v);
+        ties += `M${r1(ys.length > 1 ? x + 6 : x + 4)} ${r1(m.y)}H${r1(mx - R)}`;
+        labels += ls.map((t, j) => `<text x="${r1(tx)}" y="${r1(m.y + size * 0.36 + (j - (ls.length - 1) / 2) * size * 1.1)}"${m.st ? ` class="s-${m.st.s}"` : ''}>${esc(t)}</text>`).join('');
+        marks += markSvg(m, R, `<rect class="hit" x="${r1(x + 6)}" y="${r1(m.y - row / 2)}" width="${r1(W - x - 6)}" height="${row}"/>`);
+      });
+    });
+    return `<g class="rs" role="group" aria-label="火車沿線示意圖，由北到南"><rect class="rg" width="${W}" height="${H}"/>` +
+      `<g aria-hidden="true"><text class="rt" x="${pad}" y="16">火車沿線</text><path class="tie" d="${ties}"/><g class="ln">${railPath(`M${x} ${r1(y0)}V${r1(y1)}`)}</g>` +
+      `<g class="st">${dots}</g><g class="sn">${names}</g><g class="vl">${labels}</g></g><g class="vm">${marks}</g></g>`;
+  }
+
+  /* 依實際位置畫的圖：net 為底圖的車站與路線（捷運或火車），frame 為要畫進去的範圍 */
+  function geoSvg(pts, net, f, W, H, narrow, font) {
+    const PX = W < 300 ? 34 : narrow ? 44 : 72, PY = 30;
+    const k = Math.min((W - 2 * PX) / f.sx, (H - 2 * PY) / f.sy);
+    const X = lng => W / 2 + (lng - f.cx) * f.kx * k;
+    const Y = lat => H / 2 - (lat - f.cy) * k;
     const inView = (x, y, m = 0) => x >= -m && x <= W + m && y >= -m && y <= H + m;
-    // 捷運：範圍內的車站（轉乘站畫大一點）與經過的路線
+    // 範圍內的車站（轉乘站畫大一點）與經過的路線
     const lineCount = {};
-    for (const l of mrt.lines) for (const name of new Set(l.paths.flat())) lineCount[name] = (lineCount[name] || 0) + 1;
-    const stations = Object.entries(mrt.stations).map(([name, [lng, lat]]) => ({ name, x: X(lng), y: Y(lat), big: (lineCount[name] || 0) > 1 }))
+    for (const l of net.lines) for (const name of new Set(l.paths.flat())) lineCount[name] = (lineCount[name] || 0) + 1;
+    const stations = Object.entries(net.stations).map(([name, [lng, lat]]) => ({ name, x: X(lng), y: Y(lat), big: (lineCount[name] || 0) > 1 }))
       .filter(st => inView(st.x, st.y, 8));
-    if (!stations.length) { box.innerHTML = ''; return false; }  // 附近沒有捷運資料（例如臺中市區）時不畫
-    const paths = mrt.lines.map(l => l.paths.map(p => {
-      const xy = p.map(name => mrt.stations[name]).filter(Boolean).map(([lng, lat]) => `${r1(X(lng))} ${r1(Y(lat))}`);
-      return xy.length > 1 ? `<path d="M${xy.join('L')}" stroke="${esc(l.color)}"/>` : '';
+    const paths = net.lines.map(l => l.paths.map(p => {
+      const xy = p.map(name => net.stations[name]).filter(Boolean).map(([lng, lat]) => `${r1(X(lng))} ${r1(Y(lat))}`);
+      const d = `M${xy.join('L')}`;
+      return xy.length < 2 ? '' : net.rail ? railPath(d) : `<path d="${d}" stroke="${esc(l.color)}"/>`;
     }).join('')).join('');
-    // 場館標記：太近時稍微錯開，編號才看得清楚；在「哪天開放」選了日期時標上開放狀態（s-open、s-closed、s-unknown）
-    // 編號圓點直徑 26–28 px（手指點得到）；和其他圓點重疊時，在原位置周圍由近而遠找不重疊的位置
+    // 場館標記：編號圓點直徑 26–28 px（手指點得到）；和其他圓點重疊時，在原位置周圍由近而遠找不重疊的位置
     const R = narrow ? 13 : 14;
-    const day = openDay;
     const marks = [];
     const free = (x, y) => x >= R + 2 && x <= W - R - 2 && y >= R + 2 && y <= H - R - 2 && !marks.some(m => Math.hypot(m.x - x, m.y - y) < R * 2 + 2);
     for (const p of pts) {
@@ -1434,45 +1473,98 @@
         const a = t * 2.4, d = R * (0.8 + t * 0.22);
         x = x0 + Math.cos(a) * d; y = y0 + Math.sin(a) * d;
       }
-      marks.push({ ...p, x, y, st: day ? openState(p.v, day) : null });
+      marks.push({ ...p, x, y });
     }
-    // 文字標籤：依序試右、左、下、上與四個斜角，和其他標記、標籤重疊或超出邊界就換位置，都放不下就不標
-    const boxes = marks.map(m => ({ x0: m.x - R, y0: m.y - R, x1: m.x + R, y1: m.y + R }))
-      .concat(stations.map(st => ({ x0: st.x - 4, y0: st.y - 4, x1: st.x + 4, y1: st.y + 4 })));
-    const hit = b => b.x0 < 2 || b.y0 < 2 || b.x1 > W - 2 || b.y1 > H - 2 || boxes.some(q => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0);
-    const font = getComputedStyle(box).fontFamily;
-    const place = (text, x, y, r, size, weight, cls = '') => {
+    // 文字標籤：依序試右、左、下、上與四個斜角，和其他標記、標籤重疊或超出邊界就換位置，都放不下就不標。
+    // 館不多時（6 館以內）館名再試左右錯開的位置，還是放不下就選蓋到最少車站圓點的位置，盡量每館都有名字
+    const boxes = marks.map(m => ({ x0: m.x - R, y0: m.y - R, x1: m.x + R, y1: m.y + R }));
+    const dotBoxes = stations.map(st => ({ x0: st.x - 4, y0: st.y - 4, x1: st.x + 4, y1: st.y + 4, big: st.big }));
+    const cross = (b, q) => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0;
+    const cost = b => (b.x0 < 2 || b.y0 < 2 || b.x1 > W - 2 || b.y1 > H - 2 || boxes.some(q => cross(b, q)) ? Infinity
+      : dotBoxes.reduce((c, q) => c + (cross(b, q) ? (q.big ? 3 : 1) : 0), 0));
+    const place = (text, x, y, r, size, weight, cls = '', must = false) => {
       const tw = textWidth(text, `${weight} ${size}px ${font}`), th = size * 1.25;
       const cands = [[r + 4, -th / 2], [-r - 4 - tw, -th / 2], [-tw / 2, r + 2], [-tw / 2, -r - 2 - th],
         [r + 2, -th - r * 0.4], [r + 2, r * 0.4], [-r - 2 - tw, -th - r * 0.4], [-r - 2 - tw, r * 0.4]];
+      if (must) for (let t = 0.1; t < 0.45; t += 0.06) for (const g of [t, -t]) cands.push([(g - 0.5) * tw, r + 2], [(g - 0.5) * tw, -r - 2 - th]);
+      let best = null;
       for (const [dx, dy] of cands) {
-        const b = { x0: x + dx, y0: y + dy, x1: x + dx + tw, y1: y + dy + th };
-        if (!hit(b)) { boxes.push(b); return `<text x="${r1(b.x0)}" y="${r1(b.y0 + size * 0.92)}"${cls ? ` class="${cls}"` : ''}>${esc(text)}</text>`; }
+        const b = { x0: x + dx, y0: y + dy, x1: x + dx + tw, y1: y + dy + th }, c = cost(b);
+        if (c < (best ? best.c : must ? Infinity : 1)) best = { b, c };
+        if (!c) break;
       }
-      return '';
+      if (!best) return '';
+      boxes.push(best.b);
+      return `<text x="${r1(best.b.x0)}" y="${r1(best.b.y0 + size * 0.92)}"${cls ? ` class="${cls}"` : ''}>${esc(text)}</text>`;
     };
-    const vlabels = marks.map(m => place(shortName(m.v), m.x, m.y, R, narrow ? 12 : 13, 700, m.st ? `s-${m.st.s}` : '')).join('');
+    const vlabels = marks.map(m => place(shortName(m.v), m.x, m.y, R, narrow ? 12 : 13, 700, m.st ? `s-${m.st.s}` : '', marks.length <= 6)).join('');
     const slabels = stations.filter(st => inView(st.x, st.y)).map(st => place(st.name, st.x, st.y, 4, narrow ? 11 : 12, 400)).join('');
+    const dots = stations.map(st => (net.rail ? railStop(st.x, st.y)
+      : `<circle cx="${r1(st.x)}" cy="${r1(st.y)}" r="${st.big ? 4.5 : 3.5}"${st.big ? ' class="x"' : ''}/>`)).join('');
+    return `<g class="ln" aria-hidden="true">${paths}</g><g class="st" aria-hidden="true">${dots}</g>` +
+      `<g class="stl" aria-hidden="true">${slabels}</g><g class="vl" aria-hidden="true">${vlabels}</g><g class="vm">${marks.map(m => markSvg(m, R)).join('')}</g>`;
+  }
+
+  /* 畫地圖；沒有畫（全部地點、沒有位置資料、車站資料還沒讀到）時回傳 false。
+     o.skip：不畫；o.label：地圖的名稱；o.cats：圖例的場館種類（省略時依場館類型） */
+  function renderVenueMap(list, o) {
+    const box = $('#vmap');
+    const day = openDay;  // 在「哪天開放」選了日期時，編號標上開放狀態（s-open、s-closed、s-unknown）
+    const numbered = list.map((v, i) => ({ v, no: i + 1, st: day ? openState(v, day) : null }));
+    const cand = o.skip ? [] : numbered.filter(p => hasPos(p.v));
+    if (cand.length && !maps) ensureMaps();
+    const { mrt, rail } = maps && !maps.loading ? maps : {};
+    // 約 3 公里內有捷運站的館畫在捷運圖上，其他的標在火車沿線；都不在捷運站附近、又都在同一帶（約 40 公里內）時，以火車站為底圖
+    const near = mrt ? cand.filter(p => nearest(p.v, mrt.stations).d < 0.027) : [];
+    const far = rail ? cand.filter(p => !near.includes(p)) : [];
+    const local = !near.length && far.length > 0 && far.every(p => far.every(q => apart([p.v.lng, p.v.lat], [q.v.lng, q.v.lat]) < 0.36));
+    const geo = near.length ? near : local ? far : [];
+    const side = local ? [] : far;
+    if (!geo.length && !side.length) { box.innerHTML = ''; return false; }
+    // 量這一欄實際的寬度：容器空著時是隱藏的（#vmap:empty），先放個空元素讓它顯示；手機版外層是 display: contents，不能量外層
+    box.innerHTML = '<i></i>';
+    const W = Math.max(280, Math.round(box.clientWidth || 340));
+    const narrow = W < 560;
+    const font = getComputedStyle(box).fontFamily;
+    const plan = side.length ? planStrip(side, rail, narrow, font) : null;
+    const SW = !plan ? 0 : geo.length ? plan.w : W;
+    // 範圍：畫出的場館，加上每館最近的捷運站（2 公里內），看得出各館靠近哪一站；
+    // 以火車站為底圖時，加上最近的車站、臺鐵沿線最近的一站與最近的主要車站（12 公里內）。至少約 1.3 公里見方
+    const net = near.length ? { stations: mrt.stations, lines: mrt.lines } : rail && { rail: true, stations: rail.stations, lines: [{ paths: [rail.line] }] };
+    const stopsOf = v => (near.length ? [nearest(v, mrt.stations)] : [undefined, rail.line, hubs(rail)].map(names => nearest(v, rail.stations, names)));
+    const frame = geo.flatMap(({ v }) => [[v.lng, v.lat]].concat(stopsOf(v).filter(s => s.d < (near.length ? 0.018 : 0.11)).map(s => s.xy)));
+    const lngs = frame.map(p => p[0]), lats = frame.map(p => p[1]);
+    const [w, e, s, n] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)];
+    const kx = Math.cos(((s + n) / 2) * Math.PI / 180);
+    const f = { kx, cx: (w + e) / 2, cy: (s + n) / 2, sx: Math.max((e - w) * kx, 0.012), sy: Math.max(n - s, 0.012) };
+    // 高度依範圍的長寬比決定，但不超過畫面高度的 55%：捲到切換列下方時，按鈕和整張地圖同時看得到；
+    // 手機再縮到打開頁面、還沒往下捲時就看得到整張地圖（選了日期後多出的時段那一列不計，地圖才不會跟著變大變小）；火車沿線的編號都要放得下
+    const vh = viewHeight();
+    const extra = [$('#ob-half'), $('#fac-sum')].reduce((h, el) => h + (el.offsetHeight ? el.offsetHeight + 8 : 0), 0);
+    const room = phone.matches ? vh - (box.getBoundingClientRect().top + window.scrollY - extra) - 12 : Infinity;
+    const H = Math.max(Math.min(Math.round(W * (plan ? 0.95 : Math.min(Math.max(f.sy / f.sx, 0.62), 1.1))), narrow ? 440 : 480, Math.round(vh * 0.55), Math.round(room)), narrow ? 280 : 260, plan ? plan.min : 0);
     // 路線、車站與文字標籤只是幫視覺定位（各館的資料都在下方卡片），螢幕閱讀器只讀編號按鈕；
     // 圖裡有可操作的編號，所以外層用 group 而不是 img（img 會把裡面的按鈕當成裝飾）
-    const svg = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(o.label)}">` +
-      `<g class="ln" aria-hidden="true">${paths}</g>` +
-      `<g class="st" aria-hidden="true">${stations.map(st => `<circle cx="${r1(st.x)}" cy="${r1(st.y)}" r="${st.big ? 4.5 : 3.5}"${st.big ? ' class="x"' : ''}/>`).join('')}</g>` +
-      `<g class="stl" aria-hidden="true">${slabels}</g><g class="vl" aria-hidden="true">${vlabels}</g>` +
-      `<g class="vm">${marks.map(m => `<g class="mk c-${vcat(m.v)}${m.st ? ` s-${m.st.s}` : ''}" data-vid="${esc(m.v.id)}" tabindex="0" role="button" ` +
-        `aria-label="${esc(`${m.no} ${m.v.name}${m.st ? `，${openText(m.st)}` : ''}：看這館的資料`)}">` +
-        `<circle cx="${r1(m.x)}" cy="${r1(m.y)}" r="${R}"/><text x="${r1(m.x)}" y="${r1(m.y + R * 0.38)}">${m.no}</text></g>`).join('')}</g></svg>`;
+    const map = geo.length ? geoSvg(geo, net, f, W - SW, H, narrow, font) : '';
+    const svg = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(o.label)}">${plan ? stripSvg(plan, SW, H) : ''}` +
+      `${plan && map ? `<svg x="${SW}" width="${W - SW}" height="${H}" viewBox="0 0 ${W - SW} ${H}">${map}</svg>` : map}</svg>`;
     // 圖例與說明
+    const pts = [...geo, ...side];
     const other = [...new Set(pts.filter(p => vcat(p.v) === 'other').map(p => p.v.kindLabel))].join('、');
     const cats = (o.cats || [['pub', '公共親子館'], ['other', other], ['lib', '圖書館'], ['paid', '自費場館']]).filter(([c]) => pts.some(p => vcat(p.v) === c));
     const states = day ? `<span><i class="s-closed"></i>休館</span><span><i class="s-unknown"></i>請查官網</span>` : '';
+    const stops = `${near.length ? '<span><i class="stn"></i>捷運站</span>' : ''}${far.length ? '<span><i class="stn rw"></i>火車站</span>' : ''}`;
     const off = numbered.filter(p => !pts.includes(p));
-    box.innerHTML = `<figure class="vmap${day ? ' op' : ''}">${svg}<figcaption>` +
-      `<p class="vlegend">${cats.map(([c, t]) => `<span><i class="c-${c}"></i>${esc(t)}</span>`).join('')}<span><i class="stn"></i>捷運站</span>${states}</p>` +
+    const why = off.some(p => hasPos(p.v)) ? '離捷運站較遠' : `本站沒有這${off.length > 1 ? '些' : ''}館的位置資料`;
+    box.innerHTML = `<figure class="vmap${narrow ? '' : ' wd'}${day ? ' op' : ''}">${svg}<figcaption>` +
+      `<p class="vlegend">${cats.map(([c, t]) => `<span><i class="c-${c}"></i>${esc(t)}</span>`).join('')}${stops}${states}</p>` +
       `${day ? `<p class="lg">${esc(`${dayWord(day) === '今天' || dayWord(day) === '明天' ? `${dayWord(day)} ` : ''}${md(day)}（${wd(day)}）${HALF_NAMES[openHalf] || ''}：有顏色的編號為開放，灰色為休館，虛線為無法判斷、請查官網。`)}</p>` : ''}` +
-      `<p>點編號可看該館的資料。${off.length ? `沒有標在地圖上（${esc(o.offWhy(off.length))}）：${off.map(p => `${p.no} ${esc(shortName(p.v))}`).join('、')}。` : ''}</p>` +
-      `<details class="mnote"${mapNote ? ' open' : ''}><summary>地圖說明</summary><p>${pts.some(p => p.v.approx) ? '部分場館的位置為估計值，' : ''}實際位置以卡片上的地址為準。</p>` +
-      `<p>捷運車站：臺北捷運公司開放資料（${esc(mrt.updated || '')}），目前只有臺北捷運與環狀線。</p></details></figcaption></figure>`;
+      `<p>點編號可看該館的資料。${side.length ? `${geo.length ? '不在捷運圖上的館，標在左側' : '各館標在'}最近的火車站旁（由北到南，不按實際距離）。` : ''}` +
+      `${off.length ? `沒有標在地圖上（${esc(why)}）：${off.map(p => `${p.no} ${esc(shortName(p.v))}`).join('、')}。` : ''}</p>` +
+      `<details class="mnote"${mapNote ? ' open' : ''}><summary>地圖說明</summary><p>${pts.some(p => p.v.approx) ? '部分場館的位置為估計值，' : ''}實際位置以卡片上的地址為準。` +
+      `${side.length ? '火車沿線只表示各館大約在哪個車站一帶，到館可能還要轉乘；高鐵桃園站不在臺鐵路線上。' : ''}</p>` +
+      `<p>${near.length ? `捷運車站：臺北捷運公司開放資料（${esc(mrt.updated || '')}），目前只有臺北捷運與環狀線。` : ''}` +
+      `${far.length ? `火車站：臺鐵公司開放資料（${esc(rail.fetched || '')} 下載）。` : ''}</p></details></figcaption></figure>`;
     return true;
   }
   /* 點地圖上的編號：捲到該館的卡片（手機上同時展開更多資料）並閃一下；卡片收合在「顯示全部」裡時先展開 */
@@ -1482,6 +1574,7 @@
     if (!el) return;
     const more = el.querySelector('.vmore');
     if (more) more.open = true;  // 手機：展開「更多資料」
+    $('#venues').classList.add('full');  // 排出每張卡片真正的高度；還沒捲到的卡片只有估計高度，會捲到別館的卡片
     el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: more ? 'start' : 'center' });
     el.classList.remove('flash');
     void el.offsetWidth;  // 重新播放提示動畫
@@ -1680,17 +1773,15 @@
     // 選了單一地點時，註明這些場館位在哪些行政區
     const dists = S.loc === 'all' ? '' : locDistricts(S.loc);
     const subText = dists ? `${sub}${paidView() ? '' : '。'}場館位在${dists}。` : sub;
-    const map = { skip: S.loc === 'all', label: `${where}場館與捷運車站位置示意圖`, offWhy: k => `本站沒有這${k > 1 ? '些' : ''}館的位置資料` };
+    const map = { skip: S.loc === 'all', label: `${where}場館位置示意圖` };
     return { list, head: '周邊場館', sub: subText, map, card: venueCard };
   }
   function expoVenueView() {
     if (D.expo.loading || D.expo.error) return { list: [], head: XTAB[S.view].venues, sub: D.expo.loading ? '讀取中…' : '展覽資料暫時無法載入。', map: { skip: true }, card: expoVenueCard };
     const list = expoVenues();
     const city = S.xcity || '五都';
-    const twin = !S.xcity || S.xcity === '臺北市' || S.xcity === '新北市';  // 位置示意圖只有雙北的捷運資料
     const sub = `${city}：${list.length} 館。這裡列出本站直接讀取官網展覽的館，文化部資料中的其他展覽場地不列出。`;
-    const map = { skip: !twin, nearOnly: true, label: `${S.xcity || '雙北'}${XTAB[S.view].venues}與捷運車站位置示意圖`,
-      cats: [['x', XTAB[S.view].venues]], offWhy: () => (S.xcity ? '離捷運站較遠' : '不在雙北或離捷運站較遠') };
+    const map = { label: `${city}${XTAB[S.view].venues}位置示意圖`, cats: [['x', XTAB[S.view].venues]] };
     return { list, head: XTAB[S.view].venues, sub, map, card: expoVenueCard };
   }
 
@@ -2099,8 +2190,8 @@
     const hp = location.hash.slice(1).split('?')[0];
     const h = hp.replace(/(^|\/)venues$/, '');
     const expoFirst = h === 'expo' || h === 'art' || (!h && !isAct(S.view));
-    // 直接開啟場館資訊時，捷運簡圖的資料（約 6 KB）和其他資料一起讀，第一個畫面就畫好地圖，下方的卡片不會被推下去
-    if (/(^|\/)venues$/.test(hp)) ensureMrt();
+    // 直接開啟場館資訊時，地圖的捷運與火車站資料（約 10 KB）和其他資料一起讀，第一個畫面就畫好地圖，下方的卡片不會被推下去
+    if (/(^|\/)venues$/.test(hp)) ensureMaps();
     autoSpace();
     const spacesFirst = S.kinds.includes('space');
     let x, sp;

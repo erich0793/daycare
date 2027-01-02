@@ -184,14 +184,36 @@ class SiteTest(unittest.TestCase):
                         self.assertLess(km, 3.5, f"{a}→{b} 相距 {km:.1f} 公里")  # 最長的一段是江子翠→龍山寺（約 2.9 公里）
         self.assertEqual(on_lines, set(stations), "每個車站都要在某條路線上")
 
+    def test_rail_data_wellformed(self):
+        """「場館資訊」火車沿線用的車站資料（tools/build_rail.py 產生）：由北到南排列、相鄰兩站不會相距太遠；
+        app.js 的主要車站（HUBS）都在資料裡，順序也和沿線相同"""
+        rail = json.loads((DOCS / "assets" / "rail.json").read_text(encoding="utf-8"))
+        self.assertRegex(rail["fetched"], r"^\d{4}-\d{2}-\d{2}$")
+        self.assertIn("https://data.gov.tw/dataset/33425", [src["url"] for src in rail["sources"]])
+        line, stations = rail["line"], rail["stations"]
+        self.assertEqual(len(line), len(set(line)))
+        self.assertEqual(set(stations) - set(line), {"高鐵桃園"})
+        for name, (lng, lat) in stations.items():
+            with self.subTest(name):
+                self.assertTrue(120.1 < lng < 121.8 and 22.6 < lat < 25.2, (lng, lat))
+        for a, b in zip(line, line[1:]):
+            dx = (stations[a][0] - stations[b][0]) * math.cos(math.radians(stations[a][1]))
+            km = math.hypot(dx, stations[a][1] - stations[b][1]) * 111.2
+            self.assertLess(km, 12, f"{a}→{b} 相距 {km:.1f} 公里")
+        hubs = re.findall(r"(\S+): \d", re.search(r"const HUBS = \{(.*?)\};", APP).group(1))
+        self.assertFalse(set(hubs) - set(stations), set(hubs) - set(stations))
+        on_line = [h for h in hubs if h in line]
+        self.assertEqual(on_line, sorted(on_line, key=line.index), "HUBS 要依沿線由北到南")
+
     def test_venue_map_container(self):
-        """地圖容器在周邊場館的標題與場館卡片之間；地圖只讀自己的 assets/mrt.json、不載入第三方地圖；資料來源寫在頁尾"""
+        """地圖容器在周邊場館的標題與場館卡片之間；地圖只讀自己的 assets/mrt.json 與 rail.json、不載入第三方地圖；資料來源寫在頁尾"""
         self.assertTrue(re.search(r'id="ven-h".*?<div id="vmap"></div>\s*<div id="venues"', INDEX, re.S), "#vmap 要在標題與 #venues 之間")
-        self.assertIn("lazy('assets/mrt.json')", APP)
+        for name in ("mrt", "rail"):
+            self.assertIn(f"get('assets/{name}.json'", APP)
         for third_party in ("openstreetmap", "leaflet", "mapbox", "{z}/{x}/{y}"):
             self.assertNotIn(third_party, APP.lower(), "位置示意圖由 app.js 自己畫成 SVG，不使用第三方地圖或圖磚")
-        for dataset in ("131734", "131326", "128428"):
-            self.assertIn(f"https://data.gov.tw/dataset/{dataset}", INDEX, "頁尾要寫明捷運資料的來源")
+        for dataset in ("131734", "131326", "128428", "33425"):
+            self.assertIn(f"https://data.gov.tw/dataset/{dataset}", INDEX, "頁尾要寫明捷運與火車站資料的來源")
 
     def test_strip_placeholder_matches_dot_limit(self):
         placeholder = re.search(r"var max = (\d+), n = max", INDEX)

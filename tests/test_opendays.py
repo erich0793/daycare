@@ -202,6 +202,11 @@ class AnnotateTests(unittest.TestCase):
         self.assertEqual((unknown["openDays"], unknown["onHolidays"]), (None, None))
 
 
+# 各縣市大致的範圍：最南、最北、最西、最東
+CITY_BOX = {"臺北市": (24.96, 25.21, 121.45, 121.67), "新北市": (24.67, 25.30, 121.28, 122.01), "桃園市": (24.58, 25.13, 120.98, 121.49),
+            "臺中市": (23.99, 24.45, 120.46, 121.45), "臺南市": (22.88, 23.42, 120.02, 120.66)}
+
+
 class ConfigTests(unittest.TestCase):
     def test_exhibition_venue_cards(self):
         cards = exhibitions.venue_cards(CONFIG["exhibitions"])
@@ -217,8 +222,8 @@ class ConfigTests(unittest.TestCase):
                     days = c.get("openDays") or opendays.parse_hours(c["hours"])["openDays"]
                     self.assertTrue(days)
                     self.assertRegex(c.get("checked") or "", r"^\d{4}-\d{2}-\d{2}$")
-                if "lat" in c:  # 位置只給雙北的館（地圖只畫臺北捷運沿線）
-                    self.assertTrue(24.9 < c["lat"] < 25.3 and 121.3 < c["lng"] < 121.7)
+                box = CITY_BOX[c["city"]]  # 每館都有位置（地圖用），而且落在所屬縣市
+                self.assertTrue(box[0] < c["lat"] < box[1] and box[2] < c["lng"] < box[3], (c["lat"], c["lng"]))
 
     def test_every_configured_hours_text_is_understood(self):
         texts = [v.get("hours") for v in CONFIG["paidVenues"] if not v.get("openDays")]
