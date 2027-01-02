@@ -48,7 +48,7 @@
 </script>
 </head>
 <body>
-<!-- 鍵盤使用者按 Tab 第一個出現：跳過頁首的分頁、地點與日期（文字與目標由 app.js 依目前畫面更新） -->
+<!-- 鍵盤使用者按 Tab 第一個出現：跳過分頁、地點與日期（文字與目標由 app.js 依目前畫面更新） -->
 <a class="skip" id="skip" href="#results">跳到活動列表</a>
 <header class="band top">
   <div class="wrap">
@@ -56,7 +56,7 @@
       <h1>親子活動追蹤</h1>
       <p class="meta" id="meta" aria-live="polite"><span>載入資料中…</span><span>&nbsp;</span></p>
     </div>
-    <!-- 以下先畫出與資料載入後同樣大小的分頁、地點與日期列（內容由 app.js 填入），下方內容就不會被往下推；
+    <!-- 以下先畫出與資料載入後同樣大小的分頁與地點（內容由 app.js 填入；日期列在切換列下方，做法相同），下方內容就不會被往下推；
          地點要和 config/sites.json 一致（tests/test_site.py 會檢查） -->
     <nav class="views" id="views" aria-label="切換內容">
       <a class="view" href="#all"><b>親子館與圖書館</b><small>讀取中…</small></a>
@@ -74,11 +74,36 @@
       <a class="loc" href="#daan" title="大安森林公園"><span>大安森林公園</span><b>…</b></a>
       <a class="loc" href="#taichung" title="臺中市區：原臺中市 8 區（中、東、南、西、北、北屯、西屯、南屯區）"><span>臺中市區</span><b>…</b></a>
     </nav>
-    <div class="strip ev-only" id="strip" role="group" aria-label="未來兩週每日活動，點選日期可只看當天"></div>
+  </div>
+</header>
+
+<!-- 各分頁共用的「活動排程｜場館資訊」切換（展覽分頁為「展覽排程｜場館資訊」），捲動時固定在畫面上方；
+     連結與數量由 app.js 填入（名稱要和 app.js 的 SUBS 一致） -->
+<nav class="subs" id="subs" aria-label="切換排程或場館資訊">
+  <div class="wrap"><div class="seg" id="seg">
+    <a class="sub" data-sub="list" href="#all"><b>活動排程</b><small>讀取中…</small></a>
+    <a class="sub" data-sub="venues" href="#all/venues"><b>場館資訊</b><small>讀取中…</small></a>
+  </div></div>
+  <script>
+    /* 直接開啟展覽分頁時，資料載入前先換好第一顆的名稱與兩顆的連結 */
+    (function () {
+      var t = document.documentElement.dataset.tab, a = document.querySelectorAll('#seg .sub');
+      if (t !== 'expo' && t !== 'art') return;
+      a[0].firstChild.textContent = '展覽排程';
+      a[0].setAttribute('href', '#' + t);
+      a[1].setAttribute('href', '#' + t + '/venues');
+    })();
+  </script>
+</nav>
+
+<!-- 活動排程的日期列：放在切換列下方，切到場館資訊時整塊收起，地圖才不會被推到下面（展覽分頁沒有日期列） -->
+<section class="days ev-only" id="days" aria-label="選擇日期">
+  <div class="wrap">
+    <div class="strip" id="strip" role="group" aria-label="未來兩週每日活動，點選日期可只看當天"></div>
     <script>
       /* 資料載入前先放 14 個空白日期格，格子的高度要和載入後相同，版面才不會跳動：
          每格放的看不見的圓點數，是上次打開同一個分頁與地點時、活動最多那天的圓點數（app.js 的 renderStrip 記在 daycare-strip）；
-         第一次打開時放 max 個圓點與「+N」（活動最多的日子） */
+         第一次打開時，全部地點放 max 個圓點與「+N」（活動最多的日子），單一地點與自費場館的活動較少，放 12 個 */
       (function () {
         var max = 24, n = max, more = true;  // max 要和 app.js renderStrip 的 MAX 相同（tests/test_site.py 會檢查）
         try {
@@ -87,6 +112,7 @@
           if (h === 'expo' || h === 'art') v = h;
           else if (h === 'paid' || h.indexOf('paid/') === 0) { v = 'paid'; if (h.length > 5) l = h.slice(5); }
           else if (h) { v = 'events'; l = h; }
+          if (v === 'paid' || l !== 'all') { n = 12; more = false; }
           var m = JSON.parse(localStorage.getItem('daycare-strip') || 'null');
           m = m && m.k === v + '|' + l && /^(\d+)(\+?)$/.exec(m.d);
           if (m && +m[1] <= max) { n = +m[1]; more = m[2] === '+'; }
@@ -96,7 +122,7 @@
         document.getElementById('strip').innerHTML = new Array(15).join(cell);
       })();
     </script>
-    <p class="legend ev-only">
+    <p class="legend">
       <button type="button" class="we" id="we" aria-pressed="false">本週末 <small></small></button>
       <script>
         /* 資料載入前先寫好本週末的日期（與 app.js 的 weekendText 相同），按鈕寬度在載入後不變，後面的說明不會被推動 */
@@ -128,32 +154,14 @@
         })();
       </script>
       <span><i class="dot d-a"></i>可報名／參加</span>
-      <span><i class="dot d-u"></i>尚未開放報名</span>
+      <span><i class="dot d-u"></i><span>尚未開放<span class="lg">報名</span></span></span>
       <span><i class="dot d-f"></i>額滿</span>
-      <span>數字為當天可報名場次</span>
+      <span class="lg">數字為當天可報名場次</span>
+      <span class="sm">數字＝可報名場次</span>
       <span class="next" id="next"></span>
     </p>
   </div>
-</header>
-
-<!-- 各分頁共用的「活動排程｜場館資訊」切換（展覽分頁為「展覽排程｜場館資訊」），捲動時固定在畫面上方；
-     連結與數量由 app.js 填入（名稱要和 app.js 的 SUBS 一致） -->
-<nav class="subs" id="subs" aria-label="切換排程或場館資訊">
-  <div class="wrap"><div class="seg" id="seg">
-    <a class="sub" data-sub="list" href="#all"><b>活動排程</b><small>讀取中…</small></a>
-    <a class="sub" data-sub="venues" href="#all/venues"><b>場館資訊</b><small>讀取中…</small></a>
-  </div></div>
-  <script>
-    /* 直接開啟展覽分頁時，資料載入前先換好第一顆的名稱與兩顆的連結 */
-    (function () {
-      var t = document.documentElement.dataset.tab, a = document.querySelectorAll('#seg .sub');
-      if (t !== 'expo' && t !== 'art') return;
-      a[0].firstChild.textContent = '展覽排程';
-      a[0].setAttribute('href', '#' + t);
-      a[1].setAttribute('href', '#' + t + '/venues');
-    })();
-  </script>
-</nav>
+</section>
 
 <div class="wrap alerts" id="alerts"></div>
 
@@ -181,14 +189,14 @@
           </label>
         </div>
         <fieldset class="chips">
-          <legend>狀態</legend>
+          <legend><span>狀態</span></legend>
           <label class="chip"><input type="checkbox" name="g" value="avail"> 可報名／參加</label>
           <label class="chip"><input type="checkbox" name="g" value="upcoming"> 尚未開放</label>
           <label class="chip"><input type="checkbox" name="g" value="full"> 額滿</label>
           <label class="chip"><input type="checkbox" name="g" value="ended"> 已截止／取消</label>
         </fieldset>
         <fieldset class="chips">
-          <legend>類型</legend>
+          <legend><span>類型</span></legend>
           <!-- k-free／k-paid：資料載入前先藏起另一個分頁才有的類型（載入後由 app.js 依資料決定），篩選框的高度不會在載入後改變 -->
           <label class="chip k-free"><input type="checkbox" name="k" value="activity"> 親子館活動</label>
           <label class="chip k-paid"><input type="checkbox" name="k" value="course"> 信誼課程</label>
@@ -208,25 +216,34 @@
       <p class="hint paid-only">信誼等自費場館的課程與活動，以及文化部開放資料中的售票親子展演。票價、場次與報名方式以各館官網為準。</p>
       <p id="locnote" class="locnote" hidden></p>
       <div id="active" class="active"></div>
-      <div id="list" class="list"><p class="empty loading">載入中…</p></div>
+      <!-- 載入後隱藏；不放在 #list 裡，否則資料到位時會跟著清單移動，算成版面位移（場館資訊的也一樣） -->
+      <p class="empty loading vload">載入中…</p>
+      <div id="list" class="list"></div>
       <p class="more-row"><button type="button" class="btn" id="more" hidden>顯示更多</button></p>
     </section>
 
     <aside class="side">
       <section class="panel rm-panel" aria-labelledby="rm-h">
-        <h2 id="rm-h">報名提醒</h2>
-        <p class="hint">依各館報名規則與已公布活動推算未來 5 週；點「活動報名開放」可開啟官方報名頁。</p>
-        <ol id="remind" class="remind"></ol>
-        <button type="button" class="btn small" id="rm-more" hidden></button>
+        <details class="pd" open>
+          <summary><h2 id="rm-h">報名提醒</h2><span class="pn" id="rm-next">讀取中…</span><span class="pv" aria-hidden="true"></span></summary>
+          <p class="hint">依各館報名規則與已公布活動推算未來 5 週；點「活動報名開放」可開啟官方報名頁。</p>
+          <ol id="remind" class="remind"></ol>
+          <button type="button" class="btn small" id="rm-more" hidden></button>
+        </details>
       </section>
       <section class="panel cl-panel" aria-labelledby="cl-h">
-        <h2 id="cl-h">近期休館</h2>
-        <ul id="closures" class="closures"></ul>
-        <button type="button" class="btn small" id="cl-more" aria-controls="closures" hidden></button>
-        <p class="hint free-only">臺北市、新北市、臺中市親子館每週一固定休館（不列出），國定假日多休館；國定假日的休館日依各館公告的規則與政府行政機關辦公日曆表推算。臺北市親子館另依月行事曆公告，臺北市立圖書館的休館日取自每月藝文活動表。</p>
-        <p class="hint paid-only">自費場館的公休日、包場與特殊營業時間請以各館官網或粉專公告為準。</p>
-        <p class="hint expo-only">美術館、博物館多在週一固定休館（不列出），國定假日的開放方式各館不同；這裡列出各館公告的休館日，以及依公告規則與政府行政機關辦公日曆表推算的休館日。換展與臨時休館請以官網為準。</p>
+        <details class="pd" open>
+          <summary><h2 id="cl-h">近期休館</h2><span class="pn" id="cl-next">讀取中…</span><span class="pv" aria-hidden="true"></span></summary>
+          <ul id="closures" class="closures"></ul>
+          <p class="hint free-only">臺北市、新北市、臺中市親子館每週一固定休館（不列出），國定假日多休館；國定假日的休館日依各館公告的規則與政府行政機關辦公日曆表推算。臺北市親子館另依月行事曆公告，臺北市立圖書館的休館日取自每月藝文活動表。</p>
+          <p class="hint paid-only">自費場館的公休日、包場與特殊營業時間請以各館官網或粉專公告為準。</p>
+          <p class="hint expo-only">美術館、博物館多在週一固定休館（不列出），國定假日的開放方式各館不同；這裡列出各館公告的休館日，以及依公告規則與政府行政機關辦公日曆表推算的休館日。換展與臨時休館請以官網為準。</p>
+        </details>
       </section>
+      <script>
+        /* 手機與平板：報名提醒排在活動列表前、近期休館排在場館卡片前，預設收合（標題列寫出最近一次）；在畫面出現前就收合，避免載入後版面跳動 */
+        if (window.matchMedia && matchMedia('(max-width: 999px)').matches) document.querySelectorAll('.pd').forEach(function (d) { d.open = false; });
+      </script>
     </aside>
   </div>
 </main>
@@ -237,20 +254,29 @@
       <h2 id="x-h" tabindex="-1">展覽</h2>
       <p id="x-sum" class="summary" role="status"></p>
     </div>
-    <p id="x-lead" class="x-lead">臺北市、新北市、桃園市、臺中市、臺南市的博物館、文創園區、紀念館與科學館中，與親子相關的展覽。</p>
+    <p id="x-lead" class="x-lead"><span class="lg">臺北市、新北市、桃園市、臺中市、臺南市的</span><span>博物館、文創園區、紀念館與科學館中親子相關的展覽</span><span class="lg"></span>。</p>
+    <script>
+      /* 美術館分頁：資料載入前先換好標題與說明（要和 app.js 的 XTAB.art 相同），下方內容不會在載入後移動 */
+      if (document.documentElement.dataset.tab === 'art') (function () {
+        document.getElementById('x-h').textContent = '美術館';
+        var s = document.querySelectorAll('#x-lead span');
+        s[1].textContent = '美術館、藝術中心與藝廊中親子相關的藝術展';
+        s[2].textContent = '（包含館方的兒童展區與兒童美術館）';
+      })();
+    </script>
     <form class="xbar" id="x-filters" autocomplete="off">
       <fieldset class="chips">
-        <legend>縣市</legend>
-        <label class="chip"><input type="radio" name="xc" value=""> 全部</label>
-        <label class="chip"><input type="radio" name="xc" value="臺北市"> 臺北市</label>
-        <label class="chip"><input type="radio" name="xc" value="新北市"> 新北市</label>
-        <label class="chip"><input type="radio" name="xc" value="桃園市"> 桃園市</label>
-        <label class="chip"><input type="radio" name="xc" value="臺中市"> 臺中市</label>
-        <label class="chip"><input type="radio" name="xc" value="臺南市"> 臺南市</label>
+        <legend><span>縣市</span></legend>
+        <label class="chip"><input type="radio" name="xc" value=""> <span>全部</span></label>
+        <label class="chip"><input type="radio" name="xc" value="臺北市"> <span>臺北<span class="lg">市</span></span></label>
+        <label class="chip"><input type="radio" name="xc" value="新北市"> <span>新北<span class="lg">市</span></span></label>
+        <label class="chip"><input type="radio" name="xc" value="桃園市"> <span>桃園<span class="lg">市</span></span></label>
+        <label class="chip"><input type="radio" name="xc" value="臺中市"> <span>臺中<span class="lg">市</span></span></label>
+        <label class="chip"><input type="radio" name="xc" value="臺南市"> <span>臺南<span class="lg">市</span></span></label>
       </fieldset>
       <label class="chip x-list-only"><input type="checkbox" id="x-all"> 也顯示一般展覽</label>
       <label class="f grow x-list-only" for="x-q"><span>關鍵字</span>
-        <input id="x-q" type="search" placeholder="例如：恐龍、繪本、科學、兒童展區">
+        <input id="x-q" type="search" placeholder="搜尋：恐龍、繪本、科學、兒童展區">
       </label>
     </form>
     <div id="x-active" class="active x-active x-list-only"></div>
@@ -268,6 +294,7 @@
         <script>/* 展覽分頁的場館資訊：資料載入前先換好標題（要和 app.js 的 XTAB 一致） */ (function () { var n = { expo: '展覽場館', art: '美術館與藝廊' }[document.documentElement.dataset.tab]; if (n) document.getElementById('ven-h').textContent = n; })();</script>
         <p id="ven-sub" class="summary"></p>
       </div>
+      <p class="empty vload">載入中…</p>
       <!-- 「哪天開放」：選今天、明天、週末或其他日期（可再選上午、下午），在地圖與卡片上標出開放、休館與無法判斷的場館（app.js 填入） -->
       <div class="vopen" id="vopen" hidden>
         <div class="ob-row" id="ob-row" role="group" aria-label="標出某天開放的場館"></div>
@@ -282,7 +309,7 @@
       <div id="venues" class="venues"></div>
       <p class="more-row"><button type="button" class="btn" id="ven-more" aria-controls="venues" hidden></button></p>
     </div>
-    <!-- 「場館資訊」時，近期休館從活動排程的側欄移到這裡 -->
+    <!-- 「場館資訊」時，近期休館從活動排程的側欄移到這裡（手機與平板移到場館卡片前面，見 app.js 的 placePanels） -->
     <aside class="vside" id="vside"></aside>
   </div>
 </section>
@@ -316,7 +343,7 @@
         <ul class="notes">
           <li>今天已經結束的場次（沒寫結束時間的以開始時間為準）收在今天的「今天稍早已結束」裡，不算進各處的場數。上次更新時「尚未開放」、但報名時間已經到了的場次，顯示為「應已開放報名（以官網為準）」並算進可報名；是否還有名額請以官網為準。</li>
           <li>有填孩子生日時，活動列表與報名提醒只列出適合孩子年齡的活動；沒有註明年齡的活動照常列出，並標示「未註明年齡」，請自行確認是否適合。孩子生日只存在您這台裝置的瀏覽器中，不會上傳。</li>
-          <li>點活動右側的 ☆ 可以收藏，按畫面上方的「收藏」只看收藏的活動（不套用其他篩選）。收藏只存在您這台裝置的瀏覽器中，不會上傳，換手機或清除瀏覽資料後就不見了；活動日期過了會自動移除。</li>
+          <li>點活動右側的 ☆ 可以收藏，按日期下方的「收藏」只看收藏的活動（不套用其他篩選）。收藏只存在您這台裝置的瀏覽器中，不會上傳，換手機或清除瀏覽資料後就不見了；活動日期過了會自動移除。</li>
           <li>打開活動的「詳情・行事曆・分享」可以把活動加入行事曆：iPhone 與電腦會下載行事曆檔（.ics），點開檔案即可加入；Android 會開啟 Google 日曆。還沒開放報名、而且知道開放時間的場次，另有「報名開始提醒」（開放前 10 分鐘提醒）；報名提醒的「＋加入行事曆」也一樣。「LINE 分享」會把活動名稱、時間、地點與官方網址傳到 LINE，分享內容不含您選的地點。在 LINE 或臉書內建的瀏覽器可能無法下載行事曆檔，請改用 Safari 或 Chrome 開啟本站。只看某天或本週末時，網址會記住日期，可以加入書籤或傳給家人。</li>
           <li>關鍵字不會記住，下次打開時重新開始；搜尋時會一併找常見的同義詞，例如搜「嬰兒」也會找到「嬰幼兒」「寶寶」，搜「故事」也會找到「繪本」。篩選條件的標題會寫出已套用幾項條件，列表上方的條件按鈕按一下即可清除。</li>
         </ul>
@@ -326,7 +353,7 @@
         <ul class="notes">
           <li>各地點分頁列出附近的場館與活動；為保護使用者的隱私，網站不顯示場館與各地點的距離，場館也不依遠近排列（依類型與館名排列）。臺中市區依地址的行政區界定範圍。選了單一地點時，活動排程與場館資訊會註明場館所在的行政區（依收錄場館的地址）。</li>
           <li>「場館資訊」的位置示意圖是本站自己畫的簡圖，只標出周邊場館與鄰近的捷運站名，沒有使用第三方地圖，也不顯示距離。部分場館的位置為估計值，實際位置以卡片上的地址為準；沒有位置資料的場館（例如玩聚窩、健寶園）不標在地圖上，圖下會註明。目前只有臺北捷運與環狀線的車站，沒有機場捷運與臺中捷運；活動分頁選擇「全部地點」或「臺中市區」時不顯示地圖，展覽分頁只畫雙北離捷運站不遠的展館。</li>
-          <li>場館卡片的「嬰幼兒設施」列出官方資料寫明的哺乳室、尿布台、寶寶區（0–2 歲區、爬行區等）、推車停放或借用、電梯與停車，資料由本站人工查核各館官網、台北育兒網，以及臺北市、新北市衛生局的哺集乳室名單（新北市親子館多與公共托育中心同址，名單以托育中心登記）；商場或同棟大樓的哺乳室會註明。「設施說明與來源」列出每項的說明、來源與查核日期；官方資料沒寫的不代表沒有，請洽館方。臺中市的資料暫時無法讀取，尚未列出。「哪天開放」下方的「嬰幼兒設施」按鈕可以只看有這些設施的館。自費場館另列「1大1嬰」：官方有寫嬰幼兒票價的館（目前為信誼小太陽親子館）依孩子月齡列出票價，有填孩子生日時標出適用的那一項；其他館請洽館方。</li>
+          <li>場館卡片的「嬰幼兒設施」列出官方資料寫明的哺乳室、尿布台、寶寶區（0–2 歲區、爬行區等）、推車停放或借用、電梯與停車，資料由本站人工查核各館官網、台北育兒網，以及臺北市、新北市衛生局的哺集乳室名單（新北市親子館多與公共托育中心同址，名單以托育中心登記）；商場或同棟大樓的哺乳室會註明。「設施說明與來源」（手機上在卡片的「更多資料」裡）列出每項的說明、來源與查核日期；官方資料沒寫的不代表沒有，請洽館方。臺中市的資料暫時無法讀取，尚未列出。「哪天開放」下方的「嬰幼兒設施」按鈕可以只看有這些設施的館。自費場館另列「1大1嬰」：官方有寫嬰幼兒票價的館（目前為信誼小太陽親子館）依孩子月齡列出票價，有填孩子生日時標出適用的那一項；其他館請洽館方。</li>
           <li>「場館資訊」的「哪天開放」可選今天、明天、週末或 60 天內的其他日期，也可再選上午或下午；依各館公告的每週開放日、開放時段與休館日（含臺北市親子館月行事曆、臺北市立圖書館藝文活動表、各館官網公告的休館規則），以及政府行政機關辦公日曆表的國定假日推算。上午指 12:00 前、下午指 13:00 後的開放時段（例如新北市親子館多數週日只開上午）；不判斷現在是否在開放時段內。沒有開放日資料的館（例如公共圖書館），以及國定假日開放方式不明的館，標示為「請查官網」。颱風等臨時休館不會反映，出發前請以官網公告為準。</li>
         </ul>
       </details>

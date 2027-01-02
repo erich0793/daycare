@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 INDEX = (DOCS / "index.html").read_text(encoding="utf-8")
 APP = (DOCS / "assets" / "app.js").read_text(encoding="utf-8")
+STYLE = (DOCS / "assets" / "style.css").read_text(encoding="utf-8")
 CONFIG = json.loads((ROOT / "config" / "sites.json").read_text(encoding="utf-8"))
 LOCATIONS = CONFIG["locations"]
 
@@ -203,9 +204,56 @@ class SiteTest(unittest.TestCase):
                          "空白日期格的圓點數要和 app.js 的 MAX 相同，佔位高度才會一樣")
 
     def test_expo_lead_placeholder_matches_app(self):
-        lead = re.search(r"expo: \{ name: '展覽', venues: '[^']+', lead: '([^']+)' \}", APP).group(1)
-        self.assertIn(f'<p id="x-lead" class="x-lead">{lead}</p>', INDEX,
-                      "index.html 預先放好的展覽說明要和 app.js 的 XTAB.expo.lead 相同")
+        tab = lambda k: re.search(k + r": \{ name: '([^']+)', venues: '[^']+', lead: '([^']+)', more: '([^']*)' \}", APP).groups()
+        _, lead, more = tab("expo")
+        cities = [c for c in re.findall(r"'([^']*)'", re.search(r"const CITIES = \[(.*?)\];", APP).group(1)) if c]
+        self.assertIn(f'<p id="x-lead" class="x-lead"><span class="lg">{"、".join(cities)}的</span><span>{lead}</span><span class="lg">{more}</span>。</p>', INDEX,
+                      "index.html 預先放好的展覽說明要和 app.js 的 CITIES、XTAB.expo 相同")
+        name, lead, more = tab("art")
+        for text in (f"getElementById('x-h').textContent = '{name}';", f"s[1].textContent = '{lead}';", f"s[2].textContent = '{more}';"):
+            self.assertIn(text, INDEX, "index.html 預先換好的美術館標題與說明要和 app.js 的 XTAB.art 相同")
+
+    def test_phone_layout(self):
+        """手機版面：日期列在切換列下方，切到場館資訊時整塊收起，地圖不會被推到下面；報名提醒與近期休館可以收合，
+        窄畫面在畫面出現前就收合，標題列寫出最近一次；地圖高度不超過看得到的畫面"""
+        self.assertTrue(re.search(r'id="subs".*?</nav>.*?<section class="days ev-only" id="days".*?id="strip".*?id="we".*?id="favs".*?'
+                                  r'</section>\s*<div class="wrap alerts" id="alerts">', INDEX, re.S), "日期列要在切換列與提醒之間")
+        hidden = re.search(r"\[data-sub=venues\] :is\(([^)]*)\) \{ display: none; \}", STYLE).group(1)
+        self.assertIn(".days", hidden, "場館資訊不顯示日期列")
+        panels = re.findall(r'<details class="pd" open>\s*<summary><h2 id="[\w-]+">([^<]+)</h2><span class="pn" id="([^"]+)">', INDEX)
+        self.assertEqual(panels, [("報名提醒", "rm-next"), ("近期休館", "cl-next")])
+        narrow = re.search(r"const narrow = window\.matchMedia \? window\.matchMedia\('([^']+)'\)", APP).group(1)
+        phone = re.search(r"const phone = window\.matchMedia \? window\.matchMedia\('([^']+)'\)", APP).group(1)
+        self.assertIn(f"if (window.matchMedia && matchMedia('{narrow}').matches) document.querySelectorAll('.pd')", INDEX,
+                      "收合面板的寬度要和 app.js 的 narrow 相同")
+        for _, pid in panels:
+            self.assertIn(f"$('#{pid}')", APP)
+        # 手機用的短文字（.sm）與較寬畫面的文字（.lg）用同一個寬度切換，也和 app.js 的 phone 相同
+        self.assertIn(f"@media {phone} {{ .lg {{ display: none !important; }} }}", STYLE)
+        self.assertIn("@media (min-width: 601px) { .sm { display: none !important; } }", STYLE)
+        draw = re.search(r"function renderVenueMap\(list, o\) \{(.*?)\n  \}", APP, re.S).group(1)
+        self.assertIn("const vh = viewHeight();", draw, "地圖高度要依看得到的畫面高度決定")
+        self.assertRegex(draw, r"const H = .*vh \* 0\.55")
+        # 來源更新失敗的提醒：手機只佔一行，點開才列出來源；手機橫放時另外縮小頁首
+        self.assertIn('<details class="alert sm"><summary>', APP)
+        self.assertIn('<p class="alert lg" role="status">', APP)
+        self.assertIn("@media (min-width: 601px) and (max-height: 480px) {", STYLE)
+
+    def test_loading_text_stays_in_place(self):
+        """「載入中…」放在清單與場館卡片外面，載入後隱藏：放在裡面的話，資料到位時會跟著移動，算成版面位移。
+        窄畫面的欄位另外指定順序，載入中的文字要和清單同一個順序，不然會排到篩選條件上面"""
+        for box, cls in (("list", "empty loading vload"), ("venues", "empty vload")):
+            self.assertIn(f'<p class="{cls}">載入中…</p>', INDEX)
+            self.assertRegex(INDEX, rf'<div id="{box}" class="{box}"></div>', f"#{box} 在資料載入前要是空的")
+        self.assertIn(".ready .vload, .failed .vload { display: none; }", STYLE)
+        self.assertRegex(STYLE, r"\.results-head,[^{}]*\.vload,[^{}]*\.list,[^{}]*\{ order: 3; \}")
+
+    def test_open_day_keeps_date_input(self):
+        """「其他日期」：選日期時只更新按鈕的狀態、不重畫日期欄位，手機的日期選擇器才不會一選就關閉"""
+        bar = re.search(r"function renderOpenBar\(.*?\n  \}\n", APP, re.S).group(0)
+        self.assertIn("if (row.dataset.days !== quick.join()) {", bar)
+        self.assertEqual(bar.count('id="ob-date"'), 1)
+        self.assertNotIn("bar.innerHTML", bar)
 
     def test_filter_labels_match_options(self):
         """「已隱藏圖書館活動」「也列出已截止／取消的場次」等標籤用的名稱，要和篩選條件裡的勾選項目相同，
